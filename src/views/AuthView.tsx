@@ -5,7 +5,11 @@ import {
   ShieldCheck,
   Flame,
   Trophy,
-  Zap
+  Zap,
+  Mail,
+  Lock,
+  User as UserIcon,
+  Loader2
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { useToast } from '../context/ToastContext';
@@ -25,11 +29,19 @@ const GoogleLogoIcon: React.FC = () => (
 );
 
 export const AuthView: React.FC = () => {
-  const { navigateTo, login, authReturnView } = useApp();
+  const { navigateTo, login, signup, authReturnView } = useApp();
   const { showToast } = useToast();
 
   // Mode: 'signup' | 'login'
   const [mode, setMode] = useState<'signup' | 'login'>('signup');
+
+  // Email/Password form state
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [displayName, setDisplayName] = useState('');
+  const [username, setUsername] = useState('');
+  const [authLoading, setAuthLoading] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
 
   // Modals
   const [showHowItWorks, setShowHowItWorks] = useState(false);
@@ -50,6 +62,75 @@ export const AuthView: React.FC = () => {
       navigateTo(authReturnView || 'home');
     } else {
       navigateTo('onboarding', undefined, { provider: 'google' });
+    }
+  };
+
+  const handleEmailAuth = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAuthError(null);
+
+    const cleanEmail = email.trim();
+    if (!cleanEmail || !cleanEmail.includes('@')) {
+      setAuthError('Please enter a valid email address.');
+      return;
+    }
+
+    if (!password || password.length < 6) {
+      setAuthError('Password must be at least 6 characters long.');
+      return;
+    }
+
+    setAuthLoading(true);
+
+    if (isCloudConfigured()) {
+      if (mode === 'signup') {
+        const cleanUser = (username.trim() || cleanEmail.split('@')[0]).toLowerCase().replace(/[^a-z0-9_]/g, '');
+        const cleanName = displayName.trim() || cleanUser;
+        const res = await cloudAuthService.signUpWithEmail(cleanEmail, password, cleanUser, cleanName);
+        if (res.success) {
+          showToast(res.message || 'Account created! Welcome to SocialOP! 🚀', 'success');
+          const loginRes = await cloudAuthService.signInWithPassword(cleanEmail, password);
+          setAuthLoading(false);
+          if (loginRes.success && loginRes.user) {
+            login('email', cleanEmail);
+            navigateTo(authReturnView || 'home');
+          } else {
+            setAuthError('Account registered! If email confirmation is enabled on Supabase, check your inbox or sign in below.');
+          }
+        } else {
+          setAuthLoading(false);
+          setAuthError(res.error || 'Sign up failed');
+          showToast(res.error || 'Sign up failed', 'danger');
+        }
+      } else {
+        const res = await cloudAuthService.signInWithPassword(cleanEmail, password);
+        setAuthLoading(false);
+        if (res.success && res.user) {
+          showToast('Welcome back to SocialOP! 👋', 'success');
+          login('email', cleanEmail);
+          navigateTo(authReturnView || 'home');
+        } else {
+          setAuthError(res.error || 'Invalid email or password');
+          showToast(res.error || 'Invalid email or password', 'danger');
+        }
+      }
+      return;
+    }
+
+    // Local mode fallback
+    setAuthLoading(false);
+    if (mode === 'login') {
+      login('email', cleanEmail);
+      showToast('Welcome back to SocialOP! 👋', 'success');
+      navigateTo(authReturnView || 'home');
+    } else {
+      signup('email', {
+        username: (username.trim() || cleanEmail.split('@')[0]).toLowerCase(),
+        displayName: displayName.trim() || cleanEmail.split('@')[0],
+        interests: ['fun', 'creative']
+      });
+      showToast('Account created! Welcome! 🎉', 'success');
+      navigateTo(authReturnView || 'home');
     }
   };
 
@@ -375,15 +456,15 @@ export const AuthView: React.FC = () => {
             })}
           </div>
 
-          {mode === 'signup' ? (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-              <div>
-                <h2 style={{ fontSize: '1.45rem', fontWeight: 800, margin: '0 0 4px 0', color: 'var(--color-text-primary)', letterSpacing: '-0.02em' }}>
-                  Create your Account
-                </h2>
-              </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+            <div>
+              <h2 style={{ fontSize: '1.45rem', fontWeight: 800, margin: '0 0 4px 0', color: 'var(--color-text-primary)', letterSpacing: '-0.02em' }}>
+                {mode === 'signup' ? 'Create your Account' : 'Sign In'}
+              </h2>
+            </div>
 
-              {/* Starter Pack Pod */}
+            {mode === 'signup' && (
+              /* Starter Pack Pod */
               <div
                 style={{
                   padding: '12px 16px',
@@ -405,110 +486,219 @@ export const AuthView: React.FC = () => {
                   </div>
                 </div>
               </div>
+            )}
 
-              {/* Continue with Google */}
-              <button
-                type="button"
-                onClick={handleGoogleAuth}
-                className="btn google-auth-btn"
+            {/* Continue with Google */}
+            <button
+              type="button"
+              onClick={handleGoogleAuth}
+              className="btn google-auth-btn"
+              style={{
+                width: '100%',
+                padding: '13px 20px',
+                borderRadius: 'var(--radius-lg)',
+                backgroundColor: 'var(--color-surface)',
+                color: 'var(--color-text-primary)',
+                fontWeight: 800,
+                fontSize: '14.5px',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '12px',
+                cursor: 'pointer',
+                boxShadow: '0 2px 10px rgba(18, 17, 26, 0.06)',
+                border: '1.5px solid var(--color-border)'
+              }}
+            >
+              <GoogleLogoIcon />
+              <span>{mode === 'signup' ? 'Continue with Google' : 'Sign in with Google'}</span>
+            </button>
+
+            {/* Divider */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '12px', margin: '4px 0' }}>
+              <div style={{ flex: 1, height: '1px', backgroundColor: 'var(--color-border)' }} />
+              <span style={{ fontSize: '11px', fontWeight: 800, color: 'var(--color-text-muted)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                Or with Email
+              </span>
+              <div style={{ flex: 1, height: '1px', backgroundColor: 'var(--color-border)' }} />
+            </div>
+
+            {/* Error Banner */}
+            {authError && (
+              <div
                 style={{
-                  width: '100%',
-                  padding: '14px 20px',
-                  borderRadius: 'var(--radius-lg)',
-                  backgroundColor: 'var(--color-surface)',
-                  color: 'var(--color-text-primary)',
-                  fontWeight: 800,
-                  fontSize: '14.5px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '12px',
-                  cursor: 'pointer',
-                  boxShadow: '0 2px 10px rgba(18, 17, 26, 0.06)',
-                  border: '1.5px solid var(--color-border)'
+                  padding: '10px 14px',
+                  borderRadius: 'var(--radius-md)',
+                  backgroundColor: 'rgba(255, 77, 77, 0.08)',
+                  color: 'var(--color-danger)',
+                  border: '1px solid rgba(255, 77, 77, 0.25)',
+                  fontSize: '12px',
+                  fontWeight: 600,
+                  lineHeight: 1.4
                 }}
               >
-                <GoogleLogoIcon />
-                <span>Continue with Google</span>
-              </button>
-
-              {/* Switch to Sign In */}
-              <div style={{ textAlign: 'center', fontSize: '12.5px', color: 'var(--color-text-muted)', paddingTop: '4px' }}>
-                Already have an account?{' '}
-                <button
-                  type="button"
-                  onClick={() => setMode('login')}
-                  style={{
-                    background: 'none',
-                    border: 'none',
-                    color: 'var(--color-primary)',
-                    fontWeight: 800,
-                    cursor: 'pointer',
-                    padding: 0,
-                    textDecoration: 'underline',
-                    fontSize: '12.5px'
-                  }}
-                >
-                  Sign in
-                </button>
+                {authError}
               </div>
-            </div>
-          ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+            )}
+
+            {/* Email / Password Form */}
+            <form onSubmit={handleEmailAuth} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              {mode === 'signup' && (
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: 'var(--color-text-muted)', marginBottom: '4px', textTransform: 'uppercase' }}>
+                      Name
+                    </label>
+                    <div style={{ position: 'relative' }}>
+                      <UserIcon size={14} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--color-text-muted)' }} />
+                      <input
+                        type="text"
+                        placeholder="Manish Negi"
+                        value={displayName}
+                        onChange={e => setDisplayName(e.target.value)}
+                        style={{
+                          width: '100%',
+                          padding: '10px 12px 10px 32px',
+                          borderRadius: 'var(--radius-md)',
+                          border: '1.5px solid var(--color-border)',
+                          backgroundColor: 'var(--color-bg)',
+                          color: 'var(--color-text-primary)',
+                          fontSize: '13px',
+                          outline: 'none'
+                        }}
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: 'var(--color-text-muted)', marginBottom: '4px', textTransform: 'uppercase' }}>
+                      Username
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="manish_negi"
+                      value={username}
+                      onChange={e => setUsername(e.target.value)}
+                      style={{
+                        width: '100%',
+                        padding: '10px 12px',
+                        borderRadius: 'var(--radius-md)',
+                        border: '1.5px solid var(--color-border)',
+                        backgroundColor: 'var(--color-bg)',
+                        color: 'var(--color-text-primary)',
+                        fontSize: '13px',
+                        outline: 'none'
+                      }}
+                    />
+                  </div>
+                </div>
+              )}
+
               <div>
-                <h2 style={{ fontSize: '1.45rem', fontWeight: 800, margin: '0 0 4px 0', color: 'var(--color-text-primary)', letterSpacing: '-0.02em' }}>
-                  Sign In
-                </h2>
+                <label style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: 'var(--color-text-muted)', marginBottom: '4px', textTransform: 'uppercase' }}>
+                  Email Address
+                </label>
+                <div style={{ position: 'relative' }}>
+                  <Mail size={14} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--color-text-muted)' }} />
+                  <input
+                    type="email"
+                    required
+                    placeholder="you@gmail.com"
+                    value={email}
+                    onChange={e => setEmail(e.target.value)}
+                    style={{
+                      width: '100%',
+                      padding: '10px 12px 10px 32px',
+                      borderRadius: 'var(--radius-md)',
+                      border: '1.5px solid var(--color-border)',
+                      backgroundColor: 'var(--color-bg)',
+                      color: 'var(--color-text-primary)',
+                      fontSize: '13px',
+                      outline: 'none'
+                    }}
+                  />
+                </div>
               </div>
 
-              {/* Sign in with Google */}
+              <div>
+                <label style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: 'var(--color-text-muted)', marginBottom: '4px', textTransform: 'uppercase' }}>
+                  Password
+                </label>
+                <div style={{ position: 'relative' }}>
+                  <Lock size={14} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--color-text-muted)' }} />
+                  <input
+                    type="password"
+                    required
+                    minLength={6}
+                    placeholder="At least 6 characters"
+                    value={password}
+                    onChange={e => setPassword(e.target.value)}
+                    style={{
+                      width: '100%',
+                      padding: '10px 12px 10px 32px',
+                      borderRadius: 'var(--radius-md)',
+                      border: '1.5px solid var(--color-border)',
+                      backgroundColor: 'var(--color-bg)',
+                      color: 'var(--color-text-primary)',
+                      fontSize: '13px',
+                      outline: 'none'
+                    }}
+                  />
+                </div>
+              </div>
+
               <button
-                type="button"
-                onClick={handleGoogleAuth}
-                className="btn google-auth-btn"
+                type="submit"
+                disabled={authLoading}
+                className="btn btn-primary"
                 style={{
                   width: '100%',
-                  padding: '14px 20px',
+                  padding: '12px 20px',
                   borderRadius: 'var(--radius-lg)',
-                  backgroundColor: 'var(--color-surface)',
-                  color: 'var(--color-text-primary)',
                   fontWeight: 800,
-                  fontSize: '14.5px',
+                  fontSize: '14px',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  gap: '12px',
-                  cursor: 'pointer',
-                  boxShadow: '0 2px 10px rgba(18, 17, 26, 0.06)',
-                  border: '1.5px solid var(--color-border)'
+                  gap: '8px',
+                  cursor: authLoading ? 'not-allowed' : 'pointer',
+                  marginTop: '4px'
                 }}
               >
-                <GoogleLogoIcon />
-                <span>Sign in with Google</span>
+                {authLoading ? (
+                  <>
+                    <Loader2 size={16} className="anim-spin" />
+                    <span>Processing...</span>
+                  </>
+                ) : (
+                  <span>{mode === 'signup' ? 'Create Account' : 'Sign In'}</span>
+                )}
               </button>
+            </form>
 
-              {/* Switch to Create Account */}
-              <div style={{ textAlign: 'center', fontSize: '12.5px', color: 'var(--color-text-muted)', paddingTop: '4px' }}>
-                New to SocialOP?{' '}
-                <button
-                  type="button"
-                  onClick={() => setMode('signup')}
-                  style={{
-                    background: 'none',
-                    border: 'none',
-                    color: 'var(--color-primary)',
-                    fontWeight: 800,
-                    cursor: 'pointer',
-                    padding: 0,
-                    textDecoration: 'underline',
-                    fontSize: '12.5px'
-                  }}
-                >
-                  Create Account
-                </button>
-              </div>
+            {/* Switch Mode */}
+            <div style={{ textAlign: 'center', fontSize: '12.5px', color: 'var(--color-text-muted)', paddingTop: '4px' }}>
+              {mode === 'signup' ? 'Already have an account? ' : 'New to SocialOP? '}
+              <button
+                type="button"
+                onClick={() => {
+                  setAuthError(null);
+                  setMode(mode === 'signup' ? 'login' : 'signup');
+                }}
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  color: 'var(--color-primary)',
+                  fontWeight: 800,
+                  cursor: 'pointer',
+                  padding: 0,
+                  textDecoration: 'underline',
+                  fontSize: '12.5px'
+                }}
+              >
+                {mode === 'signup' ? 'Sign in' : 'Create Account'}
+              </button>
             </div>
-          )}
+          </div>
 
           {/* Interactive How It Works Button */}
           <div style={{ display: 'flex', justifyContent: 'center', paddingTop: '4px' }}>

@@ -16,6 +16,7 @@ import { challengeService } from '../services/challengeService';
 import { trophyService } from '../services/trophyService';
 import { useToast } from './ToastContext';
 import { sounds } from '../utils/soundEffects';
+import { cloudAuthService } from '../services/cloudAuthService';
 
 interface CompletionSummary {
   challenge: Challenge;
@@ -112,7 +113,23 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   useEffect(() => {
     refreshData();
-  }, [refreshData]);
+
+    // Synchronize with live Supabase session (Google OAuth redirect or email login)
+    const unsubscribe = cloudAuthService.onAuthStateChange((cloudUser) => {
+      if (cloudUser) {
+        challengeService.updateUserProfile({
+          ...cloudUser,
+          isGuest: false
+        });
+        refreshData();
+        setCurrentView(prev => (prev === 'auth' ? (authReturnView || 'home') : prev));
+      }
+    });
+
+    return () => {
+      if (unsubscribe) unsubscribe();
+    };
+  }, [refreshData, authReturnView]);
 
   /** 
    * Redirect guest users to the full-page auth screen.
