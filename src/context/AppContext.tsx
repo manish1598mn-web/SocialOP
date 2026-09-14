@@ -1,0 +1,366 @@
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import type { 
+  AppView, 
+  Challenge, 
+  DumpFeedbackReason, 
+  SocialPlatform, 
+  User, 
+  Achievement, 
+  ActivityEvent,
+  AuthProvider,
+  ChallengeProgressStage,
+  UserChallenge,
+  BlockedUserRecord
+} from '../types';
+import { challengeService } from '../services/challengeService';
+import { trophyService } from '../services/trophyService';
+import { useToast } from './ToastContext';
+import { sounds } from '../utils/soundEffects';
+
+interface CompletionSummary {
+  challenge: Challenge;
+  url: string;
+  xpEarned: number;
+  creditsEarned: number;
+  unlockedCreator: boolean;
+}
+
+interface AppContextValue {
+  user: User;
+  isGuest: boolean;
+  activeChallenge: Challenge | null;
+  activeUserChallenge: UserChallenge | null;
+  blockedUsers: BlockedUserRecord[];
+  currentView: AppView;
+  selectedChallengeId: string | null;
+  completionSummary: CompletionSummary | null;
+  achievements: Achievement[];
+  activities: ActivityEvent[];
+  selectedCategory: Challenge['category'] | 'all';
+  setSelectedCategory: (category: Challenge['category'] | 'all') => void;
+  /** Navigate to the full-page auth screen, remembering where the user came from */
+  requireAuth: (returnTo?: AppView) => void;
+  authReturnView: AppView | null;
+  login: (provider: AuthProvider, identifier?: string) => void;
+  loginWithPersona: (persona: Partial<User>) => void;
+  updateUserProfile: (updates: Partial<User>) => void;
+  signup: (provider: AuthProvider, data: { username: string; displayName: string; age?: number; gender?: string; interests: string[]; avatar?: string; bio?: string }) => void;
+  logout: () => void;
+  connectSocialAccount: (platform: SocialPlatform, username: string) => void;
+  disconnectSocialAccount: (platform: SocialPlatform) => void;
+  toggleSocialVisibility: (platform: SocialPlatform) => void;
+  addLoginMethod: (provider: AuthProvider, identifier: string) => void;
+  blockUser: (userId: string, reason?: string) => void;
+  unblockUser: (userId: string) => void;
+  isUserBlocked: (userId: string) => boolean;
+  deleteAccount: () => void;
+  resetAllData: () => void;
+  navigateTo: (view: AppView, challengeId?: string, meta?: Record<string, any>) => void;
+  acceptChallenge: (challengeId: string) => Promise<boolean>;
+  updateChallengeProgress: (challengeId: string, stage: ChallengeProgressStage) => void;
+  dumpChallenge: (challengeId: string, reason?: DumpFeedbackReason, onUndo?: () => void) => Challenge | undefined;
+  undoDumpChallenge: (challengeId: string) => Challenge | undefined;
+  completeChallenge: (challengeId: string, url: string) => Promise<boolean>;
+  createChallenge: (data: {
+    title: string;
+    description: string;
+    platform: SocialPlatform;
+    category: Challenge['category'];
+    difficulty?: Challenge['difficulty'];
+    estimatedTime?: string;
+    isAiGenerated?: boolean;
+    instructions?: string[];
+  }) => { success: boolean; challenge: Challenge };
+  isGenesisMode: boolean;
+  challengesCount: number;
+  refreshData: () => void;
+}
+
+const AppContext = createContext<AppContextValue | undefined>(undefined);
+
+export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { showToast } = useToast();
+  const [user, setUser] = useState<User>(challengeService.getUser());
+  const [activeChallenge, setActiveChallenge] = useState<Challenge | null>(challengeService.getActiveChallenge());
+  const [activeUserChallenge, setActiveUserChallenge] = useState<UserChallenge | null>(() => {
+    const active = challengeService.getActiveChallenge();
+    return active ? challengeService.getUserChallenge(active.id) || null : null;
+  });
+  const [blockedUsers, setBlockedUsers] = useState<BlockedUserRecord[]>(challengeService.getBlockedUsers());
+  const [currentView, setCurrentView] = useState<AppView>('home');
+  const [selectedChallengeId, setSelectedChallengeId] = useState<string | null>(null);
+  const [completionSummary, setCompletionSummary] = useState<CompletionSummary | null>(null);
+  const [achievements, setAchievements] = useState<Achievement[]>(challengeService.getAchievements());
+  const [activities, setActivities] = useState<ActivityEvent[]>(challengeService.getActivities());
+  const [selectedCategory, setSelectedCategory] = useState<Challenge['category'] | 'all'>('all');
+
+  const [authReturnView, setAuthReturnView] = useState<AppView | null>(null);
+  const [isGenesisMode, setIsGenesisMode] = useState<boolean>(challengeService.isGenesisMode());
+  const [challengesCount, setChallengesCount] = useState<number>(challengeService.getChallengesCount());
+
+  const refreshData = useCallback(() => {
+    setUser({ ...challengeService.getUser() });
+    const currentActive = challengeService.getActiveChallenge();
+    setActiveChallenge(currentActive);
+    setActiveUserChallenge(currentActive ? challengeService.getUserChallenge(currentActive.id) || null : null);
+    setBlockedUsers([...challengeService.getBlockedUsers()]);
+    setAchievements([...challengeService.getAchievements()]);
+    setActivities([...challengeService.getActivities()]);
+    setIsGenesisMode(challengeService.isGenesisMode());
+    setChallengesCount(challengeService.getChallengesCount());
+  }, []);
+
+  useEffect(() => {
+    refreshData();
+  }, [refreshData]);
+
+  /** 
+   * Redirect guest users to the full-page auth screen.
+   * `returnTo` records the view they were trying to reach so we can send them back after auth.
+   */
+  const requireAuth = useCallback((returnTo?: AppView) => {
+    setAuthReturnView(returnTo || 'home');
+    setCurrentView('auth');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
+  const login = useCallback((provider: AuthProvider, identifier?: string) => {
+    challengeService.login(provider, identifier);
+    refreshData();
+  }, [refreshData]);
+
+  const loginWithPersona = useCallback((persona: Partial<User>) => {
+    challengeService.loginWithPersona(persona);
+    refreshData();
+  }, [refreshData]);
+
+  const updateUserProfile = useCallback((updates: Partial<User>) => {
+    challengeService.updateUserProfile(updates);
+    refreshData();
+  }, [refreshData]);
+
+  const signup = useCallback((provider: AuthProvider, data: { username: string; displayName: string; age?: number; gender?: string; interests: string[]; avatar?: string; bio?: string }) => {
+    challengeService.signup(provider, data);
+    refreshData();
+  }, [refreshData]);
+
+  const logout = useCallback(() => {
+    challengeService.logout();
+    refreshData();
+    showToast('Signed out 👤', 'info');
+  }, [refreshData, showToast]);
+
+  const connectSocialAccount = useCallback((platform: SocialPlatform, username: string) => {
+    challengeService.connectSocialAccount(platform, username);
+    refreshData();
+  }, [refreshData]);
+
+  const disconnectSocialAccount = useCallback((platform: SocialPlatform) => {
+    challengeService.disconnectSocialAccount(platform);
+    refreshData();
+  }, [refreshData]);
+
+  const toggleSocialVisibility = useCallback((platform: SocialPlatform) => {
+    challengeService.toggleSocialVisibility(platform);
+    refreshData();
+  }, [refreshData]);
+
+  const addLoginMethod = useCallback((provider: AuthProvider, emailOrId: string) => {
+    challengeService.addLoginMethod(provider, emailOrId);
+    refreshData();
+    showToast(`Added ${provider.toUpperCase()} as a login method! 🔐`, 'success');
+  }, [refreshData, showToast]);
+
+  const navigateTo = useCallback((view: AppView, challengeId?: string, meta?: Record<string, any>) => {
+    if (challengeId) {
+      setSelectedChallengeId(challengeId);
+    }
+    // Store onboarding metadata on window for the OnboardingView to pick up
+    if (view === 'onboarding' && meta) {
+      (window as any).__socialopOnboardingProvider = meta.provider || 'google';
+      (window as any).__socialopOnboardingEmail = meta.email;
+      // Backward compatibility for existing references
+      (window as any).__challyOnboardingProvider = meta.provider || 'google';
+      (window as any).__challyOnboardingEmail = meta.email;
+    }
+    setCurrentView(view);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
+  const acceptChallenge = useCallback(async (challengeId: string): Promise<boolean> => {
+    try {
+      const result = challengeService.acceptChallenge(challengeId);
+      refreshData();
+      showToast('Challenge accepted! +10 Orbit XP 🚀', 'xp', { icon: '🔥', xp: 10 });
+      return result.success;
+    } catch (e) {
+      console.error(e);
+      showToast('Could not accept challenge. Try again.', 'danger');
+      return false;
+    }
+  }, [refreshData, showToast]);
+
+  const updateChallengeProgress = useCallback((challengeId: string, stage: ChallengeProgressStage) => {
+    challengeService.updateChallengeProgress(challengeId, stage);
+    refreshData();
+  }, [refreshData]);
+
+  const undoDumpChallenge = useCallback((challengeId: string): Challenge | undefined => {
+    const { restoredChallenge } = challengeService.undoDumpChallenge(challengeId);
+    sounds.playUndo();
+    refreshData();
+    if (restoredChallenge) {
+      showToast(`Restored "${restoredChallenge.title.slice(0, 26)}..." 🎯`, 'success', { duration: 2500 });
+    }
+    return restoredChallenge;
+  }, [refreshData, showToast]);
+
+  const dumpChallenge = useCallback((challengeId: string, reason?: DumpFeedbackReason, onUndo?: () => void): Challenge | undefined => {
+    const { nextChallenge } = challengeService.dumpChallenge(challengeId, reason);
+    refreshData();
+    showToast('Challenge skipped', 'dump', { 
+      icon: '↻', 
+      duration: 6000,
+      action: {
+        label: 'UNDO',
+        onClick: () => {
+          undoDumpChallenge(challengeId);
+          onUndo?.();
+        }
+      }
+    });
+    return nextChallenge;
+  }, [refreshData, showToast, undoDumpChallenge]);
+
+  const completeChallenge = useCallback(async (challengeId: string, url: string): Promise<boolean> => {
+    try {
+      const challenge = challengeService.getChallengeById(challengeId);
+      if (!challenge) return false;
+
+      const result = challengeService.completeChallenge(challengeId, url);
+      const updatedUser = challengeService.getUser();
+      const newlyUnlocked = trophyService.syncWithUserStats(updatedUser);
+      if (newlyUnlocked.length > 0) {
+        showToast(`🏆 Unlocked Cosmic Trophy: "${newlyUnlocked[0].title}"!`, 'success');
+      }
+
+      refreshData();
+
+      setCompletionSummary({
+        challenge,
+        url,
+        xpEarned: result.xpEarned,
+        creditsEarned: result.creatorCreditEarned,
+        unlockedCreator: result.creatorModeUnlocked
+      });
+
+      navigateTo('completion');
+      return true;
+    } catch (e) {
+      console.error(e);
+      showToast('Error completing challenge', 'danger');
+      return false;
+    }
+  }, [refreshData, navigateTo, showToast]);
+
+  const createChallenge = useCallback((data: {
+    title: string;
+    description: string;
+    platform: SocialPlatform;
+    category: Challenge['category'];
+    difficulty?: Challenge['difficulty'];
+    estimatedTime?: string;
+    isAiGenerated?: boolean;
+    instructions?: string[];
+  }) => {
+    const result = challengeService.createChallenge(data);
+    refreshData();
+    showToast('🚀 Your challenge is now in orbit!', 'success', { icon: '✨' });
+    return result;
+  }, [refreshData, showToast]);
+
+  const blockUser = useCallback((userId: string, handle?: string, displayName?: string, avatar?: string) => {
+    challengeService.blockUser(userId, handle, displayName, avatar);
+    refreshData();
+    showToast(`Blocked user @${handle || userId}`, 'info');
+  }, [refreshData, showToast]);
+
+  const unblockUser = useCallback((userId: string) => {
+    challengeService.unblockUser(userId);
+    refreshData();
+    showToast('User unblocked', 'success');
+  }, [refreshData, showToast]);
+
+  const isUserBlocked = useCallback((userId?: string) => {
+    return challengeService.isUserBlocked(userId);
+  }, []);
+
+  const deleteAccount = useCallback(() => {
+    challengeService.deleteAccount();
+    refreshData();
+    showToast('Account permanently deleted', 'info');
+    setCurrentView('home');
+  }, [refreshData, showToast]);
+
+  const resetAllData = useCallback(() => {
+    challengeService.resetDatabase();
+    refreshData();
+    showToast('All local data reset to defaults', 'info');
+    setCurrentView('home');
+  }, [refreshData, showToast]);
+
+  return (
+    <AppContext.Provider
+      value={{
+        user,
+        isGuest: !!user.isGuest,
+        activeChallenge,
+        activeUserChallenge,
+        blockedUsers,
+        currentView,
+        selectedChallengeId,
+        completionSummary,
+        achievements,
+        activities,
+        selectedCategory,
+        setSelectedCategory,
+        requireAuth,
+        authReturnView,
+        login,
+        loginWithPersona,
+        updateUserProfile,
+        signup,
+        logout,
+        connectSocialAccount,
+        disconnectSocialAccount,
+        toggleSocialVisibility,
+        addLoginMethod,
+        blockUser,
+        unblockUser,
+        isUserBlocked,
+        deleteAccount,
+        resetAllData,
+        navigateTo,
+        acceptChallenge,
+        updateChallengeProgress,
+        dumpChallenge,
+        undoDumpChallenge,
+        completeChallenge,
+        createChallenge,
+        isGenesisMode,
+        challengesCount,
+        refreshData
+      }}
+    >
+      {children}
+    </AppContext.Provider>
+  );
+};
+
+export function useApp() {
+  const context = useContext(AppContext);
+  if (!context) {
+    throw new Error('useApp must be used within an AppProvider');
+  }
+  return context;
+}

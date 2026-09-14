@@ -1,0 +1,127 @@
+:root {
+  /* Brand Tokens - SocialOP Design System */
+  --brand-name: "SocialOP";
+  
+  /* Primary Orbit Violet Palette */
+  --color-primary: #6D3DF5;
+  --color-primary-hover: #582CD6;
+  --color-primary-light: #8357F7;
+  --color-primary-active: #4720BD;
+  --color-primary-bg: #F0EBFE;
+  --color-primary-glow: rgba(109, 61, 245, 0.28);
+  
+  /* Orbit Gradients & Special Accents */
+  --color-orbit-gradient: linear-gradient(135deg, #6D3DF5 0%, #8B5CF6 50%, #A78BFA 100%);
+  --color-orbit-glow: rgba(109, 61, 245, 0.35);
+  --color-accent-neon: #00FFA3;
+  
+  /* Secondary Accents */
+  --color-pink: #FF4D8D;
+  --color-pink-bg: #FFEBF3;
+  --color-pink-glow: rgba(255, 77, 141, 0.25);
+  
+  --color-orange: #FF8A3D;
+  --color-orange-bg: #FFF4EC;
+  --color-orange-glow: rgba(255, 138, 61, 0.25);
+  
+  --color-mint: #00D2B4;
+  --color-mint-bg: #E6FAF7;
+  --color-mint-glow: rgba(0, 210, 180, 0.25);
+  
+  --color-blue: #2979FF;
+  --color-blue-bg: #EBF2FF;
+  --color-blue-glow: rgba(41, 121, 255, 0.25);
+  
+  --color-yellow: #FFB800;
+  --color-yellow-bg: #FFF8E6;
+  
+  /* Neutral / Layout Colors */
+  --color-bg: #F8F8FC;
+  --color-bg-elevated: #F2F2FA;
+  --color-surface: #FFFFFF;
+  --color-surface-translucent: rgba(255, 255, 255, 0.85);
+  --color-surface-hover: #F8F7FD;
+  --color-border: #E8E7F4;
+  --color-border-hover: #D5D3EB;
+  --color-border-focus: #6D3DF5;
+  
+  /* Text Colors */
+  --color-text-primary: #12111A;
+  --color-text-secondary: #5F5E70;
+  --color-text-muted: #8F8DA2;
+  --color-text-inverted: #FFFFFF;
+  
+  /* Status Colors */
+  --color-success: #10B981;
+  --color-success-bg: #E8FDF5;
+  --color-warning: #F59E0B;
+  --color-warning-bg: #FEF8EC;
+  --color-danger: #EF4444;
+  --color-danger-bg: #FDF2F2;
+  --color-info: #3B82F6;
+  --color-info-bg: #EFF6FF;
+  
+  /* Typography */
+  --font-main: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+  
+  --text-xs: 0.75rem;    /* 12px */
+  --text-sm: 0.875rem;   /* 14px */
+  --text-base: 1rem;     /* 16px */
+  --text-lg: 1.125rem;   /* 18px */
+  --text-xl: 1.25rem;    /* 20px */
+  --text-2xl: 1.5rem;    /* 24px */
+  --text-3xl: 1.875rem;  /* 30px */
+  --text-4xl: 2.25rem;   /* 36px */
+  --text-5xl: 3rem;      /* 48px */
+  
+  /* Spacing */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+  
+  /* Border Radii */
+  --radius-xs: 6px;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-xl: 28px;
+  --radius-2xl: 36px;
+  --radius-full: 9999px;
+  
+  /* Elevation Shadows */
+  --shadow-sm: 0 2px 8px rgba(18, 17, 26, 0.04);
+  --shadow-md: 0 6px 20px rgba(18, 17, 26, 0.06);
+  --shadow-lg: 0 12px 36px rgba(109, 61, 245, 0.08);
+  --shadow-xl: 0 20px 48px rgba(18, 17, 26, 0.12);
+  --shadow-primary: 0 10px 28px rgba(109, 61, 245, 0.32);
+  --shadow-orbit: 0 10px 32px rgba(109, 61, 245, 0.35);
+  --shadow-pink: 0 10px 28px rgba(255, 77, 141, 0.3);
+  --shadow-orange: 0 10px 28px rgba(255, 138, 61, 0.3);
+  --shadow-card: 0 8px 32px rgba(18, 17, 26, 0.05);
+  
+  /* Transitions & Easings */
+  --transition-fast: 150ms cubic-bezier(0.16, 1, 0.3, 1);
+  --transition-normal: 250ms cubic-bezier(0.16, 1, 0.3, 1);
+  --transition-spring: 400ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  --transition-smooth: 350ms cubic-bezier(0.4, 0, 0.2, 1);
+  
+  /* Layout */
+  --max-content-width: 1440px;
+  --sidebar-width: 240px;
+  --right-panel-width: 320px;
+  --header-height-desktop: 68px;
+  --header-height-mobile: 60px;
+  --bottom-nav-height: 72px;
+  --z-sticky: 100;
+  --z-modal: 1000;
+  --z-toast: 2000;
+}
+

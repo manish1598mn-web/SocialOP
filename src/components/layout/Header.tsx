@@ -1,0 +1,356 @@
+import React, { useState } from 'react';
+import { useApp } from '../../context/AppContext';
+import {
+  Bell,
+  HelpCircle,
+  LogIn,
+  ChevronDown,
+  User as UserIcon,
+  Target,
+  LogOut,
+  RotateCcw,
+  Sparkles,
+  MoreVertical,
+  BarChart2
+} from 'lucide-react';
+import { Button } from '../common/Button';
+import { OrbitLogo } from '../common/OrbitLogo';
+import { HowItWorksModal } from '../common/HowItWorksModal';
+import { NotificationDrawer } from '../notifications/NotificationDrawer';
+import { MobileFeaturesDrawer } from './MobileFeaturesDrawer';
+import { ConfirmationDialog } from '../common/ConfirmationDialog';
+import { challengeService } from '../../services/challengeService';
+import { useToast } from '../../context/ToastContext';
+
+export const Header: React.FC = () => {
+  const {
+    user,
+    isGuest,
+    navigateTo,
+    requireAuth,
+    logout,
+    refreshData
+  } = useApp();
+  const { showToast } = useToast();
+
+  const [showHowItWorks, setShowHowItWorks] = useState(false);
+  const [showNotifications, setShowNotifications] = useState(false);
+  const [showMobileDrawer, setShowMobileDrawer] = useState(false);
+  const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
+  const [showResetDialog, setShowResetDialog] = useState(false);
+
+  const unreadNotifCount = challengeService.getUnreadNotificationCount();
+
+  const handleResetData = () => {
+    setProfileDropdownOpen(false);
+    setShowResetDialog(true);
+  };
+
+  const handleConfirmReset = () => {
+    challengeService.resetAllData();
+    refreshData();
+    showToast('All data has been reset.', 'info');
+    setShowResetDialog(false);
+    navigateTo('home');
+  };
+
+  return (
+    <>
+      <header
+        className="glass-panel"
+        style={{
+          position: 'sticky',
+          top: 0,
+          zIndex: 'var(--z-sticky)',
+          height: 'var(--header-height-desktop)',
+          borderBottom: '1px solid var(--color-border)',
+          display: 'flex',
+          alignItems: 'center',
+          backgroundColor: 'rgba(255, 255, 255, 0.92)'
+        }}
+      >
+        <div
+          style={{
+            width: '100%',
+            maxWidth: 'var(--max-content-width)',
+            margin: '0 auto',
+            padding: '0 var(--space-4)',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            gap: 'var(--space-4)'
+          }}
+        >
+          {/* Mobile / Tablet Left: 3-dot Option + Logo */}
+          <div className="mobile-header-left" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+            <button
+              onClick={() => setShowMobileDrawer(true)}
+              className="btn-icon btn-ghost mobile-3dots-btn"
+              style={{
+                width: '36px',
+                height: '36px',
+                borderRadius: '50%',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                color: 'var(--color-text-primary)'
+              }}
+              title="All Features Menu"
+              aria-label="Open mobile features menu"
+            >
+              <MoreVertical size={20} />
+            </button>
+            <OrbitLogo onClick={() => navigateTo('home')} size={30} textSize="1.15rem" />
+          </div>
+
+          {/* Right Section: Notification, How It Works, Profile */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', flexShrink: 0, marginLeft: 'auto' }}>
+
+            {/* How It Works Trigger */}
+            <button
+              onClick={() => setShowHowItWorks(true)}
+              className="btn btn-ghost btn-sm desktop-how-it-works-btn"
+              style={{
+                borderRadius: 'var(--radius-full)',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                fontSize: 'var(--text-xs)',
+                fontWeight: 700,
+                padding: '6px 12px'
+              }}
+            >
+              <HelpCircle size={15} color="var(--color-primary)" />
+              <span>How It Works</span>
+            </button>
+
+            {/* Notification Bell */}
+            <button
+              onClick={() => setShowNotifications(true)}
+              className="btn-icon btn-ghost"
+              style={{ position: 'relative', width: '38px', height: '38px', borderRadius: '50%' }}
+              title="Notifications"
+            >
+              <Bell size={18} />
+              {unreadNotifCount > 0 && (
+                <span
+                  className="anim-badge-pulse"
+                  style={{
+                    position: 'absolute',
+                    top: '4px',
+                    right: '4px',
+                    backgroundColor: 'var(--color-danger)',
+                    color: 'white',
+                    fontSize: '9px',
+                    fontWeight: 800,
+                    width: '16px',
+                    height: '16px',
+                    borderRadius: '50%',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    border: '2px solid white',
+                    boxShadow: '0 0 10px rgba(255, 75, 75, 0.65)'
+                  }}
+                >
+                  {unreadNotifCount}
+                </span>
+              )}
+            </button>
+
+            {/* Profile Dropdown / Sign In */}
+            {isGuest ? (
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() => requireAuth()}
+                icon={<LogIn size={15} />}
+                style={{ borderRadius: 'var(--radius-full)', padding: '6px 16px', fontSize: 'var(--text-xs)' }}
+              >
+                Sign In
+              </Button>
+            ) : (
+              <div style={{ position: 'relative' }}>
+                <div
+                  onClick={() => setProfileDropdownOpen(prev => !prev)}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '8px',
+                    padding: '4px 8px 4px 4px',
+                    borderRadius: 'var(--radius-full)',
+                    backgroundColor: profileDropdownOpen ? 'var(--color-primary-bg)' : 'var(--color-bg)',
+                    border: `1.5px solid ${profileDropdownOpen ? 'var(--color-primary)' : 'var(--color-border)'}`,
+                    cursor: 'pointer',
+                    transition: 'all 0.15s ease'
+                  }}
+                >
+                  <img
+                    src={user.avatar}
+                    alt={user.displayName}
+                    style={{
+                      width: '28px',
+                      height: '28px',
+                      borderRadius: '50%',
+                      objectFit: 'cover'
+                    }}
+                  />
+                  <span style={{ fontSize: 'var(--text-xs)', fontWeight: 700, color: 'var(--color-text-primary)' }}>
+                    {user.displayName}
+                  </span>
+                  <ChevronDown size={14} color="var(--color-text-muted)" />
+                </div>
+
+                {/* Profile Popup Menu */}
+                {profileDropdownOpen && (
+                  <div
+                    className="card anim-slide-in"
+                    style={{
+                      position: 'absolute',
+                      top: 'calc(100% + 8px)',
+                      right: 0,
+                      width: '240px',
+                      padding: '8px',
+                      borderRadius: 'var(--radius-xl)',
+                      backgroundColor: 'var(--color-surface)',
+                      border: '1.5px solid var(--color-border)',
+                      boxShadow: 'var(--shadow-xl)',
+                      zIndex: 'var(--z-modal)',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '4px'
+                    }}
+                  >
+                    {/* User Header */}
+                    <div style={{ padding: '8px 10px', borderBottom: '1px solid var(--color-border)', marginBottom: '4px' }}>
+                      <div style={{ fontWeight: 800, fontSize: 'var(--text-xs)', color: 'var(--color-text-primary)' }}>
+                        {user.displayName}
+                      </div>
+                      <div style={{ fontSize: '10px', color: 'var(--color-text-muted)', fontWeight: 600 }}>
+                        @{user.username} • Level {user.level} (⭐ {user.xp} XP)
+                      </div>
+                    </div>
+
+                    <button
+                      onClick={() => {
+                        navigateTo('profile');
+                        setProfileDropdownOpen(false);
+                      }}
+                      className="btn btn-ghost btn-sm"
+                      style={{ width: '100%', justifyContent: 'flex-start', fontSize: 'var(--text-xs)', gap: '8px', padding: '8px 10px' }}
+                    >
+                      <UserIcon size={15} />
+                      <span>View Profile</span>
+                    </button>
+
+                    <button
+                      onClick={() => {
+                        navigateTo('my-challenges');
+                        setProfileDropdownOpen(false);
+                      }}
+                      className="btn btn-ghost btn-sm"
+                      style={{ width: '100%', justifyContent: 'flex-start', fontSize: 'var(--text-xs)', gap: '8px', padding: '8px 10px' }}
+                    >
+                      <Target size={15} />
+                      <span>My Orbit</span>
+                    </button>
+
+                    <button
+                      onClick={() => {
+                        navigateTo('creator-dashboard');
+                        setProfileDropdownOpen(false);
+                      }}
+                      className="btn btn-ghost btn-sm"
+                      style={{ width: '100%', justifyContent: 'flex-start', fontSize: 'var(--text-xs)', gap: '8px', padding: '8px 10px' }}
+                    >
+                      <BarChart2 size={15} />
+                      <span>Creator Lab</span>
+                    </button>
+
+                    <button
+                      onClick={() => {
+                        navigateTo('auth');
+                        setProfileDropdownOpen(false);
+                      }}
+                      className="btn btn-ghost btn-sm"
+                      style={{ width: '100%', justifyContent: 'flex-start', fontSize: 'var(--text-xs)', gap: '8px', padding: '8px 10px' }}
+                    >
+                      <Sparkles size={15} />
+                      <span>Switch Account</span>
+                    </button>
+
+                    <div style={{ height: '1px', backgroundColor: 'var(--color-border)', margin: '4px 0' }} />
+
+                    <button
+                      onClick={handleResetData}
+                      className="btn btn-ghost btn-sm"
+                      style={{ width: '100%', justifyContent: 'flex-start', fontSize: 'var(--text-xs)', gap: '8px', padding: '8px 10px', color: 'var(--color-text-muted)' }}
+                    >
+                      <RotateCcw size={15} />
+                      <span>Reset All Data</span>
+                    </button>
+
+                    <button
+                      onClick={() => {
+                        logout();
+                        setProfileDropdownOpen(false);
+                      }}
+                      className="btn btn-ghost btn-sm"
+                      style={{ width: '100%', justifyContent: 'flex-start', fontSize: 'var(--text-xs)', gap: '8px', padding: '8px 10px', color: 'var(--color-danger)' }}
+                    >
+                      <LogOut size={15} />
+                      <span>Sign Out</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+
+        <style>{`
+          @media (min-width: 768px) {
+            .mobile-header-left {
+              display: none !important;
+            }
+          }
+          @media (max-width: 768px) {
+            .desktop-how-it-works-btn {
+              display: none !important;
+            }
+          }
+        `}</style>
+      </header>
+
+      {/* Global Modals */}
+
+      <HowItWorksModal
+        isOpen={showHowItWorks}
+        onClose={() => setShowHowItWorks(false)}
+        onStart={() => navigateTo('home')}
+      />
+
+      <NotificationDrawer
+        isOpen={showNotifications}
+        onClose={() => setShowNotifications(false)}
+      />
+
+      {/* Mobile 3-dot Full Features Drawer */}
+      <MobileFeaturesDrawer
+        isOpen={showMobileDrawer}
+        onClose={() => setShowMobileDrawer(false)}
+      />
+
+      {/* Reset Confirmation Dialog */}
+      <ConfirmationDialog
+        isOpen={showResetDialog}
+        onClose={() => setShowResetDialog(false)}
+        onConfirm={handleConfirmReset}
+        title="Reset All Local Data?"
+        message="This will reset all your challenges, trophies, XP, and progress back to factory defaults. This action cannot be undone."
+        confirmLabel="Reset Everything"
+        variant="danger"
+      />
+    </>
+  );
+};

@@ -1,0 +1,39 @@
+{
+  "name": "SocialOP — Social Orbit Platform",
+  "short_name": "SocialOP",
+  "description": "The Social Orbit Platform. Complete challenges across any social platform, submit proof, and launch viral orbits.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F8F8FC",
+  "theme_color": "#6D3DF5",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "categories": ["social", "entertainment", "lifestyle"],
+  "shortcuts": [
+    {
+      "name": "Trending Orbits",
+      "short_name": "Trending",
+      "description": "Explore the most viral orbits and challenges",
+      "url": "/#view=trending"
+    },
+    {
+      "name": "Community Showcase",
+      "short_name": "Showcase",
+      "description": "See verified proof submissions in orbit",
+      "url": "/#view=showcase"
+    }
+  ]
+}
