@@ -128,56 +128,72 @@ ALTER TABLE public.duels ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.duel_votes ENABLE ROW LEVEL SECURITY;
 
 -- 1. Profiles Policies
+DROP POLICY IF EXISTS "Public profiles are viewable by everyone" ON public.profiles;
 CREATE POLICY "Public profiles are viewable by everyone" 
   ON public.profiles FOR SELECT USING (true);
 
+DROP POLICY IF EXISTS "Users can insert their own profile" ON public.profiles;
 CREATE POLICY "Users can insert their own profile" 
   ON public.profiles FOR INSERT WITH CHECK (auth.uid() = id);
 
+DROP POLICY IF EXISTS "Users can update their own profile" ON public.profiles;
 CREATE POLICY "Users can update their own profile" 
   ON public.profiles FOR UPDATE USING (auth.uid() = id);
 
 -- 2. Challenges Policies
+DROP POLICY IF EXISTS "Challenges are viewable by everyone" ON public.challenges;
 CREATE POLICY "Challenges are viewable by everyone" 
   ON public.challenges FOR SELECT USING (true);
 
+DROP POLICY IF EXISTS "Authenticated users can create challenges" ON public.challenges;
 CREATE POLICY "Authenticated users can create challenges" 
   ON public.challenges FOR INSERT WITH CHECK (auth.role() = 'authenticated');
 
+DROP POLICY IF EXISTS "Challenge creators can update their challenges" ON public.challenges;
 CREATE POLICY "Challenge creators can update their challenges" 
   ON public.challenges FOR UPDATE USING (auth.uid() = creator_id);
 
 -- 3. User Challenges Policies
+DROP POLICY IF EXISTS "Users can view their own accepted challenges" ON public.user_challenges;
 CREATE POLICY "Users can view their own accepted challenges" 
   ON public.user_challenges FOR SELECT USING (auth.uid() = user_id);
 
+DROP POLICY IF EXISTS "Users can insert their own challenge activity" ON public.user_challenges;
 CREATE POLICY "Users can insert their own challenge activity" 
   ON public.user_challenges FOR INSERT WITH CHECK (auth.uid() = user_id);
 
+DROP POLICY IF EXISTS "Users can update their own challenge progress" ON public.user_challenges;
 CREATE POLICY "Users can update their own challenge progress" 
   ON public.user_challenges FOR UPDATE USING (auth.uid() = user_id);
 
 -- 4. Proofs Policies
+DROP POLICY IF EXISTS "Proofs are viewable by everyone" ON public.proofs;
 CREATE POLICY "Proofs are viewable by everyone" 
   ON public.proofs FOR SELECT USING (true);
 
+DROP POLICY IF EXISTS "Users can submit their own proofs" ON public.proofs;
 CREATE POLICY "Users can submit their own proofs" 
   ON public.proofs FOR INSERT WITH CHECK (auth.uid() = user_id);
 
 -- 5. Duels Policies
+DROP POLICY IF EXISTS "Duels are viewable by everyone" ON public.duels;
 CREATE POLICY "Duels are viewable by everyone" 
   ON public.duels FOR SELECT USING (true);
 
+DROP POLICY IF EXISTS "Authenticated users can create duels" ON public.duels;
 CREATE POLICY "Authenticated users can create duels" 
   ON public.duels FOR INSERT WITH CHECK (auth.uid() = challenger_id);
 
+DROP POLICY IF EXISTS "Duel participants can update duel" ON public.duels;
 CREATE POLICY "Duel participants can update duel" 
   ON public.duels FOR UPDATE USING (auth.uid() = challenger_id OR auth.uid() = opponent_id);
 
 -- 6. Duel Votes Policies
+DROP POLICY IF EXISTS "Duel votes are viewable by everyone" ON public.duel_votes;
 CREATE POLICY "Duel votes are viewable by everyone" 
   ON public.duel_votes FOR SELECT USING (true);
 
+DROP POLICY IF EXISTS "Users can cast one vote per duel" ON public.duel_votes;
 CREATE POLICY "Users can cast one vote per duel" 
   ON public.duel_votes FOR INSERT WITH CHECK (auth.uid() = voter_id);
 
