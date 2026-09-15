@@ -14,6 +14,9 @@
     "test": "vitest",
     "test:run": "vitest run",
     "test:coverage": "vitest run --coverage",
+    "db:push": "supabase db push",
+    "db:types": "supabase gen types typescript --linked > src/types/supabase.ts",
+    "fn:deploy": "supabase functions deploy verify-proof",
     "preview": "vite preview"
   },
   "dependencies": {

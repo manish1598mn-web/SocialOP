@@ -1,0 +1,5 @@
+{
+  "//": "Supabase Edge Functions run on Deno, not Node/Vite. This file marks the directory as Deno-managed so editors use Deno tooling here and the app's tsc -b (which only includes src/) never compiles it.",
+  "imports": {},
+  "lint": { "rules": { "tags": ["recommended"] } }
+}
