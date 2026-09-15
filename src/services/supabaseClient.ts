@@ -15,8 +15,14 @@ export const isCloudConfigured = (): boolean => {
     return false;
   }
   const looksLikeUrl = /^https:\/\/.+\.supabase\.(co|in|net)/i.test(supabaseUrl);
+  // Accept both key generations:
+  //  - legacy anon key: an HS256 JWT (three dot-separated segments)
+  //  - modern publishable key: prefixed `sb_publishable_` (NOT a JWT)
+  // Rejecting the publishable format previously dropped valid projects into
+  // local/offline mode, so real sign-in never happened.
   const looksLikeJwt = supabaseAnonKey.split('.').length === 3;
-  return looksLikeUrl && looksLikeJwt;
+  const looksLikePublishableKey = /^sb_publishable_/.test(supabaseAnonKey);
+  return looksLikeUrl && (looksLikeJwt || looksLikePublishableKey);
 };
 
 /**
