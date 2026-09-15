@@ -40,58 +40,48 @@ export const CompletionCelebration: React.FC<CompletionCelebrationProps> = ({
   const prevLevelInfo = calculateLevel(user.xp - xpEarned);
   const didLevelUp = levelInfo.level > prevLevelInfo.level;
 
+  // Mount-only celebration. All timers and the rAF confetti loop are tracked and
+  // cancelled on unmount so nothing runs after the view is left (A18/A19).
   useEffect(() => {
-    // Play zero-asset celebratory fanfare
     sounds.playSquadFanfare();
 
     const end = Date.now() + 1200;
-    const colors = ['#6C3DF5', '#FF4D8D', '#00D2B4', '#FF8A3D', '#2979FF'];
+    const colors = ['#6D3DF5', '#FF4D8D', '#00D2B4', '#FF8A3D', '#2979FF'];
+    let rafId = 0;
 
-    (function frame() {
-      confetti({
-        particleCount: 4,
-        angle: 60,
-        spread: 55,
-        origin: { x: 0 },
-        colors
-      });
-      confetti({
-        particleCount: 4,
-        angle: 120,
-        spread: 55,
-        origin: { x: 1 },
-        colors
-      });
-
+    const frame = () => {
+      confetti({ particleCount: 4, angle: 60, spread: 55, origin: { x: 0 }, colors });
+      confetti({ particleCount: 4, angle: 120, spread: 55, origin: { x: 1 }, colors });
       if (Date.now() < end) {
-        requestAnimationFrame(frame);
+        rafId = requestAnimationFrame(frame);
       }
-    })();
+    };
+    rafId = requestAnimationFrame(frame);
 
-    // Show share section after celebration
     const shareTimer = setTimeout(() => setShowShareSection(true), 1500);
 
-    // Show level up animation if applicable
+    let levelTimer: ReturnType<typeof setTimeout> | undefined;
     if (didLevelUp) {
-      const levelTimer = setTimeout(() => {
+      levelTimer = setTimeout(() => {
         setShowLevelUp(true);
         sounds.playLevelUp();
-        // Extra confetti burst for level up
         confetti({
           particleCount: 80,
           spread: 100,
           origin: { y: 0.5 },
-          colors: ['#6C3DF5', '#FFB800', '#FF4D8D']
+          colors: ['#6D3DF5', '#FFB800', '#FF4D8D']
         });
       }, 800);
-      return () => {
-        clearTimeout(shareTimer);
-        clearTimeout(levelTimer);
-      };
     }
 
-    return () => clearTimeout(shareTimer);
-  }, [didLevelUp]);
+    return () => {
+      cancelAnimationFrame(rafId);
+      clearTimeout(shareTimer);
+      if (levelTimer) clearTimeout(levelTimer);
+    };
+    // Mount-only: props are fixed for the lifetime of a single completion view.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const shareUrl = shareService.getCanonicalUrl(challenge.id);
   const bragText = `🏆 I just conquered "${challenge.title}" on @SocialOP! Earned +${xpEarned} Orbit XP 🔥 Think you can beat it?`;

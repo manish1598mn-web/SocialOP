@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useRef, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
 import { useToast } from '../context/ToastContext';
 import { ChallengeHeroCard } from '../components/challenge/ChallengeHeroCard';
@@ -34,6 +34,27 @@ export const HomeView: React.FC = () => {
     challengeService.getCommunityProofs().slice(0, 3)
   );
 
+  // Mirror animState in a ref so the re-entrancy guard reads the current value,
+  // not a stale closure (A11). Track all pending animation timers so they can be
+  // cancelled on unmount (A10).
+  const animStateRef = useRef(animState);
+  animStateRef.current = animState;
+  const timersRef = useRef<Array<ReturnType<typeof setTimeout>>>([]);
+  const scheduleTimer = useCallback((fn: () => void, ms: number) => {
+    const id = setTimeout(() => {
+      timersRef.current = timersRef.current.filter(t => t !== id);
+      fn();
+    }, ms);
+    timersRef.current.push(id);
+    return id;
+  }, []);
+  useEffect(() => {
+    return () => {
+      timersRef.current.forEach(clearTimeout);
+      timersRef.current = [];
+    };
+  }, []);
+
   const allChallenges = challengeService.getAllChallenges();
   const trendingChallenges = challengeService.getTrendingChallenges().slice(0, 4);
 
@@ -53,26 +74,25 @@ export const HomeView: React.FC = () => {
     : [];
 
   const handleHeroDump = useCallback((challengeId: string, reason?: DumpFeedbackReason) => {
-    if (animState !== 'idle') return;
+    // Read the live value via ref so rapid key-repeats don't slip past a stale
+    // closure guard (A11).
+    if (animStateRef.current !== 'idle') return;
     const dumped = heroChallenge;
     setAnimState('dumping');
-    setTimeout(() => {
+    scheduleTimer(() => {
       const next = dumpChallenge(challengeId, reason, () => {
+        // Undo path: restore the dumped challenge and settle back to idle.
         if (dumped) {
           setHeroChallenge(dumped);
           setAnimState('entering');
-          setTimeout(() => {
-            setAnimState('idle');
-          }, 300);
+          scheduleTimer(() => setAnimState('idle'), 300);
         }
       });
       setHeroChallenge(next);
       setAnimState('entering');
-      setTimeout(() => {
-        setAnimState('idle');
-      }, 300);
+      scheduleTimer(() => setAnimState('idle'), 300);
     }, 250);
-  }, [animState, dumpChallenge, heroChallenge]);
+  }, [dumpChallenge, heroChallenge, scheduleTimer]);
 
   // Keyboard fast browsing: Pressing ArrowDown or 'd' rolls the next challenge
   React.useEffect(() => {
@@ -91,10 +111,12 @@ export const HomeView: React.FC = () => {
   }, [heroChallenge, handleHeroDump]);
 
   const handleHeroAccept = async (challengeId: string) => {
+    if (animStateRef.current !== 'idle') return;
     setAnimState('accepting');
     const ok = await acceptChallenge(challengeId);
     if (ok) {
-      setTimeout(() => {
+      scheduleTimer(() => {
+        setAnimState('idle');
         navigateTo('active');
       }, 350);
     } else {

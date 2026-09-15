@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
 import { 
   analyzeSocialUrl, 
@@ -32,6 +32,16 @@ export const VerificationView: React.FC = () => {
     { id: 'step_3', label: 'Locating published media & timestamp', status: 'pending' },
     { id: 'step_4', label: 'Compiling multi-factor verification score', status: 'pending' }
   ]);
+
+  // Track the post-verify completion timer so it can be cancelled on unmount,
+  // preventing a navigation fired from a component the user already left (A9).
+  // Declared above the early return below to keep hook order stable.
+  const completionTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => {
+    return () => {
+      if (completionTimerRef.current) clearTimeout(completionTimerRef.current);
+    };
+  }, []);
 
   if (!activeChallenge) {
     return (
@@ -105,10 +115,12 @@ export const VerificationView: React.FC = () => {
       setVerificationStatus(result.status);
 
       if (result.status === 'verified') {
-        showToast('Challenge verified! 🎉', 'success', { icon: '🎉' });
+        showToast('Proof accepted! 🎉', 'success', { icon: '🎉' });
         updateChallengeProgress(activeChallenge.id, 'verified');
-        setTimeout(async () => {
-          await completeChallenge(activeChallenge.id, url);
+        const challengeId = activeChallenge.id;
+        const submittedUrl = url;
+        completionTimerRef.current = setTimeout(() => {
+          completeChallenge(challengeId, submittedUrl);
         }, 1800);
       } else {
         setErrorMessage(result.message);

@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useCallback } from 'react';
+import React, { createContext, useContext, useState, useCallback, useRef, useEffect } from 'react';
 
 export type ToastType = 'success' | 'info' | 'warning' | 'danger' | 'xp' | 'dump';
 
@@ -31,9 +31,25 @@ const ToastContext = createContext<ToastContextValue | undefined>(undefined);
 
 export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [toasts, setToasts] = useState<ToastItem[]>([]);
+  // Track each toast's auto-dismiss timer so it can be cleared on manual
+  // dismissal and on provider unmount (A16).
+  const timersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
 
   const removeToast = useCallback((id: string) => {
+    const timer = timersRef.current.get(id);
+    if (timer) {
+      clearTimeout(timer);
+      timersRef.current.delete(id);
+    }
     setToasts(prev => prev.filter(t => t.id !== id));
+  }, []);
+
+  useEffect(() => {
+    const timers = timersRef.current;
+    return () => {
+      timers.forEach(clearTimeout);
+      timers.clear();
+    };
   }, []);
 
   const showToast = useCallback((
@@ -41,7 +57,7 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     type: ToastType = 'info', 
     options?: { icon?: string; xp?: number; duration?: number; action?: ToastAction }
   ) => {
-    const id = `toast_${Date.now()}_${Math.random()}`;
+    const id = `toast_${crypto.randomUUID()}`;
     const duration = options?.duration || (type === 'xp' ? 2400 : 3500);
 
     const newToast: ToastItem = {
@@ -54,11 +70,11 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       action: options?.action
     };
 
+    // Cap the visible stack at 5 (newest first); older toasts drop off.
     setToasts(prev => [newToast, ...prev.slice(0, 4)]);
 
-    setTimeout(() => {
-      removeToast(id);
-    }, duration);
+    const timer = setTimeout(() => removeToast(id), duration);
+    timersRef.current.set(id, timer);
   }, [removeToast]);
 
   return (

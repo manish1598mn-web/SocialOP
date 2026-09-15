@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
 import { ParticipationStats } from '../components/challenge/ParticipationStats';
 import { MissionTimer } from '../components/challenge/MissionTimer';
@@ -28,6 +28,15 @@ export const ActiveChallengeView: React.FC = () => {
 
   // Accepted time calculation (memoized to avoid impure re-evaluations during render)
   const acceptedAt = useMemo(() => new Date(Date.now() - 1000 * 60 * 5).toISOString(), []);
+
+  // Track the CTA nav delay timer so it is cancelled on unmount (A14).
+  // Declared above the early return below to keep hook order stable.
+  const navTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => {
+    return () => {
+      if (navTimerRef.current) clearTimeout(navTimerRef.current);
+    };
+  }, []);
 
   const currentStage = activeUserChallenge?.progressStage || 'accepted';
   const stageCtaLabel = currentStage === 'posted'
@@ -63,8 +72,10 @@ export const ActiveChallengeView: React.FC = () => {
 
   const handleDump = () => {
     const dumpedId = activeChallenge.id;
-    dumpChallenge(dumpedId, undefined, () => {
-      acceptChallenge(dumpedId);
+    dumpChallenge(dumpedId, undefined, async () => {
+      // Await the re-accept before navigating so 'active' doesn't render before
+      // the challenge is restored (A13).
+      await acceptChallenge(dumpedId);
       navigateTo('active');
     });
     navigateTo('home');
@@ -75,7 +86,7 @@ export const ActiveChallengeView: React.FC = () => {
       requireAuth('verify');
     } else {
       setCtaPressed(true);
-      setTimeout(() => {
+      navTimerRef.current = setTimeout(() => {
         navigateTo('verify');
       }, 200);
     }

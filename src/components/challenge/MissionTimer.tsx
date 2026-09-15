@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Timer, Pause, Play } from 'lucide-react';
 
 interface MissionTimerProps {
@@ -8,35 +8,21 @@ interface MissionTimerProps {
 export const MissionTimer: React.FC<MissionTimerProps> = ({ acceptedAt }) => {
   const [elapsed, setElapsed] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
-  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
+  // Single source of truth for the ticking interval, keyed on BOTH acceptedAt
+  // and isPaused. This fixes the prior two-effect design where an acceptedAt
+  // change would recreate the interval and resume ticking despite being paused (A20).
   useEffect(() => {
     const startTime = new Date(acceptedAt).getTime();
-    
-    const tick = () => {
-      const now = Date.now();
-      setElapsed(Math.floor((now - startTime) / 1000));
-    };
+    const tick = () => setElapsed(Math.floor((Date.now() - startTime) / 1000));
 
+    // Always reflect the current elapsed value immediately.
     tick();
-    intervalRef.current = setInterval(tick, 1000);
+    if (isPaused) return;
 
-    return () => {
-      if (intervalRef.current) clearInterval(intervalRef.current);
-    };
-  }, [acceptedAt]);
-
-  useEffect(() => {
-    if (isPaused && intervalRef.current) {
-      clearInterval(intervalRef.current);
-      intervalRef.current = null;
-    } else if (!isPaused && !intervalRef.current) {
-      const startTime = new Date(acceptedAt).getTime();
-      intervalRef.current = setInterval(() => {
-        setElapsed(Math.floor((Date.now() - startTime) / 1000));
-      }, 1000);
-    }
-  }, [isPaused, acceptedAt]);
+    const interval = setInterval(tick, 1000);
+    return () => clearInterval(interval);
+  }, [acceptedAt, isPaused]);
 
   const formatTime = (totalSeconds: number) => {
     const hours = Math.floor(totalSeconds / 3600);
