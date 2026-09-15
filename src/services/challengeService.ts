@@ -30,6 +30,7 @@ import { DEFAULT_PERSONA_AVATAR } from '../utils/personaAvatars';
 import { challengeRankingEngine } from './rankingEngine/challengeRankingEngine';
 import { preferenceProfileService } from './rankingEngine/preferenceProfileService';
 import type { RankingPipelineOptions, RankedChallenge } from './rankingEngine/types';
+import { readJson, writeJson, removeKey, isArrayOf, isObject, isString } from './storage';
 
 export interface ChallengeAnalytics {
   challengeId: string;
@@ -144,54 +145,30 @@ class ChallengeService {
         }
       }
 
-      const savedUser = localStorage.getItem(STORAGE_KEYS.USER);
-      this.user = savedUser ? JSON.parse(savedUser) : INITIAL_USER;
-
-      // Guard against a corrupt/empty stored user only. (Removed the legacy
-      // name-based "Jordan/Kim" purge, which deleted real users' accounts — A30.)
-      if (!this.user) {
-        this.user = { ...INITIAL_USER };
-        localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(this.user));
-      }
+      // A corrupt/mis-shaped stored user falls back to INITIAL_USER via the
+      // object validator. (Removed the legacy name-based "Jordan/Kim" purge
+      // that deleted real users' accounts — A30.)
+      this.user = readJson<User>(STORAGE_KEYS.USER, isObject<User>(), INITIAL_USER);
 
       if (this.user.isGuest && this.user.createdChallengesCount === 0 && this.user.creatorScore > 0) {
         this.user.creatorScore = 0;
       }
 
-      const savedUserChallenges = localStorage.getItem(STORAGE_KEYS.USER_CHALLENGES);
-      this.userChallenges = savedUserChallenges ? JSON.parse(savedUserChallenges) : [];
-
-      const savedDumps = localStorage.getItem(STORAGE_KEYS.DUMPS);
-      this.dumpHistory = savedDumps ? JSON.parse(savedDumps) : [];
-
-      const savedReports = localStorage.getItem(STORAGE_KEYS.REPORTS);
-      this.reports = savedReports ? JSON.parse(savedReports) : [];
-
-      const savedUserReports = localStorage.getItem(STORAGE_KEYS.USER_REPORTS);
-      this.userReports = savedUserReports ? JSON.parse(savedUserReports) : [];
-
-      const savedBlockedUsers = localStorage.getItem(STORAGE_KEYS.BLOCKED_USERS);
-      this.blockedUsers = savedBlockedUsers ? JSON.parse(savedBlockedUsers) : [];
-
-      const savedAchievements = localStorage.getItem(STORAGE_KEYS.ACHIEVEMENTS);
-      this.achievements = savedAchievements ? JSON.parse(savedAchievements) : INITIAL_ACHIEVEMENTS;
-
-      const savedActivities = localStorage.getItem(STORAGE_KEYS.ACTIVITIES);
-      this.activities = savedActivities ? JSON.parse(savedActivities) : INITIAL_ACTIVITIES;
-
-      const savedProofs = localStorage.getItem(STORAGE_KEYS.PROOFS);
-      this.communityProofs = savedProofs ? JSON.parse(savedProofs) : INITIAL_COMMUNITY_PROOFS;
+      this.userChallenges = readJson<UserChallenge[]>(STORAGE_KEYS.USER_CHALLENGES, isArrayOf<UserChallenge>(), []);
+      this.dumpHistory = readJson<DumpRecord[]>(STORAGE_KEYS.DUMPS, isArrayOf<DumpRecord>(), []);
+      this.reports = readJson<ReportRecord[]>(STORAGE_KEYS.REPORTS, isArrayOf<ReportRecord>(), []);
+      this.userReports = readJson<UserReportRecord[]>(STORAGE_KEYS.USER_REPORTS, isArrayOf<UserReportRecord>(), []);
+      this.blockedUsers = readJson<BlockedUserRecord[]>(STORAGE_KEYS.BLOCKED_USERS, isArrayOf<BlockedUserRecord>(), []);
+      this.achievements = readJson<Achievement[]>(STORAGE_KEYS.ACHIEVEMENTS, isArrayOf<Achievement>(), INITIAL_ACHIEVEMENTS);
+      this.activities = readJson<ActivityEvent[]>(STORAGE_KEYS.ACTIVITIES, isArrayOf<ActivityEvent>(), INITIAL_ACTIVITIES);
       // (Removed the legacy name-based "Jordan" proof filter — A31.)
+      this.communityProofs = readJson<CommunityProof[]>(STORAGE_KEYS.PROOFS, isArrayOf<CommunityProof>(), INITIAL_COMMUNITY_PROOFS);
+      this.notifications = readJson<NotificationItem[]>(STORAGE_KEYS.NOTIFICATIONS, isArrayOf<NotificationItem>(), INITIAL_NOTIFICATIONS);
 
-      const savedNotifs = localStorage.getItem(STORAGE_KEYS.NOTIFICATIONS);
-      this.notifications = savedNotifs ? JSON.parse(savedNotifs) : INITIAL_NOTIFICATIONS;
-
-      const savedActiveId = localStorage.getItem(STORAGE_KEYS.ACTIVE_CHALLENGE_ID);
-      if (savedActiveId && this.challenges.some(c => c.id === savedActiveId)) {
-        this.activeChallengeId = savedActiveId;
-      } else {
-        this.activeChallengeId = null;
-      }
+      const savedActiveId = readJson<string | null>(STORAGE_KEYS.ACTIVE_CHALLENGE_ID, isString, '');
+      this.activeChallengeId = savedActiveId && this.challenges.some(c => c.id === savedActiveId)
+        ? savedActiveId
+        : null;
 
       this.saveToStorage();
     } catch (e) {
@@ -208,25 +185,21 @@ class ChallengeService {
   }
 
   private saveToStorage() {
-    try {
-      localStorage.setItem(STORAGE_KEYS.CHALLENGES, JSON.stringify(this.challenges));
-      localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(this.user));
-      localStorage.setItem(STORAGE_KEYS.USER_CHALLENGES, JSON.stringify(this.userChallenges));
-      localStorage.setItem(STORAGE_KEYS.DUMPS, JSON.stringify(this.dumpHistory));
-      localStorage.setItem(STORAGE_KEYS.REPORTS, JSON.stringify(this.reports));
-      localStorage.setItem(STORAGE_KEYS.USER_REPORTS, JSON.stringify(this.userReports));
-      localStorage.setItem(STORAGE_KEYS.BLOCKED_USERS, JSON.stringify(this.blockedUsers));
-      localStorage.setItem(STORAGE_KEYS.ACHIEVEMENTS, JSON.stringify(this.achievements));
-      localStorage.setItem(STORAGE_KEYS.ACTIVITIES, JSON.stringify(this.activities));
-      localStorage.setItem(STORAGE_KEYS.PROOFS, JSON.stringify(this.communityProofs));
-      localStorage.setItem(STORAGE_KEYS.NOTIFICATIONS, JSON.stringify(this.notifications));
-      if (this.activeChallengeId) {
-        localStorage.setItem(STORAGE_KEYS.ACTIVE_CHALLENGE_ID, this.activeChallengeId);
-      } else {
-        localStorage.removeItem(STORAGE_KEYS.ACTIVE_CHALLENGE_ID);
-      }
-    } catch (e) {
-      console.error('Storage write error', e);
+    writeJson(STORAGE_KEYS.CHALLENGES, this.challenges);
+    writeJson(STORAGE_KEYS.USER, this.user);
+    writeJson(STORAGE_KEYS.USER_CHALLENGES, this.userChallenges);
+    writeJson(STORAGE_KEYS.DUMPS, this.dumpHistory);
+    writeJson(STORAGE_KEYS.REPORTS, this.reports);
+    writeJson(STORAGE_KEYS.USER_REPORTS, this.userReports);
+    writeJson(STORAGE_KEYS.BLOCKED_USERS, this.blockedUsers);
+    writeJson(STORAGE_KEYS.ACHIEVEMENTS, this.achievements);
+    writeJson(STORAGE_KEYS.ACTIVITIES, this.activities);
+    writeJson(STORAGE_KEYS.PROOFS, this.communityProofs);
+    writeJson(STORAGE_KEYS.NOTIFICATIONS, this.notifications);
+    if (this.activeChallengeId) {
+      writeJson(STORAGE_KEYS.ACTIVE_CHALLENGE_ID, this.activeChallengeId);
+    } else {
+      removeKey(STORAGE_KEYS.ACTIVE_CHALLENGE_ID);
     }
   }
 
@@ -1111,9 +1084,7 @@ class ChallengeService {
   }
 
   public deleteAccount(): void {
-    Object.values(STORAGE_KEYS).forEach(k => {
-      try { localStorage.removeItem(k); } catch {}
-    });
+    Object.values(STORAGE_KEYS).forEach(k => removeKey(k));
     this.user = { ...INITIAL_USER, isGuest: true };
     this.challenges = [...INITIAL_CHALLENGES];
     this.userChallenges = [];
@@ -1291,15 +1262,15 @@ class ChallengeService {
     this.userChallenges = [];
     this.saveToStorage();
 
-    try {
-      localStorage.removeItem('socialop_user_preference_profile_v1');
-      localStorage.removeItem('socialop_interaction_events_v1');
-      localStorage.removeItem('socialop_squads_v2');
-      localStorage.removeItem('socialop_user_squad_v2');
-      localStorage.removeItem('socialop_duels_v2');
-      localStorage.removeItem('socialop_comments_v2');
-      localStorage.removeItem('socialop_daily_quests_v2');
-    } catch {}
+    [
+      'socialop_user_preference_profile_v1',
+      'socialop_interaction_events_v1',
+      'socialop_squads_v2',
+      'socialop_user_squad_v2',
+      'socialop_duels_v2',
+      'socialop_comments_v2',
+      'socialop_daily_quests_v2'
+    ].forEach(k => removeKey(k));
   }
 
   public searchChallenges(query: string): Challenge[] {
