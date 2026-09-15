@@ -6,8 +6,15 @@ import type {
   User 
 } from '../types';
 import { challengeService } from './challengeService';
+import { readJson, writeJson, removeKey, isObject } from './storage';
 
-const STORAGE_KEY_QUESTS = 'socialop_daily_quests_v2';
+const STORAGE_KEY_QUESTS = 'socialop_daily_quests_v3';
+
+/** Local calendar day key (YYYY-MM-DD) for daily quest reset. */
+function todayKey(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+}
 
 const MOCK_CHALLENGERS: Omit<LeaderboardEntry, 'rank' | 'isCurrentUser'>[] = [];
 
@@ -36,7 +43,7 @@ const INITIAL_QUESTS: DailyQuest[] = [
     rewardXp: 45,
     isClaimed: false,
     icon: '🚀',
-    actionView: 'trending'
+    actionView: 'discovery'
   },
   {
     id: 'quest_03',
@@ -51,20 +58,47 @@ const INITIAL_QUESTS: DailyQuest[] = [
   }
 ];
 
+interface QuestState {
+  day: string;
+  claimed: string[];
+  /** Manually-incremented progress counters (e.g. shares, reactions) keyed by quest id. */
+  counters: Record<string, number>;
+}
+
 class LeaderboardService {
-  private claimedQuestIds: Set<string> = new Set();
+  private state: QuestState = { day: todayKey(), claimed: [], counters: {} };
 
   constructor() {
-    try {
-      localStorage.removeItem('socialop_daily_quests_v1');
-      localStorage.removeItem('chally_daily_quests_v1');
-      const saved = localStorage.getItem(STORAGE_KEY_QUESTS);
-      if (saved) {
-        this.claimedQuestIds = new Set(JSON.parse(saved));
-      }
-    } catch {
-      this.claimedQuestIds = new Set();
+    removeKey('socialop_daily_quests_v1');
+    removeKey('chally_daily_quests_v1');
+    removeKey('socialop_daily_quests_v2'); // superseded shape (claimed-array only)
+    const loaded = readJson<Partial<QuestState>>(STORAGE_KEY_QUESTS, isObject<Partial<QuestState>>(), {});
+    this.state = {
+      day: typeof loaded.day === 'string' ? loaded.day : todayKey(),
+      claimed: Array.isArray(loaded.claimed) ? loaded.claimed : [],
+      counters: (loaded.counters && typeof loaded.counters === 'object') ? loaded.counters as Record<string, number> : {},
+    };
+    this.rolloverIfNeeded();
+  }
+
+  /** Reset claims/counters when the calendar day changes (A37). */
+  private rolloverIfNeeded() {
+    const today = todayKey();
+    if (this.state.day !== today) {
+      this.state = { day: today, claimed: [], counters: {} };
+      this.persist();
     }
+  }
+
+  private persist() {
+    writeJson(STORAGE_KEY_QUESTS, this.state);
+  }
+
+  /** Increment a manual quest counter (share / reaction signals). */
+  public recordQuestSignal(questId: string, amount = 1) {
+    this.rolloverIfNeeded();
+    this.state.counters[questId] = (this.state.counters[questId] || 0) + amount;
+    this.persist();
   }
 
   public getLeaderboard(
@@ -122,29 +156,51 @@ class LeaderboardService {
     }));
   }
 
+  /** Real progress for a quest, derived from actual user activity (A35). */
+  private progressFor(quest: DailyQuest): number {
+    this.rolloverIfNeeded();
+    if (quest.id === 'quest_01') {
+      // Challenges accepted or completed today.
+      const today = todayKey();
+      const sameDay = (iso?: string) => {
+        if (!iso) return false;
+        const d = new Date(iso);
+        return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}` === today;
+      };
+      const count = challengeService.getUserChallenges()
+        .filter(uc => sameDay(uc.acceptedAt) || sameDay(uc.completedAt))
+        .length;
+      return Math.min(count, quest.maxProgress);
+    }
+    // quest_02 (share), quest_03 (reactions): manual counters incremented by the app.
+    return Math.min(this.state.counters[quest.id] || 0, quest.maxProgress);
+  }
+
   public getDailyQuests(): DailyQuest[] {
+    this.rolloverIfNeeded();
     return INITIAL_QUESTS.map(q => ({
       ...q,
-      isClaimed: this.claimedQuestIds.has(q.id)
+      progress: this.progressFor(q),
+      isClaimed: this.state.claimed.includes(q.id)
     }));
   }
 
   public claimQuestReward(questId: string, _currentUser?: User): { success: boolean; xpEarned: number } {
+    this.rolloverIfNeeded();
     const quest = INITIAL_QUESTS.find(q => q.id === questId);
     if (!quest) return { success: false, xpEarned: 0 };
 
-    if (this.claimedQuestIds.has(questId)) {
+    if (this.state.claimed.includes(questId)) {
       return { success: false, xpEarned: 0 };
     }
 
-    if (quest.progress < quest.maxProgress) {
+    // Gate on REAL progress, not the hardcoded 0 (A35).
+    if (this.progressFor(quest) < quest.maxProgress) {
       return { success: false, xpEarned: 0 };
     }
 
-    this.claimedQuestIds.add(questId);
-    try {
-      localStorage.setItem(STORAGE_KEY_QUESTS, JSON.stringify(Array.from(this.claimedQuestIds)));
-    } catch {}
+    this.state.claimed.push(questId);
+    this.persist();
 
     // Add XP directly to user through challengeService
     challengeService.addXp(quest.rewardXp);

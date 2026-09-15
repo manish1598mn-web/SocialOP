@@ -165,6 +165,24 @@ export const LeaderboardView: React.FC = () => {
         </div>
       </div>
 
+      {/* Honest note: a populated global ranking needs the backend leaderboard
+          (not yet built); until then only your own standing is shown. */}
+      {entries.length <= 1 && (
+        <div
+          style={{
+            padding: '12px 16px',
+            borderRadius: 'var(--radius-lg)',
+            background: 'var(--color-primary-bg)',
+            border: '1px solid var(--color-border)',
+            fontSize: 'var(--text-xs)',
+            color: 'var(--color-text-secondary)',
+            fontWeight: 600
+          }}
+        >
+          🌐 Global rankings appear here once more orbiters join. For now this shows your own standing.
+        </div>
+      )}
+
       {/* Top 3 Champions Podium */}
       <LeaderboardPodium entries={entries} onSelectUser={handleSelectUser} />
 
