@@ -419,9 +419,7 @@ export type AppView =
   | 'profile'
   | 'auth'
   | 'onboarding'
-  | 'duels'
-  | 'settings'
-  | 'squads';
+  | 'settings';
 
 export interface CommentItem {
   id: string;
@@ -470,65 +468,6 @@ export interface DailyQuest {
   actionView?: AppView;
 }
 
-export type DuelStatus = 
-  | 'waiting'     // Waiting for opponent to accept invite
-  | 'active'      // Both accepted, timer running for submissions
-  | 'voting'      // Submissions closed, community voting in progress
-  | 'completed'   // Voting concluded, winner declared
-  | 'expired';    // Opponent didn't accept or timer ran out
-
-export interface DuelParticipant {
-  userId: string;
-  username: string;
-  displayName: string;
-  avatar: string;
-  submittedProofId?: string;
-  submittedUrl?: string;
-  mediaPreviewUrl?: string;
-  submittedAt?: string;
-  votesCount: number;
-}
-
-export interface Duel {
-  id: string;
-  challengeId: string;
-  challengeTitle: string;
-  challengeCategory: ChallengeCategory;
-  challenger: DuelParticipant;
-  opponent?: DuelParticipant;
-  status: DuelStatus;
-  inviteCode: string;
-  createdAt: string;
-  acceptedAt?: string;
-  submissionDeadline?: string;
-  votingDeadline?: string;
-  winnerId?: string | 'tie';
-  totalVotes: number;
-  votedUserIds: Record<string, string>; // voterUserId -> votedForUserId
-  xpReward: number;
-}
-
-export type RewardType = 'xp' | 'freeze_token' | 'creator_credits' | 'badge' | 'aura' | 'title';
-
-export interface OrbitPassTier {
-  tier: number;
-  requiredXp: number;
-  rewardType: RewardType;
-  rewardTitle: string;
-  rewardValue: string | number;
-  icon: string;
-  isUnlocked: boolean;
-  isClaimed: boolean;
-}
-
-export interface SeasonInfo {
-  seasonNumber: number;
-  seasonName: string;
-  tagline: string;
-  daysRemaining: number;
-  totalTiers: number;
-}
-
 export type TrophyRarity = 'common' | 'rare' | 'epic' | 'cosmic';
 
 export interface CosmicTrophy {
@@ -547,49 +486,4 @@ export interface CosmicTrophy {
   xpReward: number;
 }
 
-export type SquadRole = 'leader' | 'officer' | 'orbiter';
 
-export interface SquadMember {
-  userId: string;
-  username: string;
-  displayName: string;
-  avatar: string;
-  role: SquadRole;
-  joinedAt: string;
-  contributedXp: number;
-  weeklyContributedXp: number;
-}
-
-export interface SquadActivity {
-  id: string;
-  squadId: string;
-  userId: string;
-  userName: string;
-  userAvatar: string;
-  type: 'challenge_completed' | 'duel_won' | 'member_joined' | 'goal_reached';
-  description: string;
-  xpGained: number;
-  timestamp: string;
-}
-
-export interface OrbitSquad {
-  id: string;
-  name: string;
-  tag: string;
-  motto: string;
-  badgeIcon: string;
-  bannerGradient: string;
-  leaderId: string;
-  leaderName: string;
-  membersCount: number;
-  maxMembers: number;
-  totalXp: number;
-  weeklyXp: number;
-  weeklyGoalXp: number;
-  weeklyRank: number;
-  isPublic: boolean;
-  joinCode: string;
-  createdAt: string;
-  members: SquadMember[];
-  recentActivities: SquadActivity[];
-}

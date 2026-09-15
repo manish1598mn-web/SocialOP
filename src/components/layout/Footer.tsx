@@ -257,26 +257,6 @@ export const Footer: React.FC = () => {
             </li>
             <li>
               <button
-                onClick={() => navigateTo('duels')}
-                style={{ background: 'none', border: 'none', padding: 0, fontSize: '13px', color: 'var(--color-text-secondary)', cursor: 'pointer', textAlign: 'left', transition: 'color 0.2s ease' }}
-                onMouseEnter={e => (e.currentTarget.style.color = 'var(--color-primary)')}
-                onMouseLeave={e => (e.currentTarget.style.color = 'var(--color-text-secondary)')}
-              >
-                Duels Arena (1v1)
-              </button>
-            </li>
-            <li>
-              <button
-                onClick={() => navigateTo('squads')}
-                style={{ background: 'none', border: 'none', padding: 0, fontSize: '13px', color: 'var(--color-text-secondary)', cursor: 'pointer', textAlign: 'left', transition: 'color 0.2s ease' }}
-                onMouseEnter={e => (e.currentTarget.style.color = 'var(--color-primary)')}
-                onMouseLeave={e => (e.currentTarget.style.color = 'var(--color-text-secondary)')}
-              >
-                Orbit Squads Hub
-              </button>
-            </li>
-            <li>
-              <button
                 onClick={() => navigateTo('leaderboard')}
                 style={{ background: 'none', border: 'none', padding: 0, fontSize: '13px', color: 'var(--color-text-secondary)', cursor: 'pointer', textAlign: 'left', transition: 'color 0.2s ease' }}
                 onMouseEnter={e => (e.currentTarget.style.color = 'var(--color-primary)')}
