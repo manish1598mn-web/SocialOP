@@ -5,11 +5,16 @@ import type {
   ChallengeInteractionType,
   UserPreferenceProfile
 } from './types';
+import { readJson, writeJson, isArrayOf, isObject } from '../storage';
 
 const STORAGE_KEYS = {
   PROFILE: 'socialop_user_preference_profile_v1',
   EVENTS: 'socialop_interaction_events_v1'
 };
+
+/** Keep the in-memory event window equal to what is persisted (A47), so metrics
+ *  derived from it (e.g. verifiedCreationRate) mean the same before and after a reload. */
+const MAX_EVENTS = 100;
 
 export const ALL_CATEGORIES: ChallengeCategory[] = [
   'fun',
@@ -41,31 +46,15 @@ class PreferenceProfileService {
   }
 
   private loadFromStorage() {
-    try {
-      const savedProfile = localStorage.getItem(STORAGE_KEYS.PROFILE);
-      if (savedProfile) {
-        this.profile = JSON.parse(savedProfile);
-      }
-      const savedEvents = localStorage.getItem(STORAGE_KEYS.EVENTS);
-      if (savedEvents) {
-        this.events = JSON.parse(savedEvents);
-      }
-    } catch (e) {
-      console.warn('Error loading preference profile from storage:', e);
-    }
+    this.profile = readJson<UserPreferenceProfile | null>(STORAGE_KEYS.PROFILE, isObject<UserPreferenceProfile>(), null);
+    this.events = readJson<ChallengeInteractionEvent[]>(STORAGE_KEYS.EVENTS, isArrayOf<ChallengeInteractionEvent>(), []).slice(-MAX_EVENTS);
   }
 
   private saveToStorage() {
-    try {
-      if (this.profile) {
-        localStorage.setItem(STORAGE_KEYS.PROFILE, JSON.stringify(this.profile));
-      }
-      // Store at most the 100 most recent events to preserve performance and storage
-      const boundedEvents = this.events.slice(-100);
-      localStorage.setItem(STORAGE_KEYS.EVENTS, JSON.stringify(boundedEvents));
-    } catch (e) {
-      console.warn('Error saving preference profile to storage:', e);
+    if (this.profile) {
+      writeJson(STORAGE_KEYS.PROFILE, this.profile);
     }
+    writeJson(STORAGE_KEYS.EVENTS, this.events.slice(-MAX_EVENTS));
   }
 
   /**
@@ -197,6 +186,10 @@ class PreferenceProfileService {
     };
 
     this.events.push(event);
+    // Bound the in-memory list to the same window that gets persisted (A47).
+    if (this.events.length > MAX_EVENTS) {
+      this.events = this.events.slice(-MAX_EVENTS);
+    }
 
     const signalWeight = SIGNAL_WEIGHTS[eventData.type] ?? 0;
     profile.interactionCount += 1;

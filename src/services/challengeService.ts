@@ -68,6 +68,33 @@ const STORAGE_KEYS = {
   NOTIFICATIONS: 'socialop_notifications_v2'
 };
 
+/**
+ * Superseded keys from earlier rename eras (chally_* and socialop_*_v1) that
+ * are removed once on load. The still-readable challenge fallbacks (_v2.._v4)
+ * are NOT listed here — they live in CHALLENGE_KEY_CHAIN so an upgrading user's
+ * creations survive; they are naturally superseded once data re-saves under _v5.
+ */
+const LEGACY_KEYS_TO_REMOVE = [
+  'socialop_challenges_v1', 'chally_challenges_v1',
+  'socialop_user_v1', 'chally_user_v1',
+  'socialop_user_challenges_v1', 'chally_user_challenges_v1',
+  'socialop_dump_history_v1', 'chally_dump_history_v1',
+  'socialop_reports_v1', 'chally_reports_v1',
+  'socialop_achievements_v1', 'chally_achievements_v1',
+  'socialop_activities_v1', 'chally_activities_v1',
+  'socialop_community_proofs_v1', 'chally_community_proofs_v1',
+  'socialop_notifications_v1', 'chally_notifications_v1',
+  'socialop_active_id_v1', 'chally_active_id_v1'
+];
+
+/** Challenge storage keys newest-first; load falls through to older versions. */
+const CHALLENGE_KEY_CHAIN = [
+  'socialop_challenges_v5',
+  'socialop_challenges_v4',
+  'socialop_challenges_v3',
+  'socialop_challenges_v2'
+];
+
 class ChallengeService {
   private challenges: Challenge[] = [];
   private user: User = INITIAL_USER;
@@ -86,64 +113,46 @@ class ChallengeService {
     this.loadFromStorage();
   }
 
+  /** True for the built-in seeded/official challenges (not user-created). */
+  private isSystemChallenge(c: Challenge): boolean {
+    return (
+      c.id.startsWith('ch_seed_') ||
+      c.id.startsWith('ch_official_') ||
+      c.creatorId === 'usr_socialop_official' ||
+      c.creatorName?.toLowerCase() === 'socialop'
+    );
+  }
+
+  /**
+   * One-time cleanup of every superseded storage key across all rename eras
+   * (chally_* and socialop_*_v1..v4). Replaces the old inline 22-key deletion
+   * list + v4->v3->v2 fallback chain (C16). Safe to run on every load.
+   */
+  private migrateLegacyKeys() {
+    LEGACY_KEYS_TO_REMOVE.forEach(removeKey);
+  }
+
+  /**
+   * Loads user-created challenges, always re-prepending the current seed set.
+   * Reads the current key first, then falls back through prior challenge-key
+   * versions so a user upgrading from an older build keeps their creations.
+   */
+  private loadChallenges() {
+    for (const key of CHALLENGE_KEY_CHAIN) {
+      const parsed = readJson<Challenge[] | null>(key, isArrayOf<Challenge>(), null);
+      if (parsed && parsed.length > 0) {
+        const userCreated = parsed.filter(c => !this.isSystemChallenge(c));
+        this.challenges = [...INITIAL_CHALLENGES, ...userCreated];
+        return;
+      }
+    }
+    this.challenges = INITIAL_CHALLENGES;
+  }
+
   private loadFromStorage() {
     try {
-      const oldKeys = [
-        'socialop_challenges_v1', 'chally_challenges_v1',
-        'socialop_challenges_v2', 'socialop_challenges_v3',
-        'socialop_user_v1', 'chally_user_v1',
-        'socialop_user_challenges_v1', 'chally_user_challenges_v1',
-        'socialop_dump_history_v1', 'chally_dump_history_v1',
-        'socialop_reports_v1', 'chally_reports_v1',
-        'socialop_achievements_v1', 'chally_achievements_v1',
-        'socialop_activities_v1', 'chally_activities_v1',
-        'socialop_community_proofs_v1', 'chally_community_proofs_v1',
-        'socialop_notifications_v1', 'chally_notifications_v1',
-        'socialop_active_id_v1', 'chally_active_id_v1'
-      ];
-      oldKeys.forEach(k => {
-        try { localStorage.removeItem(k); } catch {}
-      });
-
-      const isSystemChallenge = (c: Challenge) =>
-        c.id.startsWith('ch_seed_') ||
-        c.id.startsWith('ch_official_') ||
-        c.creatorId === 'usr_socialop_official' ||
-        c.creatorName?.toLowerCase() === 'socialop';
-
-      const savedChallenges = localStorage.getItem(STORAGE_KEYS.CHALLENGES);
-      if (savedChallenges) {
-        try {
-          const parsed = JSON.parse(savedChallenges);
-          if (Array.isArray(parsed) && parsed.length > 0) {
-            const userCreated = parsed.filter((c: Challenge) => !isSystemChallenge(c));
-            this.challenges = [...INITIAL_CHALLENGES, ...userCreated];
-          } else {
-            this.challenges = INITIAL_CHALLENGES;
-          }
-        } catch {
-          this.challenges = INITIAL_CHALLENGES;
-        }
-      } else {
-        try {
-          const prevChallenges = localStorage.getItem('socialop_challenges_v4') || localStorage.getItem('socialop_challenges_v3') || localStorage.getItem('socialop_challenges_v2');
-          if (prevChallenges) {
-            const parsed = JSON.parse(prevChallenges);
-            if (Array.isArray(parsed) && parsed.length > 0) {
-              const userCreated = parsed.filter((c: Challenge) => !isSystemChallenge(c));
-              this.challenges = [...INITIAL_CHALLENGES, ...userCreated];
-            } else {
-              this.challenges = INITIAL_CHALLENGES;
-            }
-          } else {
-            this.challenges = INITIAL_CHALLENGES;
-          }
-          // Remove old v4 key now that we've migrated
-          try { localStorage.removeItem('socialop_challenges_v4'); } catch {}
-        } catch {
-          this.challenges = INITIAL_CHALLENGES;
-        }
-      }
+      this.migrateLegacyKeys();
+      this.loadChallenges();
 
       // A corrupt/mis-shaped stored user falls back to INITIAL_USER via the
       // object validator. (Removed the legacy name-based "Jordan/Kim" purge
