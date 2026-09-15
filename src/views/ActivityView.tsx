@@ -25,7 +25,7 @@ export const ActivityView: React.FC = () => {
   const [activeStreamTab, setActiveStreamTab] = useState<StreamTab>('community');
   const [historyFilter, setHistoryFilter] = useState<HistoryFilter>('all');
   const [communityEvents, setCommunityEvents] = useState<CommunityActivityEvent[]>([]);
-  const [activeCount, setActiveCount] = useState<number>(4281);
+  const [activeCount, setActiveCount] = useState<number>(0);
 
   useEffect(() => {
     const unsubscribe = realtimeFeedService.subscribe((events) => {

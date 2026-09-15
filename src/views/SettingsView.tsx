@@ -174,7 +174,9 @@ export const SettingsView: React.FC = () => {
         items: itemCount
       });
     } catch {
-      setStorageUsage({ kb: 118, items: 11 });
+      // If localStorage is inaccessible (private mode / quota), report unknown
+      // rather than a confident fake figure (register A93/D16).
+      setStorageUsage({ kb: 0, items: 0 });
     }
   };
 

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
+import type { Challenge } from '../types';
 import { challengeService } from '../services/challengeService';
 import { CreatorStatsCard } from '../components/creator/CreatorStatsCard';
 import { Button } from '../components/common/Button';
@@ -23,31 +24,15 @@ export const MyChallengesView: React.FC = () => {
   const userChallenges = challengeService.getUserChallenges();
   const allChallenges = challengeService.getAllChallenges();
 
-  // Map participated records to full challenge details
-  const participatedItems = userChallenges.map(uc => {
-    const challenge = allChallenges.find(c => c.id === uc.challengeId) || {
-      id: uc.challengeId,
-      title: 'Community Challenge',
-      description: 'Accepted mission',
-      platform: 'universal' as const,
-      category: 'fun' as const,
-      difficulty: 'easy' as const,
-      estimatedTime: '5 min',
-      creatorName: 'SocialOP Community',
-      creatorHandle: '@socialop',
-      creatorId: 'usr_community',
-      status: 'published' as const,
-      acceptedCount: 1,
-      activeCount: 1,
-      completedCount: 0,
-      dumpedCount: 0,
-      contentType: 'post' as const
-    };
-    return {
-      ...uc,
-      challenge
-    };
-  });
+  // Map participated records to full challenge details. If the underlying
+  // challenge no longer exists (removed, or its creator is blocked), drop the
+  // record rather than fabricating a placeholder with invented counts (A92/D17).
+  const participatedItems = userChallenges
+    .map(uc => {
+      const challenge = allChallenges.find(c => c.id === uc.challengeId);
+      return challenge ? { ...uc, challenge } : null;
+    })
+    .filter((item): item is { challenge: Challenge } & typeof userChallenges[number] => item !== null);
 
   // Lists
   const filteredCreated = createdChallenges;

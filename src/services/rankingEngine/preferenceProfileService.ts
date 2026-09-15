@@ -141,7 +141,7 @@ class PreferenceProfileService {
         medium: 0,
         hard: 0
       },
-      verifiedCreationRate: 0.75,
+      verifiedCreationRate: 0, // real value is computed from actual decisions (B25)
       recentDumpedIds: []
     };
 

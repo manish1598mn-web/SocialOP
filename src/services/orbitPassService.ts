@@ -2,13 +2,17 @@ import type { OrbitPassTier, SeasonInfo } from '../types';
 
 const STORAGE_KEY = 'socialop_orbit_pass_v1';
 
-const CURRENT_SEASON: SeasonInfo = {
+// A fixed season end date so the countdown is a real, moving value rather than
+// a hardcoded constant. Update this each season (or source it from the backend
+// in Phase 5). daysRemaining is computed from it in getSeasonInfo().
+const SEASON_END = new Date('2026-10-15T00:00:00Z');
+
+const SEASON_META = {
   seasonNumber: 1,
   seasonName: 'Solar Flare',
   tagline: 'Ignite your social orbit with cosmic rewards & seasonal tiers',
-  daysRemaining: 24,
   totalTiers: 10
-};
+} as const;
 
 const BASE_TIERS: Omit<OrbitPassTier, 'isUnlocked' | 'isClaimed'>[] = [
   {
@@ -124,12 +128,11 @@ class OrbitPassService {
   }
 
   public getSeasonInfo(): SeasonInfo {
-    return CURRENT_SEASON || {
-      seasonNumber: 1,
-      seasonName: 'Solar Flare',
-      tagline: 'Ignite your social orbit with cosmic rewards & seasonal tiers',
-      daysRemaining: 24,
-      totalTiers: 10
+    const msRemaining = SEASON_END.getTime() - Date.now();
+    const daysRemaining = Math.max(0, Math.ceil(msRemaining / (1000 * 60 * 60 * 24)));
+    return {
+      ...SEASON_META,
+      daysRemaining
     };
   }
 

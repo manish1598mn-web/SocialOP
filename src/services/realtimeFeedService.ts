@@ -55,8 +55,9 @@ class RealtimeFeedService {
     if (this.events.length > 50) {
       this.events.pop();
     }
-    // Increment active count slightly on new event
-    this.activeChallengersCount += Math.floor(Math.random() * 3) + 1;
+    // Reflect the real number of events observed this session — no fabricated
+    // random "active users" growth (register D11). Full rework in Phase 2.
+    this.activeChallengersCount = this.events.length;
 
     if (notifyNotificationCenter) {
       // Post to challengeService notifications if relevant

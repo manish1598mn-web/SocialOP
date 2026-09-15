@@ -303,7 +303,7 @@ export const CosmicBadgeCard: React.FC<CosmicBadgeCardProps> = ({
           {trophy.title}
         </div>
 
-        {/* Global Rarity Percentile Pill */}
+        {/* Rarity tier pill (real trophy data; no fabricated global percentile) */}
         <div
           style={{
             fontSize: '10px',
@@ -315,10 +315,11 @@ export const CosmicBadgeCard: React.FC<CosmicBadgeCardProps> = ({
             borderRadius: '999px',
             marginBottom: isSmall ? '6px' : '8px',
             letterSpacing: '0.3px',
+            textTransform: 'uppercase',
             zIndex: 4
           }}
         >
-          Top {trophy.globalUnlockPercent}% Global
+          {trophy.rarity}
         </div>
 
         {/* Criteria description (medium/large size) */}

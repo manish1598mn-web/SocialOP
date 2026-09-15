@@ -22,10 +22,16 @@ class QualityScoreService {
     const completionRate = (completed + dumped) > 0 ? Math.min(1.0, completed / (completed + dumped)) : 0.65;
 
     // 3. Verification Pass Rate (0.0 to 1.0)
-    // Challenges with real completions have high verification confidence
+    // NOTE (register B23): this is a placeholder constant, not a measured rate,
+    // and it carries 20% of the composite. It is an INTERNAL ranking signal only
+    // (never displayed to users), so it is left unchanged here; the composite
+    // formula and its inputs are reworked with real data in Phase 6.
     const verificationPassRate = completed > 0 ? 0.92 : 0.8;
 
     // 4. Share and Remix Rate (0.0 to 1.0)
+    // NOTE (register B24): invented proxies — there is no remix feature and real
+    // share counts live in shareService (not consulted here). Internal ranking
+    // signals only; reworked in Phase 6.
     const shareRate = Math.min(0.85, 0.1 + (completed * 0.04));
     const remixRate = Math.min(0.7, 0.05 + (accepted * 0.02));
 

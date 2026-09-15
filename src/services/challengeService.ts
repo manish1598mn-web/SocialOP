@@ -849,15 +849,17 @@ class ChallengeService {
       authorName: this.user.displayName,
       authorAvatar: this.user.avatar,
       submittedUrl,
-      mediaPreviewUrl: 'https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=600&auto=format&fit=crop&q=80',
-      caption: `Verified proof completed for "${challenge.title.slice(0, 30)}..." 🎉`,
-      timestamp: 'Just now',
-      likesCount: 1,
-      fireCount: 1,
-      isVerified: true,
-      confidenceScore: 98,
-      hasLiked: true,
-      hasFired: true
+      // No media is fetched, so there is no real preview image to show (D19).
+      mediaPreviewUrl: undefined,
+      caption: `Submitted proof for "${challenge.title.slice(0, 30)}..." 🎉`,
+      timestamp: new Date().toISOString(),
+      likesCount: 0,
+      fireCount: 0,
+      // Self-attested in this build: the link was accepted, not independently verified.
+      isVerified: false,
+      confidenceScore: 0,
+      hasLiked: false,
+      hasFired: false
     };
     this.communityProofs.unshift(newProof);
 
@@ -1156,8 +1158,10 @@ class ChallengeService {
     }
 
     const totalActions = challenge.completedCount + challenge.dumpedCount;
-    const completionRatePercent = totalActions > 0 ? Math.round((challenge.completedCount / totalActions) * 100) : 75;
-    const dumpRatePercent = totalActions > 0 ? Math.round((challenge.dumpedCount / totalActions) * 100) : 25;
+    // With no completions or dumps yet, the true rate is 0 — not a fabricated
+    // 75/25 split (register D20).
+    const completionRatePercent = totalActions > 0 ? Math.round((challenge.completedCount / totalActions) * 100) : 0;
+    const dumpRatePercent = totalActions > 0 ? Math.round((challenge.dumpedCount / totalActions) * 100) : 0;
     const velocityScore = Math.round((challenge.acceptedCount * 1.2) + (challenge.activeCount * 2.5));
 
     // Calculate dump reasons for this challenge

@@ -31,24 +31,18 @@ class ShareService {
     return `${origin}/#challenge=${challengeId}`;
   }
 
-  public trackShare(challengeId: string, platform: string): number {
-    this.shareCounts[challengeId] = (this.shareCounts[challengeId] || 12) + 1;
+  public trackShare(challengeId: string, _platform: string): number {
+    // Count only real shares from this client; start from zero (no fake baseline).
+    this.shareCounts[challengeId] = (this.shareCounts[challengeId] || 0) + 1;
     try {
       localStorage.setItem(STORAGE_KEY_SHARES, JSON.stringify(this.shareCounts));
     } catch { }
-
-    // Also track in analytics or logging
-    console.log(`[ShareService] Shared challenge ${challengeId} to ${platform}`);
     return this.shareCounts[challengeId];
   }
 
   public getShareCount(challengeId: string): number {
-    // Seed with realistic baseline based on id hash if not yet tracked
-    if (this.shareCounts[challengeId] !== undefined) {
-      return this.shareCounts[challengeId];
-    }
-    const seed = (challengeId.charCodeAt(challengeId.length - 1) * 7) % 45 + 14;
-    return seed;
+    // Real tracked count only. No id-hash-derived fake baseline.
+    return this.shareCounts[challengeId] ?? 0;
   }
 
   public generateShareText(challenge: Challenge, platform: SocialPlatform | 'whatsapp' | 'generic', isCreator: boolean = false): string {

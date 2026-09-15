@@ -142,7 +142,7 @@ export const TrophyRoomModal: React.FC<TrophyRoomModalProps> = ({
 
   const handleShareTrophy = (trophy: CosmicTrophy) => {
     sounds.playHoloShine();
-    const shareText = `🏆 I unlocked the [${trophy.title}] (${trophy.rarity.toUpperCase()}) Cosmic Badge on @SocialOP! Only ${trophy.globalUnlockPercent}% of orbiters hold this rank! ⭐ +${trophy.xpReward} XP #SocialOP #CosmicBadge`;
+    const shareText = `🏆 I unlocked the [${trophy.title}] (${trophy.rarity.toUpperCase()}) Cosmic Badge on @SocialOP! ⭐ +${trophy.xpReward} XP #SocialOP #CosmicBadge`;
     navigator.clipboard.writeText(shareText).then(() => {
       setCopiedShare(true);
       showToast(`✨ Holographic badge card copied to clipboard!`, 'success');
@@ -797,10 +797,6 @@ export const TrophyRoomModal: React.FC<TrophyRoomModalProps> = ({
                       }}
                     >
                       {selectedTrophy.rarity}
-                    </span>
-
-                    <span style={{ fontSize: '11px', color: 'var(--color-text-muted)', fontWeight: 700 }}>
-                      Only {selectedTrophy.globalUnlockPercent}% of Orbiters
                     </span>
                   </div>
 

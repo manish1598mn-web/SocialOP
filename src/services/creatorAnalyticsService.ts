@@ -118,33 +118,19 @@ class CreatorAnalyticsService {
     const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
     const today = new Date();
     
-    const myChallenges = challengeService.getMyChallenges();
-    const hasChallenges = myChallenges.length > 0;
-    const totalAccepted = myChallenges.reduce((acc, c) => acc + c.acceptedCount, 0);
-    const totalCompleted = myChallenges.reduce((acc, c) => acc + c.completedCount, 0);
-
+    // The app stores no per-day accept/complete timestamps, so a real daily
+    // trend cannot be reconstructed. Rather than fabricate an identical rising
+    // ramp for every creator (former behaviour), report zeros. When per-day
+    // event data exists (Phase 5/6), populate this from real timestamps.
     return days.map((day, idx) => {
       const dateObj = new Date(today);
       dateObj.setDate(today.getDate() - (6 - idx));
       const dateStr = dateObj.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 
-      if (!hasChallenges || totalAccepted === 0) {
-        return {
-          day,
-          accepted: 0,
-          completed: 0,
-          date: dateStr
-        };
-      }
-
-      const weight = (idx + 1) / 28;
-      const dayAccepted = Math.round(totalAccepted * weight);
-      const dayCompleted = Math.round(totalCompleted * weight);
-
       return {
         day,
-        accepted: dayAccepted,
-        completed: dayCompleted,
+        accepted: 0,
+        completed: 0,
         date: dateStr
       };
     });
@@ -192,8 +178,9 @@ class CreatorAnalyticsService {
       ? Math.round((totalCompleted / totalActions) * 100) 
       : 0;
 
-    // Total reach = accepted + 4.2x multiplier for views/shares
-    const totalReach = Math.round(totalAccepted * 4.2);
+    // Reach = the number of people who actually accepted the creator's challenges.
+    // No invented view/share multiplier (SocialOP does not measure impressions).
+    const totalReach = totalAccepted;
 
     return {
       totalCreated,
@@ -230,13 +217,19 @@ class CreatorAnalyticsService {
     const creatorScore = user.creatorScore || 80;
     const tierInfo = this.getCreatorTierInfo(user);
 
-    // Calculate category breakdown from completed and created challenges
+    // Calculate category breakdown using the REAL ChallengeCategory union.
+    // (Former buckets 'fitness'/'wildcard' were not valid categories, so they
+    // never received counts while five real categories were silently dropped.)
     const categoryCounts: Record<string, number> = {
-      creative: 0,
       fun: 0,
+      friends: 0,
       social: 0,
-      fitness: 0,
-      wildcard: 0
+      creative: 0,
+      photo: 0,
+      video: 0,
+      conversation: 0,
+      random: 0,
+      trending: 0
     };
 
     // Tally created
@@ -255,21 +248,27 @@ class CreatorAnalyticsService {
     });
 
     const categoryColors: Record<string, { label: string; color: string }> = {
-      creative: { label: 'Creative & Story', color: '#6C3DF5' },
       fun: { label: 'Fun & Comedy', color: '#FF4B8D' },
+      friends: { label: 'Friends', color: '#F59E0B' },
       social: { label: 'Social & IRL', color: '#00B4D8' },
-      fitness: { label: 'Fitness & Motion', color: '#10B981' },
-      wildcard: { label: 'Wildcard', color: '#F59E0B' }
+      creative: { label: 'Creative & Story', color: '#6C3DF5' },
+      photo: { label: 'Photo', color: '#10B981' },
+      video: { label: 'Video', color: '#EF4444' },
+      conversation: { label: 'Conversation', color: '#8B5CF6' },
+      random: { label: 'Random', color: '#14B8A6' },
+      trending: { label: 'Trending', color: '#EC4899' }
     };
 
     const totalPoints = Object.values(categoryCounts).reduce((a, b) => a + b, 0) || 1;
 
     const topStyles = Object.entries(categoryCounts)
+      .filter(([, count]) => count > 0)
       .map(([cat, count]) => ({
         category: cat,
         label: categoryColors[cat]?.label || cat,
         count,
-        percentage: Math.max(8, Math.round((count / totalPoints) * 100)),
+        // True proportion — no artificial 8% floor, so slices sum to 100%.
+        percentage: Math.round((count / totalPoints) * 100),
         color: categoryColors[cat]?.color || '#6C3DF5'
       }))
       .sort((a, b) => b.count - a.count);
