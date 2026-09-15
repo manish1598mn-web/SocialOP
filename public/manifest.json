@@ -9,31 +9,31 @@
   "orientation": "portrait-primary",
   "icons": [
     {
-      "src": "/icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any maskable"
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
     },
     {
-      "src": "/icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any maskable"
+      "src": "/icon-maskable.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
     }
   ],
   "categories": ["social", "entertainment", "lifestyle"],
   "shortcuts": [
     {
-      "name": "Trending Orbits",
-      "short_name": "Trending",
-      "description": "Explore the most viral orbits and challenges",
-      "url": "/#view=trending"
+      "name": "Discover Challenges",
+      "short_name": "Discover",
+      "description": "Explore challenges tailored to you",
+      "url": "/discover"
     },
     {
       "name": "Community Showcase",
       "short_name": "Showcase",
       "description": "See verified proof submissions in orbit",
-      "url": "/#view=showcase"
+      "url": "/showcase"
     }
   ]
 }
