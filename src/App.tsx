@@ -22,6 +22,7 @@ import { SettingsView } from './views/SettingsView';
 import { challengeService } from './services/challengeService';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { analyticsService } from './services/analyticsService';
+import { parseLocation } from './utils/router';
 
 const MainViewRouter: React.FC = () => {
   const { currentView, selectedChallengeId, navigateTo } = useApp();
@@ -67,34 +68,23 @@ const MainViewRouter: React.FC = () => {
     document.title = titleMap[currentView] || 'SocialOP — Next-Gen Social Challenge Network';
   }, [currentView, selectedChallengeId]);
 
-  // Listen to hash and query changes for deep linking (e.g. #challenge=ch_01 or ?challenge=ch_01)
+  // Sync the current view from the URL: on first load (shared/deep links) and on
+  // Back/Forward (popstate) and legacy hash links. Marked fromPopState so
+  // navigateTo doesn't push a duplicate history entry (C10).
   useEffect(() => {
-    const handleUrlState = () => {
-      const hash = window.location.hash;
-      const search = window.location.search;
-      const params = new URLSearchParams(search);
-
-      // Check query parameter ?challenge=...
-      const challengeQuery = params.get('challenge');
-      if (challengeQuery) {
-        navigateTo('challenge-detail', challengeQuery);
-        return;
-      }
-
-      // Check hash #challenge=...
-      if (hash.startsWith('#challenge=')) {
-        const challengeId = hash.replace('#challenge=', '');
-        navigateTo('challenge-detail', challengeId);
-        return;
+    const applyUrl = () => {
+      const route = parseLocation(window.location.pathname, window.location.search, window.location.hash);
+      if (route) {
+        navigateTo(route.view, route.challengeId, { fromPopState: true });
       }
     };
 
-    handleUrlState();
-    window.addEventListener('hashchange', handleUrlState);
-    window.addEventListener('popstate', handleUrlState);
+    applyUrl();
+    window.addEventListener('hashchange', applyUrl);
+    window.addEventListener('popstate', applyUrl);
     return () => {
-      window.removeEventListener('hashchange', handleUrlState);
-      window.removeEventListener('popstate', handleUrlState);
+      window.removeEventListener('hashchange', applyUrl);
+      window.removeEventListener('popstate', applyUrl);
     };
   }, [navigateTo]);
 

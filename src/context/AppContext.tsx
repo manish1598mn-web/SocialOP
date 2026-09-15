@@ -17,6 +17,7 @@ import { trophyService } from '../services/trophyService';
 import { useToast } from './ToastContext';
 import { sounds } from '../utils/soundEffects';
 import { cloudAuthService } from '../services/cloudAuthService';
+import { buildPath } from '../utils/router';
 
 interface CompletionSummary {
   challenge: Challenge;
@@ -58,7 +59,7 @@ interface AppContextValue {
   isUserBlocked: (userId: string) => boolean;
   deleteAccount: () => void;
   resetAllData: () => void;
-  navigateTo: (view: AppView, challengeId?: string, meta?: { provider?: AuthProvider; email?: string }) => void;
+  navigateTo: (view: AppView, challengeId?: string, meta?: { provider?: AuthProvider; email?: string; fromPopState?: boolean }) => void;
   acceptChallenge: (challengeId: string) => Promise<boolean>;
   updateChallengeProgress: (challengeId: string, stage: ChallengeProgressStage) => void;
   dumpChallenge: (challengeId: string, reason?: DumpFeedbackReason, onUndo?: () => void) => Challenge | undefined;
@@ -208,7 +209,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     showToast(`Added ${provider.toUpperCase()} as a login method! 🔐`, 'success');
   }, [refreshData, showToast]);
 
-  const navigateTo = useCallback((view: AppView, challengeId?: string, meta?: { provider?: AuthProvider; email?: string }) => {
+  const navigateTo = useCallback((view: AppView, challengeId?: string, meta?: { provider?: AuthProvider; email?: string; fromPopState?: boolean }) => {
     if (challengeId) {
       setSelectedChallengeId(challengeId);
     }
@@ -218,6 +219,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setOnboardingMeta({ provider: meta.provider || 'google', email: meta.email });
     }
     setCurrentView(view);
+
+    // Keep the address bar in sync so screens have real, shareable URLs and
+    // Back/Forward work (C10). Skip when we're reacting to a popstate/URL parse
+    // (that navigation is already reflected in history).
+    if (!meta?.fromPopState && typeof window !== 'undefined') {
+      const path = buildPath(view, challengeId);
+      if (path !== window.location.pathname) {
+        try {
+          window.history.pushState(null, '', path);
+        } catch {
+          /* pushState can throw in sandboxed contexts; non-critical */
+        }
+      }
+    }
+
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
