@@ -81,6 +81,22 @@ export const Header: React.FC = () => {
             gap: 'var(--space-4)'
           }}
         >
+          {/* Desktop Brand: sits directly above the sidebar so the header and
+              sidebar read as one merged L-shaped chrome. Width matches the
+              sidebar. Shows the name and its full form. */}
+          <button
+            type="button"
+            onClick={() => navigateTo('home')}
+            className="desktop-brand"
+            aria-label="SocialOP — Social Orbit Platform, go to home"
+          >
+            <OrbitLogo size={34} showText={false} />
+            <span className="desktop-brand-text">
+              <span className="desktop-brand-name">SocialOP</span>
+              <span className="desktop-brand-full">Social Orbit Platform</span>
+            </span>
+          </button>
+
           {/* Mobile / Tablet Left: 3-dot Option + Logo */}
           <div className="mobile-header-left" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
             <button
@@ -311,9 +327,60 @@ export const Header: React.FC = () => {
         </div>
 
         <style>{`
+          /* Desktop brand is hidden by default (mobile shows the compact
+             left group instead). */
+          .desktop-brand {
+            display: none;
+          }
           @media (min-width: 768px) {
             .mobile-header-left {
               display: none !important;
+            }
+            .desktop-brand {
+              display: flex;
+              align-items: center;
+              gap: 10px;
+              flex-shrink: 0;
+              /* Occupy the same column as the sidebar so the brand sits
+                 directly above it, merging header + sidebar into one chrome.
+                 The sidebar has space-3 side padding; matching that keeps the
+                 brand's icon left-aligned with the nav items below it. */
+              width: var(--sidebar-width);
+              padding: 4px var(--space-3);
+              margin-left: calc(-1 * var(--space-4) + var(--space-3));
+              border-radius: var(--radius-md);
+              background: transparent;
+              border: none;
+              cursor: pointer;
+              text-align: left;
+              transition: background 0.15s ease;
+            }
+            .desktop-brand:hover {
+              background: var(--color-bg);
+            }
+            .desktop-brand-text {
+              display: flex;
+              flex-direction: column;
+              line-height: 1.1;
+              min-width: 0;
+            }
+            .desktop-brand-name {
+              font-size: 1.15rem;
+              font-weight: 800;
+              letter-spacing: -0.035em;
+              background: linear-gradient(135deg, var(--color-primary) 0%, #3B1CB8 100%);
+              -webkit-background-clip: text;
+              background-clip: text;
+              -webkit-text-fill-color: transparent;
+            }
+            .desktop-brand-full {
+              font-size: 10px;
+              font-weight: 600;
+              letter-spacing: 0.02em;
+              color: var(--color-text-muted);
+              white-space: nowrap;
+              overflow: hidden;
+              text-overflow: ellipsis;
             }
           }
           @media (max-width: 768px) {

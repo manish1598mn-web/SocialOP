@@ -14,7 +14,6 @@ import {
   Sparkles
 } from 'lucide-react';
 
-import { OrbitLogo } from '../common/OrbitLogo';
 import { activateOnKey } from '../../utils/a11y';
 
 interface NavItem {
@@ -67,10 +66,8 @@ export const Sidebar: React.FC = () => {
 
   return (
     <aside className="desktop-sidebar">
-      {/* Brand Header */}
-      <div style={{ padding: '4px 8px', marginBottom: 'var(--space-5)' }}>
-        <OrbitLogo onClick={() => navigateTo('home')} size={36} />
-      </div>
+      {/* Brand lives in the header (directly above this sidebar) so the two
+          read as one merged chrome; no duplicate logo here. */}
 
       {/* Primary Navigation */}
       <nav style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
