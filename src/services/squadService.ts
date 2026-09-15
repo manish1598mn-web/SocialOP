@@ -23,11 +23,7 @@ class SquadService {
       const savedSquads = localStorage.getItem(STORAGE_KEY_SQUADS);
       if (savedSquads) {
         this.squads = JSON.parse(savedSquads);
-        this.squads.forEach(s => {
-          if (s.members) {
-            s.members = s.members.filter(m => !m.displayName?.toLowerCase().includes('jordan') && !m.username?.toLowerCase().includes('jordan'));
-          }
-        });
+        // (Removed the legacy name-based "Jordan" member filter — A33.)
       } else {
         this.squads = INITIAL_SQUADS;
         this.saveSquads();

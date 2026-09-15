@@ -27,10 +27,7 @@ class DuelService {
       const stored = localStorage.getItem(DUELS_STORAGE_KEY);
       if (stored) {
         this.duels = JSON.parse(stored);
-        this.duels = this.duels.filter(d => 
-          !d.challenger?.displayName?.toLowerCase().includes('jordan') &&
-          !d.opponent?.displayName?.toLowerCase().includes('jordan')
-        );
+        // (Removed the legacy name-based "Jordan" duel filter — A32.)
       } else {
         this.duels = [...INITIAL_DEMO_DUELS];
         this.saveToStorage();

@@ -146,15 +146,10 @@ class ChallengeService {
 
       const savedUser = localStorage.getItem(STORAGE_KEYS.USER);
       this.user = savedUser ? JSON.parse(savedUser) : INITIAL_USER;
-      
-      // Purge any legacy or fake "Jordan Kim" / demo accounts
-      if (
-        !this.user ||
-        this.user.displayName?.toLowerCase().includes('jordan') ||
-        this.user.username?.toLowerCase().includes('jordan') ||
-        this.user.displayName?.toLowerCase().includes('kim') ||
-        this.user.id === 'usr_jordan_01'
-      ) {
+
+      // Guard against a corrupt/empty stored user only. (Removed the legacy
+      // name-based "Jordan/Kim" purge, which deleted real users' accounts — A30.)
+      if (!this.user) {
         this.user = { ...INITIAL_USER };
         localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(this.user));
       }
@@ -186,10 +181,7 @@ class ChallengeService {
 
       const savedProofs = localStorage.getItem(STORAGE_KEYS.PROOFS);
       this.communityProofs = savedProofs ? JSON.parse(savedProofs) : INITIAL_COMMUNITY_PROOFS;
-      // Filter out any proofs from Jordan Kim
-      this.communityProofs = this.communityProofs.filter(
-        p => !p.authorName?.toLowerCase().includes('jordan') && !p.authorHandle?.toLowerCase().includes('jordan')
-      );
+      // (Removed the legacy name-based "Jordan" proof filter — A31.)
 
       const savedNotifs = localStorage.getItem(STORAGE_KEYS.NOTIFICATIONS);
       this.notifications = savedNotifs ? JSON.parse(savedNotifs) : INITIAL_NOTIFICATIONS;
