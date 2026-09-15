@@ -88,10 +88,10 @@ export const ChallengeHeroCard: React.FC<ChallengeHeroCardProps> = ({
     const threshold = 100;
     
     if (swipeOffset < -threshold) {
-      // Swiped left â†’ Dump
+      // Swiped left → Dump
       handleDumpClick();
     } else if (swipeOffset > threshold) {
-      // Swiped right â†’ Accept
+      // Swiped right → Accept
       handleAcceptClick();
     }
     
@@ -179,7 +179,7 @@ export const ChallengeHeroCard: React.FC<ChallengeHeroCardProps> = ({
               opacity: 0.7,
               textShadow: '0 2px 12px rgba(16, 185, 129, 0.3)'
             }}>
-              âœ“ ACCEPT
+              ✓ ACCEPT
             </span>
           </div>
         )}
@@ -207,7 +207,7 @@ export const ChallengeHeroCard: React.FC<ChallengeHeroCardProps> = ({
               opacity: 0.6,
               textShadow: '0 2px 12px rgba(239, 68, 68, 0.2)'
             }}>
-              âœ— DUMP
+              ✗ DUMP
             </span>
           </div>
         )}
@@ -433,7 +433,7 @@ export const ChallengeHeroCard: React.FC<ChallengeHeroCardProps> = ({
               width: 'fit-content'
             }}
           >
-            <span style={{ fontSize: '13px' }}>ðŸ’¡</span>
+            <span style={{ fontSize: '13px' }}>💡</span>
             <span><strong style={{ color: 'var(--color-text-primary)' }}>Why you see this:</strong> {matchReason}</span>
           </div>
         )}

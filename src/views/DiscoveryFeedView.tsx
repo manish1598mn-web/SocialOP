@@ -18,15 +18,15 @@ import {
 type TabCategory = ChallengeCategory | 'all' | 'foryou';
 
 const CATEGORY_TABS: { id: TabCategory; label: string; emoji: string }[] = [
-  { id: 'all', label: 'All', emoji: 'âœ¦' },
-  { id: 'foryou', label: 'For You', emoji: 'âœ¨' },
-  { id: 'social', label: 'Social', emoji: 'ðŸŒŸ' },
-  { id: 'fun', label: 'Fun', emoji: 'ðŸ˜‚' },
-  { id: 'friends', label: 'Friends', emoji: 'ðŸ‘¥' },
-  { id: 'conversation', label: 'Banter', emoji: 'ðŸ’¬' },
-  { id: 'creative', label: 'Creative', emoji: 'ðŸŽ¨' },
-  { id: 'photo', label: 'Photo', emoji: 'ðŸ“¸' },
-  { id: 'video', label: 'Video', emoji: 'ðŸŽ¥' }
+  { id: 'all', label: 'All', emoji: '✦' },
+  { id: 'foryou', label: 'For You', emoji: '✨' },
+  { id: 'social', label: 'Social', emoji: '🌟' },
+  { id: 'fun', label: 'Fun', emoji: '😂' },
+  { id: 'friends', label: 'Friends', emoji: '👥' },
+  { id: 'conversation', label: 'Banter', emoji: '💬' },
+  { id: 'creative', label: 'Creative', emoji: '🎨' },
+  { id: 'photo', label: 'Photo', emoji: '📸' },
+  { id: 'video', label: 'Video', emoji: '🎥' }
 ];
 
 type SortOption = 'viral' | 'active' | 'completion' | 'newest';
@@ -105,7 +105,7 @@ export const DiscoveryFeedView: React.FC = () => {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 'var(--space-4)' }}>
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <span style={{ fontSize: '1.4rem' }}>ðŸ§­</span>
+            <span style={{ fontSize: '1.4rem' }}>🧭</span>
             <h1 className="text-h1" style={{ fontSize: '1.6rem', color: 'var(--color-text-primary)' }}>
               Explore
             </h1>
@@ -236,13 +236,13 @@ export const DiscoveryFeedView: React.FC = () => {
                   gap: '4px'
                 }}
               >
-                ðŸ”¥ SPOTLIGHT
+                🔥 SPOTLIGHT
               </span>
             </div>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: '12px', fontSize: 'var(--text-xs)', color: 'rgba(255, 255, 255, 0.8)' }}>
-              <span>ðŸ‘¥ <strong>{topTrend.activeCount.toLocaleString()}</strong> active</span>
-              <span>âœ… <strong>{topTrend.completedCount.toLocaleString()}</strong> completed</span>
+              <span>👥 <strong>{topTrend.activeCount.toLocaleString()}</strong> active</span>
+              <span>✅ <strong>{topTrend.completedCount.toLocaleString()}</strong> completed</span>
             </div>
           </div>
 
@@ -400,7 +400,7 @@ export const DiscoveryFeedView: React.FC = () => {
           let matchReason: string | undefined = undefined;
 
           if (activeCategory === 'foryou' && personalizedInfo) {
-            matchBadge = personalizedInfo.badge || `${personalizedInfo.score}% Match ðŸŽ¯`;
+            matchBadge = personalizedInfo.badge || `${personalizedInfo.score}% Match 🎯`;
             matchReason = personalizedInfo.reason;
           }
 
@@ -425,7 +425,7 @@ export const DiscoveryFeedView: React.FC = () => {
       {filteredAndSorted.length === 0 && (
         <EmptyState
           variant="orbit"
-          icon={allChallenges.length === 0 ? "ðŸš€" : "ðŸ”"}
+          icon={allChallenges.length === 0 ? "🚀" : "🔍"}
           title={allChallenges.length === 0 ? "Be the First Challenge Creator" : "No challenges match this filter"}
           description={
             allChallenges.length === 0

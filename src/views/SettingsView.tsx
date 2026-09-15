@@ -191,9 +191,9 @@ export const SettingsView: React.FC = () => {
     setSoundEnabled(!isMutedNow);
     if (!isMutedNow) {
       sounds.playHoloShine();
-      showToast('Holographic spatial sound active ðŸ”Š', 'info');
+      showToast('Holographic spatial sound active 🔊', 'info');
     } else {
-      showToast('Sound effects muted ðŸ”‡', 'info');
+      showToast('Sound effects muted 🔇', 'info');
     }
   };
 
@@ -203,37 +203,37 @@ export const SettingsView: React.FC = () => {
     if (enabled && 'vibrate' in navigator) {
       navigator.vibrate?.(30);
     }
-    showToast(enabled ? 'Tactile haptic pulses active ðŸ“³' : 'Haptics disabled', 'info');
+    showToast(enabled ? 'Tactile haptic pulses active 📳' : 'Haptics disabled', 'info');
   };
 
   const handleToggleReducedMotion = (enabled: boolean) => {
     setReducedMotion(enabled);
     localStorage.setItem('socialop_reduced_motion', String(enabled));
-    showToast(enabled ? 'Reduced motion active (tilt animations disabled)' : 'Full motion active âœ¨', 'info');
+    showToast(enabled ? 'Reduced motion active (tilt animations disabled)' : 'Full motion active ✨', 'info');
   };
 
   const handleToggleStreakAlerts = (enabled: boolean) => {
     setStreakAlerts(enabled);
     localStorage.setItem('socialop_alert_streak', String(enabled));
-    showToast(enabled ? 'Streak risk defense active ðŸ”¥' : 'Streak alerts muted', 'info');
+    showToast(enabled ? 'Streak risk defense active 🔥' : 'Streak alerts muted', 'info');
   };
 
   const handleToggleCreatorAlerts = (enabled: boolean) => {
     setCreatorAlerts(enabled);
     localStorage.setItem('socialop_alert_creator', String(enabled));
-    showToast(enabled ? 'Creator Lab milestone updates active ðŸ§¬' : 'Creator alerts muted', 'info');
+    showToast(enabled ? 'Creator Lab milestone updates active 🧬' : 'Creator alerts muted', 'info');
   };
 
   const handleToggleStealthMode = (enabled: boolean) => {
     setStealthMode(enabled);
     localStorage.setItem('socialop_stealth_mode', String(enabled));
-    showToast(enabled ? 'Stealth Orbiter mode enabled ðŸ•µï¸ (Hidden from rankings)' : 'Public orbiter profile active', 'info');
+    showToast(enabled ? 'Stealth Orbiter mode enabled 🕵️ (Hidden from rankings)' : 'Public orbiter profile active', 'info');
   };
 
   const handleTogglePublicShowcase = (enabled: boolean) => {
     setPublicShowcase(enabled);
     localStorage.setItem('socialop_public_showcase', String(enabled));
-    showToast(enabled ? 'Verified proof links published to Community Showcase ðŸ“¸' : 'Showcase submissions kept private', 'info');
+    showToast(enabled ? 'Verified proof links published to Community Showcase 📸' : 'Showcase submissions kept private', 'info');
   };
 
   const handleClearActivityCache = () => {
@@ -245,7 +245,7 @@ export const SettingsView: React.FC = () => {
     refreshData();
     calculateStorage();
     sounds.playPop();
-    showToast('Activity radar cache cleared! âœ¨', 'success');
+    showToast('Activity radar cache cleared! ✨', 'success');
   };
 
   const handleExportData = () => {
@@ -285,7 +285,7 @@ export const SettingsView: React.FC = () => {
       downloadAnchor.click();
       downloadAnchor.remove();
 
-      showToast('Orbit JSON archive downloaded successfully! ðŸ’¾', 'success');
+      showToast('Orbit JSON archive downloaded successfully! 💾', 'success');
     } catch {
       showToast('Failed to generate export file', 'danger');
     }
@@ -302,7 +302,7 @@ export const SettingsView: React.FC = () => {
       document.body.appendChild(downloadAnchor);
       downloadAnchor.click();
       downloadAnchor.remove();
-      showToast('Client telemetry exported! ðŸ“Š', 'success');
+      showToast('Client telemetry exported! 📊', 'success');
     } catch {
       showToast('Failed to export telemetry data', 'danger');
     }
@@ -332,11 +332,11 @@ export const SettingsView: React.FC = () => {
     sounds.playPop();
     if (isInstallable) {
       const ok = await installApp();
-      if (ok) showToast('SocialOP PWA installed! ðŸŽ‰', 'success');
+      if (ok) showToast('SocialOP PWA installed! 🎉', 'success');
     } else if (isInstalled) {
-      showToast('SocialOP is already installed on this device! ðŸ“±', 'info');
+      showToast('SocialOP is already installed on this device! 📱', 'info');
     } else {
-      showToast('Select "Add to Home screen" in your browser menu (â‹®) to install', 'info');
+      showToast('Select "Add to Home screen" in your browser menu (⋮) to install', 'info');
     }
   };
 
@@ -474,7 +474,7 @@ export const SettingsView: React.FC = () => {
               }}
               title="Switch Challenger Persona"
             >
-              ðŸŽ­
+              🎭
             </span>
           </div>
           <div>
@@ -496,7 +496,7 @@ export const SettingsView: React.FC = () => {
               </span>
             </div>
             <div style={{ fontSize: '12px', color: 'var(--color-text-secondary)', marginTop: '2px' }}>
-              @{user.username} â€¢ â­ {user.xp.toLocaleString()} XP â€¢ ðŸ”¥ {user.streakDays}-Day Streak
+              @{user.username} • ⭐ {user.xp.toLocaleString()} XP • 🔥 {user.streakDays}-Day Streak
             </div>
           </div>
         </div>
@@ -625,7 +625,7 @@ export const SettingsView: React.FC = () => {
               type="button"
               onClick={() => {
                 sounds.playHoloShine();
-                showToast('Chime synthesized via Web Audio API ðŸŽµ', 'info');
+                showToast('Chime synthesized via Web Audio API 🎵', 'info');
               }}
               className="btn btn-ghost btn-sm"
               style={{ fontSize: '11px', gap: '4px', borderRadius: 'var(--radius-full)' }}
@@ -967,7 +967,7 @@ export const SettingsView: React.FC = () => {
                           {b.displayName || `@${b.username}`}
                         </div>
                         <div style={{ fontSize: '11px', color: 'var(--color-text-muted)' }}>
-                          @{b.username} â€¢ Blocked {new Date(b.blockedAt).toLocaleDateString()}
+                          @{b.username} • Blocked {new Date(b.blockedAt).toLocaleDateString()}
                         </div>
                       </div>
                     </div>
@@ -1015,7 +1015,7 @@ export const SettingsView: React.FC = () => {
               <div style={{ padding: '10px 12px', borderRadius: 'var(--radius-md)', background: 'var(--color-surface)', border: '1px solid var(--color-border)' }}>
                 <div style={{ fontSize: '10px', color: 'var(--color-text-muted)', fontWeight: 800 }}>ACTIVE DEVICE</div>
                 <div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--color-text-primary)', marginTop: '2px' }}>
-                  {navigator.platform || 'Desktop Browser'} â€¢ Active Session
+                  {navigator.platform || 'Desktop Browser'} • Active Session
                 </div>
               </div>
               <div style={{ padding: '10px 12px', borderRadius: 'var(--radius-md)', background: 'var(--color-surface)', border: '1px solid var(--color-border)' }}>
@@ -1109,7 +1109,7 @@ export const SettingsView: React.FC = () => {
               />
             </div>
             <div style={{ fontSize: '11px', color: 'var(--color-text-muted)', marginTop: '6px' }}>
-              High-speed local caching active â€¢ Instant offline challenge loading enabled
+              High-speed local caching active • Instant offline challenge loading enabled
             </div>
           </div>
 
@@ -1271,10 +1271,10 @@ export const SettingsView: React.FC = () => {
       {/* =================================================================== */}
       <div style={{ textAlign: 'center', padding: 'var(--space-2) 0 var(--space-4)', color: 'var(--color-text-muted)', fontSize: '11px' }}>
         <div style={{ fontWeight: 800, color: 'var(--color-text-primary)', marginBottom: '2px' }}>
-          SocialOP â€” Social Challenge Platform
+          SocialOP — Social Challenge Platform
         </div>
         <div>Powered by Public Social Link Proof Verification</div>
-        <div style={{ marginTop: '3px', opacity: 0.75 }}>Â© 2026 SocialOP, Inc.</div>
+        <div style={{ marginTop: '3px', opacity: 0.75 }}>© 2026 SocialOP, Inc.</div>
       </div>
 
       <ModerationCenterModal

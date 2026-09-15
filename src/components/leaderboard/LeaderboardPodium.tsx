@@ -29,7 +29,7 @@ export const LeaderboardPodium: React.FC<LeaderboardPodiumProps> = ({ entries, o
         marginBottom: 'var(--space-6)'
       }}
     >
-      {/* ðŸ¥ˆ #2 SILVER (LEFT) */}
+      {/* 🥈 #2 SILVER (LEFT) */}
       <div
         role="button"
         tabIndex={0}
@@ -75,7 +75,7 @@ export const LeaderboardPodium: React.FC<LeaderboardPodiumProps> = ({ entries, o
               whiteSpace: 'nowrap'
             }}
           >
-            ðŸ¥ˆ #2
+            🥈 #2
           </div>
         </div>
 
@@ -113,7 +113,7 @@ export const LeaderboardPodium: React.FC<LeaderboardPodiumProps> = ({ entries, o
         </div>
       </div>
 
-      {/* ðŸ¥‡ #1 GOLD CHAMPION (CENTER, ELEVATED) */}
+      {/* 🥇 #1 GOLD CHAMPION (CENTER, ELEVATED) */}
       <div
         role="button"
         tabIndex={0}
@@ -236,7 +236,7 @@ export const LeaderboardPodium: React.FC<LeaderboardPodiumProps> = ({ entries, o
         </div>
       </div>
 
-      {/* ðŸ¥‰ #3 BRONZE (RIGHT) */}
+      {/* 🥉 #3 BRONZE (RIGHT) */}
       <div
         role="button"
         tabIndex={0}
@@ -282,7 +282,7 @@ export const LeaderboardPodium: React.FC<LeaderboardPodiumProps> = ({ entries, o
               whiteSpace: 'nowrap'
             }}
           >
-            ðŸ¥‰ #3
+            🥉 #3
           </div>
         </div>
 

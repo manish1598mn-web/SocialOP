@@ -148,7 +148,7 @@ export const SharePreviewCard: React.FC<SharePreviewCardProps> = ({ challenge })
           color: 'rgba(255, 255, 255, 0.6)'
         }}
       >
-        <span>socialop.app â€¢ Tap to enter orbit</span>
+        <span>socialop.app • Tap to enter orbit</span>
         <span style={{ color: 'var(--color-pink)', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '3px' }}>
           <Sparkles size={11} /> +10 Social XP
         </span>

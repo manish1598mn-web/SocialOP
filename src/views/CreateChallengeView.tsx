@@ -146,7 +146,7 @@ export const CreateChallengeView: React.FC = () => {
             animation: 'bounceSubtle 2s infinite'
           }}
         >
-          ðŸš€
+          🚀
         </div>
 
         <span className="text-caption" style={{ color: 'var(--color-success)', fontWeight: 800 }}>
@@ -169,7 +169,7 @@ export const CreateChallengeView: React.FC = () => {
             icon={<Share2 size={20} />}
             fullWidth
           >
-            SHARE WITH FRIENDS ðŸš€
+            SHARE WITH FRIENDS 🚀
           </Button>
 
           <Button
@@ -223,7 +223,7 @@ export const CreateChallengeView: React.FC = () => {
         >
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <span style={{ fontSize: '1.4rem' }}>âž•</span>
+              <span style={{ fontSize: '1.4rem' }}>➕</span>
               <h1 className="text-h1" style={{ margin: 0 }}>Launch Challenge</h1>
             </div>
           </div>
@@ -243,7 +243,7 @@ export const CreateChallengeView: React.FC = () => {
                 gap: '6px'
               }}
             >
-              <span>{isLocked ? 'ðŸ”’' : 'ðŸ’Ž'}</span>
+              <span>{isLocked ? '🔒' : '💎'}</span>
               <span>Credits: {isGuest ? 0 : user.creatorCredits}</span>
             </div>
 
@@ -275,7 +275,7 @@ export const CreateChallengeView: React.FC = () => {
                 backgroundColor: 'var(--color-surface)'
               }}
             >
-              <span>ðŸ’¡</span>
+              <span>💡</span>
               <span>How It Works</span>
             </Button>
 
@@ -342,7 +342,7 @@ export const CreateChallengeView: React.FC = () => {
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
               <Sparkles size={22} color="var(--color-success)" />
               <div>
-                <strong style={{ color: 'var(--color-success)' }}>ðŸŒŸ Creator Studio Active</strong>
+                <strong style={{ color: 'var(--color-success)' }}>🌟 Creator Studio Active</strong>
                 <p style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-secondary)', margin: '2px 0 0' }}>
                   Create and publish interactive challenges for the community.
                 </p>
@@ -433,13 +433,13 @@ export const CreateChallengeView: React.FC = () => {
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <span style={{ fontSize: '1.4rem' }}>ðŸ“</span>
+              <span style={{ fontSize: '1.4rem' }}>📝</span>
               <div>
                 <div style={{ fontSize: '13px', fontWeight: 800, color: 'var(--color-text-primary)' }}>
                   Unfinished Challenge Draft Found
                 </div>
                 <div style={{ fontSize: '11px', color: 'var(--color-text-secondary)' }}>
-                  "{pendingDraft.title || 'Untitled mission'}" â€¢ Saved {draftService.getDraftAge()}
+                  "{pendingDraft.title || 'Untitled mission'}" • Saved {draftService.getDraftAge()}
                 </div>
               </div>
             </div>
@@ -453,7 +453,7 @@ export const CreateChallengeView: React.FC = () => {
                   setDescription(pendingDraft.description);
                   if (pendingDraft.category) setCategory(pendingDraft.category);
                   setPendingDraft(null);
-                  showToast('Draft restored! âœ¨', 'info');
+                  showToast('Draft restored! ✨', 'info');
                 }}
                 style={{ borderRadius: 'var(--radius-full)', fontSize: '11px', fontWeight: 800 }}
               >
@@ -561,7 +561,7 @@ export const CreateChallengeView: React.FC = () => {
 
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px', marginTop: '2px' }}>
                     <span style={{ fontSize: '11px', color: 'var(--color-text-muted)' }}>
-                      Created by {similarChallenges[0].challenge.creatorHandle} â€¢ Make your prompt unique to stand out!
+                      Created by {similarChallenges[0].challenge.creatorHandle} • Make your prompt unique to stand out!
                     </span>
                     <button
                       type="button"
@@ -752,7 +752,7 @@ export const CreateChallengeView: React.FC = () => {
                 </p>
               </div>
               <span style={{ fontSize: '11px', color: 'var(--color-primary)', fontWeight: 700, whiteSpace: 'nowrap' }}>
-                View Rules â†—
+                View Rules ↗
               </span>
             </div>
 
@@ -767,7 +767,7 @@ export const CreateChallengeView: React.FC = () => {
           setTitle(idea.title);
           setDescription(idea.description);
           setCategory(idea.category);
-          showToast('Applied AI challenge idea! âœ¨', 'success');
+          showToast('Applied AI challenge idea! ✨', 'success');
         }}
       />
 
@@ -776,7 +776,7 @@ export const CreateChallengeView: React.FC = () => {
         onClose={() => setShowTermsModal(false)}
         onAccept={() => {
           setTermsAgreed(true);
-          showToast('Creator Terms & Guidelines accepted! ðŸ›¡ï¸', 'success');
+          showToast('Creator Terms & Guidelines accepted! 🛡️', 'success');
         }}
       />
 

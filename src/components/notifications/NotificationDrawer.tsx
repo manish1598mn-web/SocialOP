@@ -59,7 +59,7 @@ export const NotificationDrawer: React.FC<NotificationDrawerProps> = ({
   const handleMarkAllRead = () => {
     challengeService.markAllNotificationsRead();
     refreshData();
-    showToast('All notifications marked as read âœ“', 'info');
+    showToast('All notifications marked as read ✓', 'info');
   };
 
   const handleDismissItem = (e: React.MouseEvent, id: string) => {
@@ -78,7 +78,7 @@ export const NotificationDrawer: React.FC<NotificationDrawerProps> = ({
   const handleToggleSimulation = () => {
     const active = realtimeFeedService.toggleSimulation();
     setIsLiveSimulating(active);
-    showToast(active ? 'ðŸŸ¢ Live social simulation active' : 'âšª Live simulation paused', 'info');
+    showToast(active ? '🟢 Live social simulation active' : '⚪ Live simulation paused', 'info');
   };
 
   const handleSimulateNotification = () => {
@@ -95,45 +95,45 @@ export const NotificationDrawer: React.FC<NotificationDrawerProps> = ({
       {
         type: 'trending',
         category: 'creator',
-        title: 'ðŸ”¥ Your challenge is trending!',
+        title: '🔥 Your challenge is trending!',
         message: 'Your challenge is gaining traction in the community!',
-        icon: 'ðŸ”¥',
+        icon: '🔥',
         actionView: 'my-challenges',
         actionLabel: 'View Analytics'
       },
       {
         type: 'streak_risk',
         category: 'streak',
-        title: 'âš¡ Daily Streak at Risk!',
+        title: '⚡ Daily Streak at Risk!',
         message: "Only a few hours left to complete today's mission and protect your XP Multiplier!",
-        icon: 'â³',
+        icon: '⏳',
         actionView: 'home',
         actionLabel: 'Do Challenge'
       },
       {
         type: 'reaction',
         category: 'challenge',
-        title: 'â¤ï¸ A member cheered your proof',
+        title: '❤️ A member cheered your proof',
         message: 'Received a fire reaction on your verified video proof!',
-        icon: 'ðŸ”¥',
+        icon: '🔥',
         actionView: 'showcase',
         actionLabel: 'View Proof'
       },
       {
         type: 'credit',
         category: 'creator',
-        title: 'ðŸ’Ž +1 Creator Credit Unlocked',
+        title: '💎 +1 Creator Credit Unlocked',
         message: 'Your challenges reached high audience completion rating!',
-        icon: 'ðŸ’Ž',
+        icon: '💎',
         actionView: 'creator-dashboard',
         actionLabel: 'Creator Lab'
       },
       {
         type: 'milestone',
         category: 'system',
-        title: 'ðŸ›¡ï¸ Safety Protocol Updated',
+        title: '🛡️ Safety Protocol Updated',
         message: 'Enhanced decentralized URL verification for TikTok & Instagram.',
-        icon: 'ðŸŒ',
+        icon: '🌐',
         actionView: 'discovery',
         actionLabel: 'View Specs'
       }
@@ -485,10 +485,10 @@ export const NotificationDrawer: React.FC<NotificationDrawerProps> = ({
             {[
               { id: 'all' as FilterTab, label: 'All' },
               { id: 'unread' as FilterTab, label: `Unread (${unreadCount})` },
-              { id: 'challenge' as FilterTab, label: 'ðŸŽ¯ Missions' },
-              { id: 'streak' as FilterTab, label: 'âš¡ Streaks' },
-              { id: 'creator' as FilterTab, label: 'âœ¨ Creator' },
-              { id: 'system' as FilterTab, label: 'âš™ï¸ System' }
+              { id: 'challenge' as FilterTab, label: '🎯 Missions' },
+              { id: 'streak' as FilterTab, label: '⚡ Streaks' },
+              { id: 'creator' as FilterTab, label: '✨ Creator' },
+              { id: 'system' as FilterTab, label: '⚙️ System' }
             ].map(tab => (
               <button
                 key={tab.id}
@@ -525,7 +525,7 @@ export const NotificationDrawer: React.FC<NotificationDrawerProps> = ({
             {displayed.length === 0 ? (
               <EmptyState
                 variant="orbit"
-                icon="âœ¨"
+                icon="✨"
                 title="All Caught Up!"
                 description={`No ${activeTab !== 'all' ? activeTab : ''} updates waiting. Participate in challenges to see live updates.`}
                 actionText="Notification Settings"

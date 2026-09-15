@@ -100,13 +100,13 @@ export const CompletionCelebration: React.FC<CompletionCelebrationProps> = ({
   }, []);
 
   const shareUrl = shareService.getCanonicalUrl(challenge.id);
-  const bragText = `ðŸ† I just conquered "${challenge.title}" on @SocialOP! Earned +${xpEarned} Social XP ðŸ”¥ Think you can beat it?`;
+  const bragText = `🏆 I just conquered "${challenge.title}" on @SocialOP! Earned +${xpEarned} Social XP 🔥 Think you can beat it?`;
 
   const handleCopyShareText = () => {
     navigator.clipboard.writeText(`${bragText}\n${shareUrl}`);
     setCopiedShareText(true);
     shareService.trackShare(challenge.id, 'copy_brag');
-    showToast('Brag caption copied with link! ðŸ†', 'success');
+    showToast('Brag caption copied with link! 🏆', 'success');
     setTimeout(() => setCopiedShareText(false), 2000);
   };
 
@@ -114,7 +114,7 @@ export const CompletionCelebration: React.FC<CompletionCelebrationProps> = ({
     navigator.clipboard.writeText(shareUrl);
     setCopiedLink(true);
     shareService.trackShare(challenge.id, 'copy_link');
-    showToast('Challenge link copied to clipboard! ðŸ“‹', 'success');
+    showToast('Challenge link copied to clipboard! 📋', 'success');
     setTimeout(() => setCopiedLink(false), 2000);
   };
 
@@ -131,14 +131,14 @@ export const CompletionCelebration: React.FC<CompletionCelebrationProps> = ({
   const handleShareInstagram = () => {
     shareService.trackShare(challenge.id, 'instagram');
     navigator.clipboard.writeText(`${bragText}\n${shareUrl}`);
-    showToast('Brag caption copied! Paste in your Story or Post ðŸ“¸', 'info', { duration: 3500 });
+    showToast('Brag caption copied! Paste in your Story or Post 📸', 'info', { duration: 3500 });
     window.open('https://www.instagram.com/', '_blank');
   };
 
   const handleShareSnapchat = () => {
     shareService.trackShare(challenge.id, 'snapchat');
     navigator.clipboard.writeText(shareUrl);
-    showToast('Link copied! Attach to your Snap ðŸ‘»', 'info', { duration: 3500 });
+    showToast('Link copied! Attach to your Snap 👻', 'info', { duration: 3500 });
     window.open('https://www.snapchat.com/', '_blank');
   };
 
@@ -169,7 +169,7 @@ export const CompletionCelebration: React.FC<CompletionCelebrationProps> = ({
           animation: 'bounceSubtle 2s infinite'
         }}
       >
-        ðŸŽ‰
+        🎉
       </div>
 
       <span
@@ -214,7 +214,7 @@ export const CompletionCelebration: React.FC<CompletionCelebrationProps> = ({
             gap: 'var(--space-3)'
           }}
         >
-          <div style={{ fontSize: '1.8rem' }}>â­</div>
+          <div style={{ fontSize: '1.8rem' }}>⭐</div>
           <div style={{ textAlign: 'left' }}>
             <div className="text-caption" style={{ color: 'var(--color-primary)' }}>EXPERIENCE</div>
             <div style={{ fontWeight: 800, fontSize: '1.25rem', color: 'var(--color-primary)' }}>
@@ -234,7 +234,7 @@ export const CompletionCelebration: React.FC<CompletionCelebrationProps> = ({
             gap: 'var(--space-3)'
           }}
         >
-          <div style={{ fontSize: '1.8rem' }}>ðŸ’Ž</div>
+          <div style={{ fontSize: '1.8rem' }}>💎</div>
           <div style={{ textAlign: 'left' }}>
             <div className="text-caption" style={{ color: 'var(--color-pink)' }}>CREATOR REWARD</div>
             <div style={{ fontWeight: 800, fontSize: '1.25rem', color: 'var(--color-pink)' }}>
@@ -262,7 +262,7 @@ export const CompletionCelebration: React.FC<CompletionCelebrationProps> = ({
         >
           <Flame size={18} color="var(--color-orange)" />
           <span style={{ fontSize: 'var(--text-sm)', fontWeight: 800, color: 'var(--color-orange)' }}>
-            ðŸ”¥ {user.streakDays}-DAY STREAK!
+            🔥 {user.streakDays}-DAY STREAK!
           </span>
           {user.streakDays >= 3 && (
             <span style={{
@@ -273,7 +273,7 @@ export const CompletionCelebration: React.FC<CompletionCelebrationProps> = ({
               fontWeight: 800,
               color: 'var(--color-orange)'
             }}>
-              {user.streakDays >= 14 ? '3Ã—' : user.streakDays >= 7 ? '2Ã—' : '1.5Ã—'} XP MULTIPLIER
+              {user.streakDays >= 14 ? '3×' : user.streakDays >= 7 ? '2×' : '1.5×'} XP MULTIPLIER
             </span>
           )}
         </div>
@@ -352,7 +352,7 @@ export const CompletionCelebration: React.FC<CompletionCelebrationProps> = ({
           />
 
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', marginBottom: '8px' }}>
-            <span style={{ fontSize: '1.3rem' }}>ðŸ”“</span>
+            <span style={{ fontSize: '1.3rem' }}>🔓</span>
             <span style={{ fontWeight: 800, letterSpacing: '0.06em', fontSize: 'var(--text-sm)', color: '#00D2B4' }}>
               CREATOR MODE UNLOCKED
             </span>
@@ -469,7 +469,7 @@ export const CompletionCelebration: React.FC<CompletionCelebrationProps> = ({
               </div>
               <div style={{ textAlign: 'center' }}>
                 <div style={{ fontSize: '10px', color: 'rgba(255, 255, 255, 0.5)', fontWeight: 700 }}>STATUS</div>
-                <div style={{ fontSize: '13px', fontWeight: 900, color: '#00D2B4' }}>PASSED âœ“</div>
+                <div style={{ fontSize: '13px', fontWeight: 900, color: '#00D2B4' }}>PASSED ✓</div>
               </div>
             </div>
 
@@ -536,7 +536,7 @@ export const CompletionCelebration: React.FC<CompletionCelebrationProps> = ({
                   gap: '4px'
                 }}
               >
-                <span style={{ fontWeight: 900, fontSize: '14px' }}>ð•</span>
+                <span style={{ fontWeight: 900, fontSize: '14px' }}>𝕏</span>
                 <span style={{ fontSize: '10px', fontWeight: 700 }}>Post on X</span>
               </button>
 
@@ -555,7 +555,7 @@ export const CompletionCelebration: React.FC<CompletionCelebrationProps> = ({
                   gap: '4px'
                 }}
               >
-                <span style={{ fontSize: '14px' }}>ðŸ’¬</span>
+                <span style={{ fontSize: '14px' }}>💬</span>
                 <span style={{ fontSize: '10px', fontWeight: 700 }}>WhatsApp</span>
               </button>
 
@@ -574,7 +574,7 @@ export const CompletionCelebration: React.FC<CompletionCelebrationProps> = ({
                   gap: '4px'
                 }}
               >
-                <span style={{ fontSize: '14px' }}>ðŸ“¸</span>
+                <span style={{ fontSize: '14px' }}>📸</span>
                 <span style={{ fontSize: '10px', fontWeight: 700 }}>Instagram</span>
               </button>
 
@@ -593,7 +593,7 @@ export const CompletionCelebration: React.FC<CompletionCelebrationProps> = ({
                   gap: '4px'
                 }}
               >
-                <span style={{ fontSize: '14px' }}>ðŸ‘»</span>
+                <span style={{ fontSize: '14px' }}>👻</span>
                 <span style={{ fontSize: '10px', fontWeight: 700 }}>Snapchat</span>
               </button>
             </div>

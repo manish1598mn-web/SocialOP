@@ -15,7 +15,7 @@ export interface EmptyStateProps {
 }
 
 export const EmptyState: React.FC<EmptyStateProps> = ({
-  icon = 'ðŸŽ¯',
+  icon = '🎯',
   title,
   description,
   actionText,

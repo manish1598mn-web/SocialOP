@@ -132,7 +132,7 @@ export const CreatorDashboardHeader: React.FC<CreatorDashboardHeaderProps> = ({
             </div>
 
             <div style={{ fontSize: '13px', color: 'rgba(255, 255, 255, 0.7)', marginTop: '4px' }}>
-              @{user.username} â€¢ Creator since Aug 2026
+              @{user.username} • Creator since Aug 2026
             </div>
           </div>
         </div>
@@ -222,7 +222,7 @@ export const CreatorDashboardHeader: React.FC<CreatorDashboardHeaderProps> = ({
               CREATOR SCORE
             </div>
             <div style={{ fontSize: '1.25rem', fontWeight: 900, color: 'white' }}>
-              {user.creatorScore}/100 <span style={{ fontSize: '12px', fontWeight: 600, color: tierInfo.color }}>âœ¦ {tierInfo.badgeEmoji} {tierInfo.label}</span>
+              {user.creatorScore}/100 <span style={{ fontSize: '12px', fontWeight: 600, color: tierInfo.color }}>✦ {tierInfo.badgeEmoji} {tierInfo.label}</span>
             </div>
           </div>
         </div>

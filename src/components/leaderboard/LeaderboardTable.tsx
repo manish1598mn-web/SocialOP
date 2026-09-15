@@ -216,7 +216,7 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
                     color: '#00D2B4'
                   }}
                 >
-                  â–² +2 spots this week
+                  ▲ +2 spots this week
                 </span>
               </div>
               <div style={{ fontSize: '11px', color: 'rgba(255, 255, 255, 0.7)' }}>

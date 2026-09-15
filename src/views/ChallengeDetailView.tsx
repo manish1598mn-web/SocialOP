@@ -36,7 +36,7 @@ export const ChallengeDetailView: React.FC = () => {
   if (!challenge) {
     return (
       <EmptyState
-        icon="ðŸ”"
+        icon="🔍"
         title="Challenge not found"
         description="This challenge might have expired or been removed."
         actionText="EXPLORE CHALLENGES"
@@ -133,7 +133,7 @@ export const ChallengeDetailView: React.FC = () => {
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <span style={{ fontSize: '1.3rem' }}>ðŸ‘‹</span>
+                <span style={{ fontSize: '1.3rem' }}>👋</span>
                 <div>
                   <div style={{ fontWeight: 700, fontSize: 'var(--text-sm)', color: 'var(--color-text-primary)' }}>
                     Viewing as Guest Orbiter
@@ -155,7 +155,7 @@ export const ChallengeDetailView: React.FC = () => {
 
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--space-4)' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-              <span style={{ fontSize: '1.4rem' }}>ðŸŽ¯</span>
+              <span style={{ fontSize: '1.4rem' }}>🎯</span>
               <span className="badge" style={{ backgroundColor: 'var(--color-primary-bg)', color: 'var(--color-primary)', fontWeight: 700, textTransform: 'capitalize' }}>
                 #{challenge.category}
               </span>
@@ -195,7 +195,7 @@ export const ChallengeDetailView: React.FC = () => {
                 border: '1px solid rgba(109, 61, 245, 0.2)'
               }}
             >
-              <span>ðŸŒ</span>
+              <span>🌐</span>
               <span>Universal Challenge: Complete on any social platform of your choice!</span>
             </div>
           )}
@@ -215,15 +215,15 @@ export const ChallengeDetailView: React.FC = () => {
           >
             <div>
               <div className="text-caption">ACCEPTED</div>
-              <div style={{ fontWeight: 800, fontSize: 'var(--text-base)' }}>ðŸ‘¥ {challenge.acceptedCount.toLocaleString()}</div>
+              <div style={{ fontWeight: 800, fontSize: 'var(--text-base)' }}>👥 {challenge.acceptedCount.toLocaleString()}</div>
             </div>
             <div>
               <div className="text-caption">DOING NOW</div>
-              <div style={{ fontWeight: 800, fontSize: 'var(--text-base)', color: 'var(--color-primary)' }}>ðŸƒ {challenge.activeCount.toLocaleString()}</div>
+              <div style={{ fontWeight: 800, fontSize: 'var(--text-base)', color: 'var(--color-primary)' }}>🏃 {challenge.activeCount.toLocaleString()}</div>
             </div>
             <div>
               <div className="text-caption">COMPLETED</div>
-              <div style={{ fontWeight: 800, fontSize: 'var(--text-base)', color: 'var(--color-success)' }}>âœ… {challenge.completedCount.toLocaleString()}</div>
+              <div style={{ fontWeight: 800, fontSize: 'var(--text-base)', color: 'var(--color-success)' }}>✅ {challenge.completedCount.toLocaleString()}</div>
             </div>
           </div>
 
@@ -428,7 +428,7 @@ export const ChallengeDetailView: React.FC = () => {
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--space-4)' }}>
               <div>
                 <h3 className="text-h2" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <span>ðŸ“¸</span> Community Evidence ({proofs.length})
+                  <span>📸</span> Community Evidence ({proofs.length})
                 </h3>
                 <p className="text-body-sm">See how other orbiters completed this challenge on social media</p>
               </div>

@@ -44,7 +44,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({ challenge, isOpen, onClo
     navigator.clipboard.writeText(shareUrl);
     setCopied(true);
     shareService.trackShare(challenge.id, 'copy_link');
-    showToast('Challenge link copied to clipboard! ðŸ“‹', 'success');
+    showToast('Challenge link copied to clipboard! 📋', 'success');
     setTimeout(() => setCopied(false), 2000);
   };
 
@@ -52,7 +52,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({ challenge, isOpen, onClo
     navigator.clipboard.writeText(`${currentShareText}\n${shareUrl}`);
     setCopiedText(true);
     shareService.trackShare(challenge.id, 'copy_caption');
-    showToast('Post caption copied with link! âœ¨', 'success');
+    showToast('Post caption copied with link! ✨', 'success');
     setTimeout(() => setCopiedText(false), 2000);
   };
 
@@ -74,16 +74,16 @@ export const ShareModal: React.FC<ShareModalProps> = ({ challenge, isOpen, onClo
     } else if (platformId === 'instagram') {
       // Instagram web doesn't support prefilled stories via web API; copy caption and notify
       navigator.clipboard.writeText(`${text}\n${shareUrl}`);
-      showToast('Caption copied! Open Instagram to paste in your Story or Post ðŸ“¸', 'info', { duration: 3500 });
+      showToast('Caption copied! Open Instagram to paste in your Story or Post 📸', 'info', { duration: 3500 });
       window.open('https://www.instagram.com/', '_blank');
     } else if (platformId === 'snapchat') {
       // Snapchat mobile scheme or web
       navigator.clipboard.writeText(shareUrl);
-      showToast('Link copied! Open Snapchat to attach to your Snap ðŸ‘»', 'info', { duration: 3500 });
+      showToast('Link copied! Open Snapchat to attach to your Snap 👻', 'info', { duration: 3500 });
       window.open('https://www.snapchat.com/', '_blank');
     } else if (platformId === 'tiktok') {
       navigator.clipboard.writeText(`${text}\n${shareUrl}`);
-      showToast('Caption copied! Open TikTok to share with your video ðŸŽ¥', 'info', { duration: 3500 });
+      showToast('Caption copied! Open TikTok to share with your video 🎥', 'info', { duration: 3500 });
       window.open('https://www.tiktok.com/', '_blank');
     }
   };
@@ -97,7 +97,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({ challenge, isOpen, onClo
           url: shareUrl
         });
         shareService.trackShare(challenge.id, 'native_share');
-        showToast('Shared successfully! ðŸš€', 'success');
+        showToast('Shared successfully! 🚀', 'success');
       } catch {
         // User cancelled
       }
@@ -123,14 +123,14 @@ export const ShareModal: React.FC<ShareModalProps> = ({ challenge, isOpen, onClo
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <span style={{ fontSize: '1.4rem' }}>ðŸš€</span>
+              <span style={{ fontSize: '1.4rem' }}>🚀</span>
               <h3 id="share-modal-title" className="text-h2" style={{ margin: 0, fontSize: '1.3rem' }}>
                 {isCreator ? 'Share Your Challenge' : 'Share Challenge'}
               </h3>
             </div>
             <div style={{ fontSize: '11px', color: 'var(--color-text-secondary)', marginTop: '2px', display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <span style={{ color: 'var(--color-orange)', fontWeight: 800 }}>ðŸ”¥ Shared {shareCount} times</span>
-              <span>â€¢ Challenge your friends to beat it</span>
+              <span style={{ color: 'var(--color-orange)', fontWeight: 800 }}>🔥 Shared {shareCount} times</span>
+              <span>• Challenge your friends to beat it</span>
             </div>
           </div>
 
@@ -290,7 +290,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({ challenge, isOpen, onClo
                       boxShadow: '0 4px 12px rgba(0, 0, 0, 0.25)'
                     }}
                   >
-                    ð•
+                    𝕏
                   </div>
                   <span style={{ fontSize: '11px', fontWeight: 800, color: 'var(--color-text-primary)' }}>
                     X (Twitter)
@@ -366,7 +366,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({ challenge, isOpen, onClo
                       boxShadow: '0 4px 12px rgba(255, 252, 0, 0.4)'
                     }}
                   >
-                    <span style={{ fontSize: '18px' }}>ðŸ‘»</span>
+                    <span style={{ fontSize: '18px' }}>👻</span>
                   </div>
                   <span style={{ fontSize: '11px', fontWeight: 800, color: 'var(--color-text-primary)' }}>
                     Snapchat

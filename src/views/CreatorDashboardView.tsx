@@ -40,7 +40,7 @@ export const CreatorDashboardView: React.FC = () => {
             boxShadow: '0 8px 24px rgba(109, 61, 245, 0.2)'
           }}
         >
-          ðŸ“Š
+          📊
         </div>
 
         <h1 className="text-h1" style={{ marginBottom: 'var(--space-2)' }}>
@@ -179,7 +179,7 @@ export const CreatorDashboardView: React.FC = () => {
         {myChallenges.length === 0 ? (
           <EmptyState
             variant="orbit"
-            icon="ðŸš€"
+            icon="🚀"
             title="You haven't created a challenge yet"
             description="Build viral missions for TikTok, Instagram, YouTube, and X. Earn Creator Credits as users submit verified proofs!"
             actionText="Launch Challenge"

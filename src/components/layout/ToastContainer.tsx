@@ -69,7 +69,7 @@ export const ToastContainer: React.FC = () => {
             }}
           >
             {isXp ? (
-              <span style={{ fontSize: '1.2rem', animation: 'bounceSubtle 1s infinite' }}>âš¡</span>
+              <span style={{ fontSize: '1.2rem', animation: 'bounceSubtle 1s infinite' }}>⚡</span>
             ) : isDump ? (
               <RotateCcw size={16} color="var(--color-orange)" />
             ) : isSuccess ? (

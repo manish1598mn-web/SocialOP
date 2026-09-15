@@ -67,7 +67,7 @@ export const ChallengeProgressPipeline: React.FC<ChallengeProgressPipelineProps>
     >
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 'var(--space-3)' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <span style={{ fontSize: '1.1rem' }}>âš¡</span>
+          <span style={{ fontSize: '1.1rem' }}>⚡</span>
           <span style={{ fontSize: '13px', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--color-text-primary)' }}>
             Mission Progress Pipeline
           </span>
@@ -235,7 +235,7 @@ export const ChallengeProgressPipeline: React.FC<ChallengeProgressPipelineProps>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: 'var(--text-xs)' }}>
           {currentStage === 'accepted' && (
             <>
-              <span>ðŸŽ¨</span>
+              <span>🎨</span>
               <span style={{ color: 'var(--color-text-secondary)', fontWeight: 600 }}>
                 Next step: Brainstorm and start creating your prompt.
               </span>
@@ -243,7 +243,7 @@ export const ChallengeProgressPipeline: React.FC<ChallengeProgressPipelineProps>
           )}
           {currentStage === 'creating' && (
             <>
-              <span>ðŸŽ¥</span>
+              <span>🎥</span>
               <span style={{ color: 'var(--color-text-secondary)', fontWeight: 600 }}>
                 Filming or snapping your proof? When posted, mark as shared!
               </span>
@@ -251,7 +251,7 @@ export const ChallengeProgressPipeline: React.FC<ChallengeProgressPipelineProps>
           )}
           {currentStage === 'posted' && (
             <>
-              <span>ðŸš€</span>
+              <span>🚀</span>
               <span style={{ color: 'var(--color-text-secondary)', fontWeight: 600 }}>
                 Post is live! Copy the link and submit for verification.
               </span>
@@ -259,7 +259,7 @@ export const ChallengeProgressPipeline: React.FC<ChallengeProgressPipelineProps>
           )}
           {currentStage === 'verifying' && (
             <>
-              <span>ðŸ”</span>
+              <span>🔍</span>
               <span style={{ color: 'var(--color-text-secondary)', fontWeight: 600 }}>
                 Automated multi-factor checks are evaluating your submission.
               </span>
@@ -267,7 +267,7 @@ export const ChallengeProgressPipeline: React.FC<ChallengeProgressPipelineProps>
           )}
           {currentStage === 'verified' && (
             <>
-              <span>ðŸŽ‰</span>
+              <span>🎉</span>
               <span style={{ color: 'var(--color-success)', fontWeight: 700 }}>
                 Mission complete! Proof published to community feed.
               </span>
