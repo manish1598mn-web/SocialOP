@@ -8,10 +8,15 @@ const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undef
  */
 export const isCloudConfigured = (): boolean => {
   if (!supabaseUrl || !supabaseAnonKey) return false;
-  if (supabaseUrl.includes('your-project.supabase.co') || supabaseAnonKey.includes('your-anon-key')) {
+  // Reject the obvious .env.example placeholder values. This is a light guard,
+  // not a substring heuristic on real project values (E8): a valid Supabase URL
+  // must be an https origin and the anon key a JWT-shaped token.
+  if (supabaseUrl.includes('your-project') || supabaseAnonKey.includes('your-anon-key')) {
     return false;
   }
-  return true;
+  const looksLikeUrl = /^https:\/\/.+\.supabase\.(co|in|net)/i.test(supabaseUrl);
+  const looksLikeJwt = supabaseAnonKey.split('.').length === 3;
+  return looksLikeUrl && looksLikeJwt;
 };
 
 /**
@@ -28,13 +33,14 @@ if (isCloudConfigured()) {
         detectSessionInUrl: true
       }
     });
-    console.info('[Supabase] Connected to live cloud backend:', supabaseUrl);
+    // Do not log the project URL (H9).
+    console.info('[Supabase] Cloud backend connected.');
   } catch (err) {
-    console.warn('[Supabase] Failed to initialize Supabase client, falling back to local mode:', err);
+    console.warn('[Supabase] Failed to initialize client; falling back to local mode.', err);
     clientInstance = null;
   }
 } else {
-  console.info('[Supabase] Running in local offline mode (demo storage active). Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to connect to live PostgreSQL.');
+  console.info('[Supabase] Local offline mode (demo storage). Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to connect.');
 }
 
 export const supabase = clientInstance;
