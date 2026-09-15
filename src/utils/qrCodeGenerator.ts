@@ -1,4 +1,15 @@
-import QRCode from 'qrcode';
+import type QRCodeType from 'qrcode';
+
+// The `qrcode` library (~30 kB) is only needed when a QR code is actually
+// rendered (share / connect-a-friend flows), so it is loaded on demand via a
+// dynamic import to keep it out of the main bundle (Phase 10 code-splitting).
+let qrCodePromise: Promise<typeof QRCodeType> | null = null;
+const loadQRCode = (): Promise<typeof QRCodeType> => {
+  if (!qrCodePromise) {
+    qrCodePromise = import('qrcode').then(m => m.default);
+  }
+  return qrCodePromise;
+};
 
 export interface QRCodeOptions {
   size?: number;
@@ -28,6 +39,7 @@ export async function generateQRCodeDataUrl(
     throw new Error('QR code content cannot be empty');
   }
 
+  const QRCode = await loadQRCode();
   return QRCode.toDataURL(content, {
     errorCorrectionLevel,
     type: 'image/png',
@@ -55,6 +67,7 @@ export async function generateQRCodeSvg(
     errorCorrectionLevel = 'H'
   } = options;
 
+  const QRCode = await loadQRCode();
   return QRCode.toString(content, {
     type: 'svg',
     errorCorrectionLevel,

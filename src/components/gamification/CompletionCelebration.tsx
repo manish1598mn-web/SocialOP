@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import confetti from 'canvas-confetti';
+import { loadConfetti, fireConfetti, prefersReducedMotion } from '../../utils/confetti';
 import { Button } from '../common/Button';
 import { Plus, ArrowRight, Flame, Trophy, TrendingUp, ShieldCheck, Copy, Check, QrCode } from 'lucide-react';
 import type { Challenge } from '../../types';
@@ -49,24 +49,28 @@ export const CompletionCelebration: React.FC<CompletionCelebrationProps> = ({
     // continuous confetti animation loop and the level-up particle burst for
     // users who opt out of non-essential motion. The informational UI (share
     // section, level-up panel) still appears; only the motion is suppressed.
-    const prefersReducedMotion =
-      typeof window !== 'undefined' &&
-      typeof window.matchMedia === 'function' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduceMotion = prefersReducedMotion();
 
     const colors = ['#6D3DF5', '#FF4D8D', '#00D2B4', '#FF8A3D', '#2979FF'];
     let rafId = 0;
+    let cancelled = false;
 
-    if (!prefersReducedMotion) {
-      const end = Date.now() + 1200;
-      const frame = () => {
-        confetti({ particleCount: 4, angle: 60, spread: 55, origin: { x: 0 }, colors });
-        confetti({ particleCount: 4, angle: 120, spread: 55, origin: { x: 1 }, colors });
-        if (Date.now() < end) {
-          rafId = requestAnimationFrame(frame);
-        }
-      };
-      rafId = requestAnimationFrame(frame);
+    if (!reduceMotion) {
+      // Load canvas-confetti on demand (Phase 10). The rAF side-cannon loop
+      // starts once the library resolves; if the component unmounts first,
+      // `cancelled` prevents the loop from ever starting.
+      void loadConfetti().then(confetti => {
+        if (!confetti || cancelled) return;
+        const end = Date.now() + 1200;
+        const frame = () => {
+          confetti({ particleCount: 4, angle: 60, spread: 55, origin: { x: 0 }, colors });
+          confetti({ particleCount: 4, angle: 120, spread: 55, origin: { x: 1 }, colors });
+          if (!cancelled && Date.now() < end) {
+            rafId = requestAnimationFrame(frame);
+          }
+        };
+        rafId = requestAnimationFrame(frame);
+      });
     }
 
     const shareTimer = setTimeout(() => setShowShareSection(true), 1500);
@@ -76,18 +80,17 @@ export const CompletionCelebration: React.FC<CompletionCelebrationProps> = ({
       levelTimer = setTimeout(() => {
         setShowLevelUp(true);
         sounds.playLevelUp();
-        if (!prefersReducedMotion) {
-          confetti({
-            particleCount: 80,
-            spread: 100,
-            origin: { y: 0.5 },
-            colors: ['#6D3DF5', '#FFB800', '#FF4D8D']
-          });
-        }
+        void fireConfetti({
+          particleCount: 80,
+          spread: 100,
+          origin: { y: 0.5 },
+          colors: ['#6D3DF5', '#FFB800', '#FF4D8D']
+        });
       }, 800);
     }
 
     return () => {
+      cancelled = true;
       cancelAnimationFrame(rafId);
       clearTimeout(shareTimer);
       if (levelTimer) clearTimeout(levelTimer);

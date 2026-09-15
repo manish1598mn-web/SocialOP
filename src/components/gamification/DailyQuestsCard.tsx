@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import confetti from 'canvas-confetti';
+import { fireConfetti } from '../../utils/confetti';
 import type { DailyQuest } from '../../types';
 import { leaderboardService } from '../../services/leaderboardService';
 import { sounds } from '../../utils/soundEffects';
@@ -29,7 +29,7 @@ export const DailyQuestsCard: React.FC<DailyQuestsCardProps> = ({ onNavigateActi
     const res = leaderboardService.claimQuestReward(quest.id, user);
     if (res.success) {
       sounds.playAccept();
-      confetti({
+      void fireConfetti({
         particleCount: 50,
         spread: 70,
         origin: { y: 0.6 },
