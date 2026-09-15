@@ -40,15 +40,15 @@ export const ActiveChallengeView: React.FC = () => {
 
   const currentStage = activeUserChallenge?.progressStage || 'accepted';
   const stageCtaLabel = currentStage === 'posted'
-    ? 'VERIFY SUBMISSION NOW ✨'
+    ? 'VERIFY SUBMISSION NOW âœ¨'
     : currentStage === 'creating'
-    ? "I'VE POSTED → VERIFY LINK 🚀"
-    : 'SUBMIT PROOF ✨';
+    ? "I'VE POSTED â†’ VERIFY LINK ðŸš€"
+    : 'SUBMIT PROOF âœ¨';
 
   if (!activeChallenge) {
     return (
       <EmptyState
-        icon="🎯"
+        icon="ðŸŽ¯"
         title="No active challenge"
         description="You don't have an active orbit right now. Jump in and get an exciting social challenge to complete!"
         actionText="GET A CHALLENGE"
@@ -143,7 +143,7 @@ export const ActiveChallengeView: React.FC = () => {
         >
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--space-4)' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-              <span style={{ fontSize: '1.4rem' }}>🎯</span>
+              <span style={{ fontSize: '1.4rem' }}>ðŸŽ¯</span>
               <span className="badge" style={{ backgroundColor: 'var(--color-primary-bg)', color: 'var(--color-primary)', fontWeight: 700, textTransform: 'capitalize' }}>
                 #{activeChallenge.category}
               </span>
@@ -180,10 +180,10 @@ export const ActiveChallengeView: React.FC = () => {
                 fontSize: 'var(--text-xs)',
                 fontWeight: 700,
                 marginBottom: 'var(--space-6)',
-                border: '1px solid rgba(108, 61, 245, 0.2)'
+                border: '1px solid rgba(109, 61, 245, 0.2)'
               }}
             >
-              <span>🌐</span>
+              <span>ðŸŒ</span>
               <span>Universal Challenge: Complete this prompt on TikTok, Instagram, X, WhatsApp, or in real life!</span>
             </div>
           )}
@@ -212,7 +212,7 @@ export const ActiveChallengeView: React.FC = () => {
                 padding: '10px 14px',
                 borderRadius: 'var(--radius-md)',
                 backgroundColor: 'var(--color-primary-bg)',
-                border: '1px solid rgba(108, 61, 245, 0.25)',
+                border: '1px solid rgba(109, 61, 245, 0.25)',
                 marginBottom: 'var(--space-6)',
                 fontSize: 'var(--text-xs)',
                 display: 'flex',
@@ -266,7 +266,7 @@ export const ActiveChallengeView: React.FC = () => {
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
             <div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <span style={{ fontSize: '1.25rem' }}>📸</span>
+                <span style={{ fontSize: '1.25rem' }}>ðŸ“¸</span>
                 <h3 className="text-h2" style={{ margin: 0, fontSize: '1.2rem', fontWeight: 800 }}>
                   Top Showcase for this Task
                 </h3>
@@ -282,7 +282,7 @@ export const ActiveChallengeView: React.FC = () => {
               onClick={() => navigateTo('showcase')}
               style={{ fontSize: '12px', fontWeight: 700 }}
             >
-              Full Feed →
+              Full Feed â†’
             </Button>
           </div>
 
@@ -321,7 +321,7 @@ export const ActiveChallengeView: React.FC = () => {
                   width: '46px',
                   height: '46px',
                   borderRadius: '50%',
-                  backgroundColor: 'rgba(108, 61, 245, 0.1)',
+                  backgroundColor: 'rgba(109, 61, 245, 0.1)',
                   color: 'var(--color-primary)',
                   display: 'flex',
                   alignItems: 'center',
@@ -329,7 +329,7 @@ export const ActiveChallengeView: React.FC = () => {
                   fontSize: '1.3rem'
                 }}
               >
-                🌟
+                ðŸŒŸ
               </div>
               <div>
                 <strong style={{ fontSize: '14px', color: 'var(--color-text-primary)' }}>
@@ -371,7 +371,7 @@ export const ActiveChallengeView: React.FC = () => {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)', marginTop: 'var(--space-2)' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <span style={{ fontSize: '1.25rem' }}>🧭</span>
+              <span style={{ fontSize: '1.25rem' }}>ðŸ§­</span>
               <div>
                 <h3 className="text-h2" style={{ margin: 0, fontSize: '1.2rem', fontWeight: 800 }}>
                   Other Tasks to Explore
@@ -388,7 +388,7 @@ export const ActiveChallengeView: React.FC = () => {
               onClick={() => navigateTo('discovery')}
               style={{ fontSize: '12px', fontWeight: 700 }}
             >
-              Explore Feed →
+              Explore Feed â†’
             </Button>
           </div>
 
@@ -428,7 +428,7 @@ export const ActiveChallengeView: React.FC = () => {
 
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: '10px', borderTop: '1px solid var(--color-border)' }}>
                   <span style={{ fontSize: '11px', color: 'var(--color-text-muted)', fontWeight: 600 }}>
-                    👥 {c.acceptedCount.toLocaleString()} orbiters
+                    ðŸ‘¥ {c.acceptedCount.toLocaleString()} orbiters
                   </span>
 
                   <Button

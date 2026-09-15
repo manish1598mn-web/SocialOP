@@ -23,13 +23,13 @@ export const LeaderboardPodium: React.FC<LeaderboardPodiumProps> = ({ entries, o
         alignItems: 'flex-end',
         gap: 'clamp(8px, 2vw, 16px)',
         padding: 'var(--space-6) var(--space-4) 0',
-        background: 'linear-gradient(180deg, rgba(28, 16, 51, 0.04) 0%, rgba(108, 61, 245, 0.08) 100%)',
+        background: 'linear-gradient(180deg, rgba(28, 16, 51, 0.04) 0%, rgba(109, 61, 245, 0.08) 100%)',
         borderRadius: 'var(--radius-2xl)',
         border: '1.5px solid var(--color-border)',
         marginBottom: 'var(--space-6)'
       }}
     >
-      {/* 🥈 #2 SILVER (LEFT) */}
+      {/* ðŸ¥ˆ #2 SILVER (LEFT) */}
       <div
         role="button"
         tabIndex={0}
@@ -75,7 +75,7 @@ export const LeaderboardPodium: React.FC<LeaderboardPodiumProps> = ({ entries, o
               whiteSpace: 'nowrap'
             }}
           >
-            🥈 #2
+            ðŸ¥ˆ #2
           </div>
         </div>
 
@@ -113,7 +113,7 @@ export const LeaderboardPodium: React.FC<LeaderboardPodiumProps> = ({ entries, o
         </div>
       </div>
 
-      {/* 🥇 #1 GOLD CHAMPION (CENTER, ELEVATED) */}
+      {/* ðŸ¥‡ #1 GOLD CHAMPION (CENTER, ELEVATED) */}
       <div
         role="button"
         tabIndex={0}
@@ -236,7 +236,7 @@ export const LeaderboardPodium: React.FC<LeaderboardPodiumProps> = ({ entries, o
         </div>
       </div>
 
-      {/* 🥉 #3 BRONZE (RIGHT) */}
+      {/* ðŸ¥‰ #3 BRONZE (RIGHT) */}
       <div
         role="button"
         tabIndex={0}
@@ -282,7 +282,7 @@ export const LeaderboardPodium: React.FC<LeaderboardPodiumProps> = ({ entries, o
               whiteSpace: 'nowrap'
             }}
           >
-            🥉 #3
+            ðŸ¥‰ #3
           </div>
         </div>
 

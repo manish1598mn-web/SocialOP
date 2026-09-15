@@ -155,7 +155,7 @@ export class ErrorBoundary extends Component<Props, State> {
               <button
                 onClick={this.handleReload}
                 style={{
-                  background: 'linear-gradient(135deg, var(--color-primary, #6C3DF5), #8B5CF6)',
+                  background: 'linear-gradient(135deg, var(--color-primary, #6D3DF5), #8B5CF6)',
                   color: '#ffffff',
                   border: 'none',
                   borderRadius: '14px',
@@ -167,7 +167,7 @@ export class ErrorBoundary extends Component<Props, State> {
                   alignItems: 'center',
                   justifyContent: 'center',
                   gap: '8px',
-                  boxShadow: '0 4px 16px rgba(108, 61, 245, 0.4)'
+                  boxShadow: '0 4px 16px rgba(109, 61, 245, 0.4)'
                 }}
               >
                 <RotateCcw size={18} />
@@ -238,7 +238,7 @@ export class ErrorBoundary extends Component<Props, State> {
                     style={{
                       background: 'none',
                       border: 'none',
-                      color: copied ? 'var(--color-success, #10B981)' : 'var(--color-primary, #6C3DF5)',
+                      color: copied ? 'var(--color-success, #10B981)' : 'var(--color-primary, #6D3DF5)',
                       fontSize: '11px',
                       fontWeight: 700,
                       cursor: 'pointer',

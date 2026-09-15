@@ -70,7 +70,7 @@ export const ConfirmationDialog: React.FC<ConfirmationDialogProps> = ({
         return {
           iconBg: 'var(--color-primary-bg)',
           iconColor: 'var(--color-primary)',
-          iconBorder: 'rgba(108, 61, 245, 0.3)',
+          iconBorder: 'rgba(109, 61, 245, 0.3)',
           confirmVariant: 'primary' as const,
           confirmBg: 'var(--color-primary)',
           defaultIcon: <HelpCircle size={24} />

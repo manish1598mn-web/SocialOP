@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
 import { EmptyState } from '../components/common/EmptyState';
 import { realtimeFeedService } from '../services/realtimeFeedService';
+import { leaderboardService } from '../services/leaderboardService';
+import { formatRelativeTime } from '../utils/formatTime';
 import type { ActivityEvent, CommunityActivityEvent } from '../types';
 import { 
   CheckCircle2, 
@@ -36,8 +38,13 @@ export const ActivityView: React.FC = () => {
   }, []);
 
   const handleReact = (eventId: string, type: 'fire' | 'cheer' | 'hype' = 'fire') => {
-    realtimeFeedService.reactToEvent(eventId, type);
+    const updated = realtimeFeedService.reactToEvent(eventId, type);
     showToast('🔥 Fire reaction sent!', 'info', { duration: 1800 });
+    // Progress the "Community Cheerleader" daily quest (quest_03) only when a
+    // reaction is newly added (not toggled off).
+    if (updated?.userReacted?.[type]) {
+      leaderboardService.recordQuestSignal('quest_03');
+    }
   };
 
   const handleTriggerSim = () => {
@@ -264,7 +271,7 @@ export const ActivityView: React.FC = () => {
                       )}
                     </div>
                     <div style={{ fontSize: '11px', color: 'var(--color-text-muted)' }}>
-                      {event.challengerHandle} • {event.timestamp}
+                      {event.challengerHandle} • {formatRelativeTime(event.timestamp)}
                     </div>
                   </div>
                 </div>
@@ -421,7 +428,7 @@ export const ActivityView: React.FC = () => {
                         {item.title}
                       </h4>
                       <span style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)', whiteSpace: 'nowrap' }}>
-                        {item.timestamp}
+                        {formatRelativeTime(item.timestamp)}
                       </span>
                     </div>
 

@@ -25,8 +25,8 @@ export const CreatorDashboardHeader: React.FC<CreatorDashboardHeaderProps> = ({
         padding: 'clamp(20px, 4vw, 32px)',
         borderRadius: 'var(--radius-2xl)',
         background: 'linear-gradient(135deg, rgba(15, 12, 34, 0.95) 0%, rgba(26, 16, 51, 0.95) 100%)',
-        border: '1.5px solid rgba(108, 61, 245, 0.35)',
-        boxShadow: '0 20px 50px rgba(0, 0, 0, 0.35), 0 0 30px rgba(108, 61, 245, 0.2)',
+        border: '1.5px solid rgba(109, 61, 245, 0.35)',
+        boxShadow: '0 20px 50px rgba(0, 0, 0, 0.35), 0 0 30px rgba(109, 61, 245, 0.2)',
         color: '#FFFFFF',
         display: 'flex',
         flexDirection: 'column',
@@ -44,7 +44,7 @@ export const CreatorDashboardHeader: React.FC<CreatorDashboardHeaderProps> = ({
           width: '320px',
           height: '320px',
           borderRadius: '50%',
-          background: 'radial-gradient(circle, rgba(108, 61, 245, 0.4) 0%, transparent 70%)',
+          background: 'radial-gradient(circle, rgba(109, 61, 245, 0.4) 0%, transparent 70%)',
           filter: 'blur(40px)',
           pointerEvents: 'none'
         }}
@@ -132,7 +132,7 @@ export const CreatorDashboardHeader: React.FC<CreatorDashboardHeaderProps> = ({
             </div>
 
             <div style={{ fontSize: '13px', color: 'rgba(255, 255, 255, 0.7)', marginTop: '4px' }}>
-              @{user.username} • Creator since Aug 2026
+              @{user.username} â€¢ Creator since Aug 2026
             </div>
           </div>
         </div>
@@ -222,7 +222,7 @@ export const CreatorDashboardHeader: React.FC<CreatorDashboardHeaderProps> = ({
               CREATOR SCORE
             </div>
             <div style={{ fontSize: '1.25rem', fontWeight: 900, color: 'white' }}>
-              {user.creatorScore}/100 <span style={{ fontSize: '12px', fontWeight: 600, color: tierInfo.color }}>✦ {tierInfo.badgeEmoji} {tierInfo.label}</span>
+              {user.creatorScore}/100 <span style={{ fontSize: '12px', fontWeight: 600, color: tierInfo.color }}>âœ¦ {tierInfo.badgeEmoji} {tierInfo.label}</span>
             </div>
           </div>
         </div>

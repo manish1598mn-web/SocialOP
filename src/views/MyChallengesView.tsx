@@ -54,10 +54,10 @@ export const MyChallengesView: React.FC = () => {
             justifyContent: 'center',
             fontSize: '2.5rem',
             margin: '0 auto var(--space-4)',
-            boxShadow: '0 8px 24px rgba(108, 61, 245, 0.2)'
+            boxShadow: '0 8px 24px rgba(109, 61, 245, 0.2)'
           }}
         >
-          📊
+          ðŸ“Š
         </div>
 
         <h1 className="text-h1" style={{ marginBottom: 'var(--space-2)' }}>
@@ -106,7 +106,7 @@ export const MyChallengesView: React.FC = () => {
       >
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <span style={{ fontSize: '1.4rem' }}>🎯</span>
+            <span style={{ fontSize: '1.4rem' }}>ðŸŽ¯</span>
             <h1 className="text-h1" style={{ margin: 0 }}>My Orbit</h1>
           </div>
         </div>
@@ -143,7 +143,7 @@ export const MyChallengesView: React.FC = () => {
           padding: '16px 20px',
           borderRadius: 'var(--radius-xl)',
           background: 'linear-gradient(135deg, #FAF8FE 0%, #F3EEFD 100%)',
-          border: '1.5px solid rgba(108, 61, 245, 0.25)',
+          border: '1.5px solid rgba(109, 61, 245, 0.25)',
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'center',
@@ -151,7 +151,7 @@ export const MyChallengesView: React.FC = () => {
           transition: 'all 0.15s ease'
         }}
         onMouseEnter={e => (e.currentTarget.style.borderColor = 'var(--color-primary)')}
-        onMouseLeave={e => (e.currentTarget.style.borderColor = 'rgba(108, 61, 245, 0.25)')}
+        onMouseLeave={e => (e.currentTarget.style.borderColor = 'rgba(109, 61, 245, 0.25)')}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
           <div
@@ -173,7 +173,7 @@ export const MyChallengesView: React.FC = () => {
               Creator Analytics & Tier
             </div>
             <div style={{ fontSize: '11px', color: 'var(--color-text-secondary)' }}>
-              Velocity charts, reach impressions, and skip reasons →
+              Velocity charts, reach impressions, and skip reasons â†’
             </div>
           </div>
         </div>
@@ -260,7 +260,7 @@ export const MyChallengesView: React.FC = () => {
           {filteredCreated.length === 0 ? (
             <EmptyState
               variant="orbit"
-              icon="🚀"
+              icon="ðŸš€"
               title="No challenges created yet"
               description="Create missions for the global community, grow your creator score, and track participant analytics."
               actionText="Launch Your First Challenge"
@@ -293,7 +293,7 @@ export const MyChallengesView: React.FC = () => {
           {filteredParticipated.length === 0 ? (
             <EmptyState
               variant="orbit"
-              icon="🎯"
+              icon="ðŸŽ¯"
               title="No active missions yet"
               description="Your first creation is waiting in orbit. Accept a social challenge and begin your streak!"
               actionText="Explore Challenges"
@@ -366,7 +366,7 @@ export const MyChallengesView: React.FC = () => {
                               color: isVerified ? 'var(--color-success)' : 'var(--color-warning)'
                             }}
                           >
-                            {isVerified ? 'VERIFIED ✓' : 'IN PROGRESS'}
+                            {isVerified ? 'VERIFIED âœ“' : 'IN PROGRESS'}
                           </span>
                         </div>
 
@@ -375,7 +375,7 @@ export const MyChallengesView: React.FC = () => {
                         </div>
 
                         <div style={{ fontSize: '11px', color: 'var(--color-text-secondary)', marginTop: '2px' }}>
-                          Accepted {new Date(item.acceptedAt).toLocaleDateString()} • +{item.earnedXp || 10} XP earned
+                          Accepted {new Date(item.acceptedAt).toLocaleDateString()} â€¢ +{item.earnedXp || 10} XP earned
                         </div>
                       </div>
                     </div>

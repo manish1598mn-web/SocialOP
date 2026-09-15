@@ -12,7 +12,7 @@ export const SharePreviewCard: React.FC<SharePreviewCardProps> = ({ challenge })
       style={{
         borderRadius: 'var(--radius-xl)',
         background: 'linear-gradient(135deg, #100C24 0%, #20133D 100%)',
-        border: '1.5px solid rgba(108, 61, 245, 0.4)',
+        border: '1.5px solid rgba(109, 61, 245, 0.4)',
         boxShadow: '0 12px 30px rgba(0, 0, 0, 0.35)',
         overflow: 'hidden',
         color: '#FFFFFF',
@@ -148,7 +148,7 @@ export const SharePreviewCard: React.FC<SharePreviewCardProps> = ({ challenge })
           color: 'rgba(255, 255, 255, 0.6)'
         }}
       >
-        <span>socialop.app • Tap to enter orbit</span>
+        <span>socialop.app â€¢ Tap to enter orbit</span>
         <span style={{ color: 'var(--color-pink)', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '3px' }}>
           <Sparkles size={11} /> +10 Orbit XP
         </span>

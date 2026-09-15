@@ -33,13 +33,13 @@ export const InstallPromptBanner: React.FC = () => {
     if (isInstallable) {
       const ok = await installApp();
       if (ok) {
-        showToast('🎉 SocialOP installed successfully!', 'success');
+        showToast('ðŸŽ‰ SocialOP installed successfully!', 'success');
         setIsDismissed(true);
       }
     } else if (isIos) {
       setShowIosGuide(true);
     } else {
-      showToast('To install, tap your browser menu (⋮) and select "Install App" or "Add to Home screen"', 'info');
+      showToast('To install, tap your browser menu (â‹®) and select "Install App" or "Add to Home screen"', 'info');
       setIsDismissed(true);
     }
   };
@@ -85,7 +85,7 @@ export const InstallPromptBanner: React.FC = () => {
               alignItems: 'center',
               justifyContent: 'center',
               flexShrink: 0,
-              boxShadow: '0 4px 12px rgba(108, 61, 245, 0.4)'
+              boxShadow: '0 4px 12px rgba(109, 61, 245, 0.4)'
             }}
           >
             <Smartphone size={22} color="white" />

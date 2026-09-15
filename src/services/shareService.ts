@@ -1,4 +1,5 @@
 import type { Challenge, SocialPlatform } from '../types';
+import { leaderboardService } from './leaderboardService';
 
 export interface PlatformShareConfig {
   platform: SocialPlatform | 'whatsapp' | 'generic';
@@ -38,6 +39,8 @@ class ShareService {
     try {
       localStorage.setItem(STORAGE_KEY_SHARES, JSON.stringify(this.shareCounts));
     } catch { }
+    // Progress the "Social Connector" daily quest (quest_02) on any real share.
+    leaderboardService.recordQuestSignal('quest_02');
     return this.shareCounts[challengeId];
   }
 

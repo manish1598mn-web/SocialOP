@@ -12,7 +12,7 @@ export interface LevelInfo {
 export function getLevelRankTitle(level: number): { title: string; tierColor: string } {
   if (level >= 30) return { title: 'Challenge Legend 👑', tierColor: '#FFB800' };
   if (level >= 20) return { title: 'Viral Maven 🔥', tierColor: '#FF4D8D' };
-  if (level >= 10) return { title: 'Trend Setter ⭐', tierColor: '#6C3DF5' };
+  if (level >= 10) return { title: 'Trend Setter ⭐', tierColor: '#6D3DF5' };
   if (level >= 5) return { title: 'Vibe Catalyst ✨', tierColor: '#00D2B4' };
   return { title: 'Social Scout ⚡', tierColor: '#2979FF' };
 }

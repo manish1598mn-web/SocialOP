@@ -506,13 +506,13 @@
 
 .card-interactive:hover {
   transform: translateY(-3px);
-  box-shadow: 0 12px 28px rgba(108, 61, 245, 0.15);
-  border-color: rgba(108, 61, 245, 0.35);
+  box-shadow: 0 12px 28px rgba(109, 61, 245, 0.15);
+  border-color: rgba(109, 61, 245, 0.35);
 }
 
 @keyframes cosmicGlowPulse {
   0%, 100% {
-    box-shadow: 0 0 14px rgba(108, 61, 245, 0.25);
+    box-shadow: 0 0 14px rgba(109, 61, 245, 0.25);
   }
   50% {
     box-shadow: 0 0 26px rgba(0, 240, 255, 0.45);

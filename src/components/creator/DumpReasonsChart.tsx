@@ -64,7 +64,7 @@ export const DumpReasonsChart: React.FC<DumpReasonsChartProps> = ({ reasons }) =
       <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
         {sortedEntries.map(([reason, count]) => {
           const percent = Math.round((count / totalDumps) * 100);
-          const color = REASON_COLORS[reason] || '#6C3DF5';
+          const color = REASON_COLORS[reason] || '#6D3DF5';
 
           return (
             <div key={reason} style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
@@ -108,8 +108,8 @@ export const DumpReasonsChart: React.FC<DumpReasonsChartProps> = ({ reasons }) =
           gap: '10px',
           padding: '12px 14px',
           borderRadius: 'var(--radius-lg)',
-          background: 'rgba(108, 61, 245, 0.08)',
-          border: '1px solid rgba(108, 61, 245, 0.2)',
+          background: 'rgba(109, 61, 245, 0.08)',
+          border: '1px solid rgba(109, 61, 245, 0.2)',
           fontSize: '12px',
           color: 'var(--color-text-secondary)',
           lineHeight: 1.4

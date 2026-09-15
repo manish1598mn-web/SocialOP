@@ -263,7 +263,9 @@ class ChallengeService {
       ...item,
       category,
       id: `notif_${crypto.randomUUID()}`,
-      timestamp: 'Just now',
+      // Store a real ISO timestamp; display sites render it via
+      // formatRelativeTime so "Just now" stays accurate as time passes (Phase 9).
+      timestamp: new Date().toISOString(),
       read: false
     };
     this.notifications.unshift(newNotif);
@@ -1328,7 +1330,11 @@ class ChallengeService {
   }
 
   public addActivity(event: ActivityEvent) {
-    this.activities.unshift(event);
+    // Always stamp a real ISO timestamp so the feed can render accurate
+    // relative time (via formatRelativeTime) rather than a frozen literal
+    // like "Just now" that never updates (Phase 9). Any timestamp the caller
+    // supplied is intentionally overridden.
+    this.activities.unshift({ ...event, timestamp: new Date().toISOString() });
     if (this.activities.length > 30) this.activities.pop();
     this.saveToStorage();
   }

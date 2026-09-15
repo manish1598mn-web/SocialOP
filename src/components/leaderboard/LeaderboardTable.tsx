@@ -71,7 +71,7 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
                   justifyContent: 'space-between',
                   padding: '14px 18px',
                   borderBottom: index < remainingEntries.length - 1 ? '1px solid var(--color-border)' : 'none',
-                  background: isMe ? 'rgba(108, 61, 245, 0.08)' : 'transparent',
+                  background: isMe ? 'rgba(109, 61, 245, 0.08)' : 'transparent',
                   borderLeft: isMe ? '4px solid var(--color-primary)' : '4px solid transparent',
                   cursor: 'pointer',
                   transition: 'background 0.15s'
@@ -175,7 +175,7 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
             borderRadius: 'var(--radius-xl)',
             background: 'linear-gradient(135deg, #1C1033 0%, #2A1754 100%)',
             color: 'white',
-            border: '1.5px solid rgba(108, 61, 245, 0.4)',
+            border: '1.5px solid rgba(109, 61, 245, 0.4)',
             boxShadow: '0 8px 24px rgba(28, 16, 51, 0.3)',
             display: 'flex',
             alignItems: 'center',
@@ -216,7 +216,7 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
                     color: '#00D2B4'
                   }}
                 >
-                  ▲ +2 spots this week
+                  â–² +2 spots this week
                 </span>
               </div>
               <div style={{ fontSize: '11px', color: 'rgba(255, 255, 255, 0.7)' }}>

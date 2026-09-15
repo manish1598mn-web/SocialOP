@@ -251,7 +251,7 @@ class CreatorAnalyticsService {
       fun: { label: 'Fun & Comedy', color: '#FF4B8D' },
       friends: { label: 'Friends', color: '#F59E0B' },
       social: { label: 'Social & IRL', color: '#00B4D8' },
-      creative: { label: 'Creative & Story', color: '#6C3DF5' },
+      creative: { label: 'Creative & Story', color: '#6D3DF5' },
       photo: { label: 'Photo', color: '#10B981' },
       video: { label: 'Video', color: '#EF4444' },
       conversation: { label: 'Conversation', color: '#8B5CF6' },
@@ -269,7 +269,7 @@ class CreatorAnalyticsService {
         count,
         // True proportion — no artificial 8% floor, so slices sum to 100%.
         percentage: Math.round((count / totalPoints) * 100),
-        color: categoryColors[cat]?.color || '#6C3DF5'
+        color: categoryColors[cat]?.color || '#6D3DF5'
       }))
       .sort((a, b) => b.count - a.count);
 

@@ -33,7 +33,7 @@ export const DailyQuestsCard: React.FC<DailyQuestsCardProps> = ({ onNavigateActi
         particleCount: 50,
         spread: 70,
         origin: { y: 0.6 },
-        colors: ['#6C3DF5', '#FF4D8D', '#00D2B4', '#FFB800']
+        colors: ['#6D3DF5', '#FF4D8D', '#00D2B4', '#FFB800']
       });
 
       setQuests(leaderboardService.getDailyQuests());

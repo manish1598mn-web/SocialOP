@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { challengeService } from '../services/challengeService';
+import { leaderboardService } from '../services/leaderboardService';
 import { ProofCard } from '../components/showcase/ProofCard';
 import { ProofStoryModal } from '../components/showcase/ProofStoryModal';
 import { Flame, ShieldCheck, Clock, Play } from 'lucide-react';
@@ -22,6 +23,11 @@ export const ShowcaseView: React.FC = () => {
       setProofs(prev => prev.map(p => (p.id === proofId ? { ...updated } : p)));
       if (type === 'fire') {
         showToast('Dropped fire! 🔥', 'success', { duration: 1500 });
+        // Progress the "Community Cheerleader" daily quest (quest_03) only when
+        // a fire reaction is newly added, not when it is toggled off.
+        if (updated.hasFired) {
+          leaderboardService.recordQuestSignal('quest_03');
+        }
       }
     }
   };

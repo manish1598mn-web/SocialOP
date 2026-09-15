@@ -4,6 +4,7 @@ import { calculateLevel } from '../../services/gamificationService';
 import { challengeService } from '../../services/challengeService';
 import { realtimeFeedService } from '../../services/realtimeFeedService';
 import { activateOnKey } from '../../utils/a11y';
+import { formatRelativeTime } from '../../utils/formatTime';
 import type { CommunityActivityEvent } from '../../types';
 import { 
   Flame, 
@@ -336,7 +337,7 @@ export const RightPanel: React.FC = () => {
                   </div>
                 </div>
                 <span style={{ fontSize: '9px', color: 'var(--color-text-muted)', flexShrink: 0 }}>
-                  {event.timestamp}
+                  {formatRelativeTime(event.timestamp)}
                 </span>
               </div>
             ))
@@ -359,7 +360,7 @@ export const RightPanel: React.FC = () => {
                   </div>
                   <div style={{ fontSize: '10px', color: 'var(--color-text-muted)', display: 'flex', alignItems: 'center', gap: '4px' }}>
                     <Clock size={10} />
-                    <span>{act.timestamp}</span>
+                    <span>{formatRelativeTime(act.timestamp)}</span>
                   </div>
                 </div>
               </div>

@@ -15,7 +15,7 @@ export interface EmptyStateProps {
 }
 
 export const EmptyState: React.FC<EmptyStateProps> = ({
-  icon = '🎯',
+  icon = 'ðŸŽ¯',
   title,
   description,
   actionText,
@@ -43,9 +43,9 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
       case 'orbit':
       default:
         return {
-          background: 'linear-gradient(135deg, rgba(108, 61, 245, 0.05) 0%, rgba(0, 240, 255, 0.03) 100%)',
-          border: '1.5px dashed rgba(108, 61, 245, 0.35)',
-          glowColor: 'rgba(108, 61, 245, 0.25)'
+          background: 'linear-gradient(135deg, rgba(109, 61, 245, 0.05) 0%, rgba(0, 240, 255, 0.03) 100%)',
+          border: '1.5px dashed rgba(109, 61, 245, 0.35)',
+          glowColor: 'rgba(109, 61, 245, 0.25)'
         };
     }
   };
@@ -79,7 +79,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
             width: '240px',
             height: '240px',
             borderRadius: '50%',
-            background: 'radial-gradient(circle, rgba(108, 61, 245, 0.1) 0%, transparent 70%)',
+            background: 'radial-gradient(circle, rgba(109, 61, 245, 0.1) 0%, transparent 70%)',
             top: '50%',
             left: '50%',
             transform: 'translate(-50%, -60%)',

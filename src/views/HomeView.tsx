@@ -130,7 +130,7 @@ export const HomeView: React.FC = () => {
     if (updated) {
       setShowcaseProofs(prev => prev.map(p => (p.id === proofId ? { ...updated } : p)));
       if (type === 'fire') {
-        showToast('Dropped fire on proof! 🔥', 'success', { duration: 1500 });
+        showToast('Dropped fire on proof! ðŸ”¥', 'success', { duration: 1500 });
       }
     }
   };
@@ -158,7 +158,7 @@ export const HomeView: React.FC = () => {
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <span style={{ fontSize: '1.2rem', animation: 'bounceSubtle 1.5s infinite' }}>🔥</span>
+            <span style={{ fontSize: '1.2rem', animation: 'bounceSubtle 1.5s infinite' }}>ðŸ”¥</span>
             <div>
               <div style={{ fontWeight: 800, fontSize: '10px', color: 'var(--color-orange)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                 ORBIT IN PROGRESS
@@ -214,7 +214,7 @@ export const HomeView: React.FC = () => {
           {categoryFilteredChallenges.length === 0 ? (
             <EmptyState
               variant="minimal"
-              icon="🔍"
+              icon="ðŸ”"
               title="No challenges in this category"
               description={`There are currently no active missions filed under #${selectedCategory}.`}
               actionText="Reset Filter"
@@ -251,7 +251,7 @@ export const HomeView: React.FC = () => {
         <div style={{ marginBottom: 'var(--space-3)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
           <div>
             <h1 className="text-h2" style={{ color: 'var(--color-text-primary)', fontSize: '1.4rem', fontWeight: 800, margin: 0 }}>
-              Hey {isGuest ? 'Orbiter' : user.displayName.split(' ')[0]} 👋
+              Hey {isGuest ? 'Orbiter' : user.displayName.split(' ')[0]} ðŸ‘‹
             </h1>
           </div>
 
@@ -266,11 +266,11 @@ export const HomeView: React.FC = () => {
                 fontSize: '11px', 
                 gap: '6px',
                 cursor: 'pointer',
-                border: '1px solid rgba(108, 61, 245, 0.25)',
+                border: '1px solid rgba(109, 61, 245, 0.25)',
                 padding: '6px 14px',
                 borderRadius: '999px',
                 transition: 'all 0.15s ease',
-                boxShadow: '0 2px 8px rgba(108, 61, 245, 0.15)'
+                boxShadow: '0 2px 8px rgba(109, 61, 245, 0.15)'
               }}
               onMouseEnter={e => {
                 e.currentTarget.style.backgroundColor = 'var(--color-primary)';
@@ -283,7 +283,7 @@ export const HomeView: React.FC = () => {
                 e.currentTarget.style.transform = 'scale(1)';
               }}
             >
-              <span>🧭</span> EXPLORE →
+              <span>ðŸ§­</span> EXPLORE â†’
             </button>
           </div>
         </div>
@@ -302,7 +302,7 @@ export const HomeView: React.FC = () => {
         ) : (
           <EmptyState
             variant="orbit"
-            icon="🌌"
+            icon="ðŸŒŒ"
             title="Your orbit is empty"
             description="Let's find something worth creating. You've reviewed all active recommendations!"
             actionText="Find a Challenge"
@@ -498,7 +498,7 @@ export const HomeView: React.FC = () => {
               <div style={{ fontSize: '1.5rem', fontWeight: 900, color: 'var(--color-success)', lineHeight: 1.1 }}>
                 {platformStatsService.getTotalCompletions() + platformStatsService.getTotalDumped() > 0 
                   ? `${platformStatsService.getCompletionRate()}%` 
-                  : '—'}
+                  : 'â€”'}
               </div>
               <div style={{ fontSize: '10px', color: 'var(--color-text-muted)', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.05em', marginTop: '3px' }}>
                 Completion Rate
@@ -603,7 +603,7 @@ export const HomeView: React.FC = () => {
               </div>
             </div>
             <p style={{ fontSize: '11.5px', color: 'var(--color-text-secondary)', margin: 0, lineHeight: 1.45 }}>
-              Browse 150+ challenges across Video, Fitness, IRL, Meme, and Creator vibes — or dump to roll fresh dares.
+              Browse 150+ challenges across Video, Fitness, IRL, Meme, and Creator vibes â€” or dump to roll fresh dares.
             </p>
           </div>
 
@@ -696,7 +696,7 @@ export const HomeView: React.FC = () => {
             gap: '14px',
             padding: '10px 14px',
             borderRadius: 'var(--radius-lg)',
-            backgroundColor: 'rgba(108, 61, 245, 0.04)',
+            backgroundColor: 'rgba(109, 61, 245, 0.04)',
             border: '1px dashed var(--color-border)',
             fontSize: '11px',
             color: 'var(--color-text-muted)'
@@ -706,12 +706,12 @@ export const HomeView: React.FC = () => {
             <ShieldCheck size={14} color="var(--color-primary)" />
             <strong style={{ color: 'var(--color-text-primary)' }}>100% Public Verification</strong>
           </span>
-          <span>•</span>
+          <span>â€¢</span>
           <span style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
             <Zap size={14} color="var(--color-orange)" />
             <strong style={{ color: 'var(--color-text-primary)' }}>Realtime AI & Community Moderation</strong>
           </span>
-          <span>•</span>
+          <span>â€¢</span>
           <span style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
             <CheckCircle2 size={14} color="var(--color-success)" />
             <strong style={{ color: 'var(--color-text-primary)' }}>Anti-Fake Strict URL Validation</strong>

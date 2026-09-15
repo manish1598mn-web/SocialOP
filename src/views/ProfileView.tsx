@@ -7,6 +7,7 @@ import { sounds } from '../utils/soundEffects';
 import { Button } from '../components/common/Button';
 import { creatorAnalyticsService } from '../services/creatorAnalyticsService';
 import { activateOnKey } from '../utils/a11y';
+import { formatRelativeTime } from '../utils/formatTime';
 import { 
   Trophy, 
   Plus, 
@@ -102,12 +103,12 @@ export const ProfileView: React.FC = () => {
     if (isInstallable) {
       const ok = await installApp();
       if (ok) {
-        showToast('🎉 SocialOP installed successfully!', 'success');
+        showToast('ðŸŽ‰ SocialOP installed successfully!', 'success');
       }
     } else if (isInstalled) {
-      showToast('SocialOP is already installed on this device! 📱', 'info');
+      showToast('SocialOP is already installed on this device! ðŸ“±', 'info');
     } else {
-      showToast('To install, tap your browser menu (⋮) and select "Install App" or "Add to Home screen"', 'info');
+      showToast('To install, tap your browser menu (â‹®) and select "Install App" or "Add to Home screen"', 'info');
     }
   };
 
@@ -119,7 +120,7 @@ export const ProfileView: React.FC = () => {
     addLoginMethod(newLoginProvider, newLoginIdentifier.trim());
     setShowAddLoginModal(false);
     setNewLoginIdentifier('');
-    showToast(`Added ${newLoginProvider.toUpperCase()} login method! 🔐`, 'success');
+    showToast(`Added ${newLoginProvider.toUpperCase()} login method! ðŸ”`, 'success');
   };
 
   const handleTabChange = (tab: ProfileTab) => {
@@ -140,7 +141,7 @@ export const ProfileView: React.FC = () => {
             style={{
               padding: 'clamp(28px, 6vw, 44px)',
               borderRadius: 'var(--radius-2xl)',
-              background: 'linear-gradient(135deg, rgba(108, 61, 245, 0.08) 0%, rgba(236, 72, 153, 0.06) 50%, rgba(0, 240, 255, 0.06) 100%)',
+              background: 'linear-gradient(135deg, rgba(109, 61, 245, 0.08) 0%, rgba(236, 72, 153, 0.06) 50%, rgba(0, 240, 255, 0.06) 100%)',
               border: '1.5px solid var(--color-border)',
               boxShadow: 'var(--shadow-xl)',
               textAlign: 'center'
@@ -158,10 +159,10 @@ export const ProfileView: React.FC = () => {
                 justifyContent: 'center',
                 fontSize: '2.2rem',
                 margin: '0 auto var(--space-4)',
-                boxShadow: '0 8px 24px rgba(108, 61, 245, 0.25)'
+                boxShadow: '0 8px 24px rgba(109, 61, 245, 0.25)'
               }}
             >
-              👤
+              ðŸ‘¤
             </div>
 
             <span className="badge" style={{ backgroundColor: 'var(--color-primary-bg)', color: 'var(--color-primary)', fontWeight: 800, marginBottom: '10px' }}>
@@ -201,7 +202,7 @@ export const ProfileView: React.FC = () => {
             style={{
               padding: 'clamp(24px, 5vw, 36px)',
               borderRadius: 'var(--radius-2xl)',
-              background: 'linear-gradient(135deg, rgba(108, 61, 245, 0.07) 0%, rgba(236, 72, 153, 0.05) 50%, rgba(20, 16, 45, 0.02) 100%)',
+              background: 'linear-gradient(135deg, rgba(109, 61, 245, 0.07) 0%, rgba(236, 72, 153, 0.05) 50%, rgba(20, 16, 45, 0.02) 100%)',
               border: '1.5px solid var(--color-border)',
               boxShadow: 'var(--shadow-xl)',
               position: 'relative',
@@ -216,7 +217,7 @@ export const ProfileView: React.FC = () => {
                 left: 0,
                 right: 0,
                 height: '90px',
-                background: 'linear-gradient(90deg, rgba(108, 61, 245, 0.25) 0%, rgba(236, 72, 153, 0.25) 50%, rgba(0, 240, 255, 0.2) 100%)',
+                background: 'linear-gradient(90deg, rgba(109, 61, 245, 0.25) 0%, rgba(236, 72, 153, 0.25) 50%, rgba(0, 240, 255, 0.2) 100%)',
                 opacity: 0.6
               }}
             />
@@ -248,7 +249,7 @@ export const ProfileView: React.FC = () => {
                         borderRadius: '50%',
                         objectFit: 'cover',
                         border: '3px solid var(--color-surface)',
-                        boxShadow: '0 8px 24px rgba(108, 61, 245, 0.3)',
+                        boxShadow: '0 8px 24px rgba(109, 61, 245, 0.3)',
                         transition: 'transform 0.2s cubic-bezier(0.16, 1, 0.3, 1)'
                       }}
                     />
@@ -271,7 +272,7 @@ export const ProfileView: React.FC = () => {
                       }}
                       title="Switch Persona"
                     >
-                      🎭
+                      ðŸŽ­
                     </span>
                   </div>
 
@@ -287,7 +288,7 @@ export const ProfileView: React.FC = () => {
                           color: 'var(--color-primary)',
                           fontWeight: 800,
                           fontSize: '11px',
-                          border: '1px solid rgba(108, 61, 245, 0.2)'
+                          border: '1px solid rgba(109, 61, 245, 0.2)'
                         }}
                       >
                         LEVEL {levelInfo.level}
@@ -295,7 +296,7 @@ export const ProfileView: React.FC = () => {
                     </div>
 
                     <div className="text-caption" style={{ color: 'var(--color-primary)', fontWeight: 800, margin: '3px 0 4px', fontSize: '12px' }}>
-                      @{user.username} • {levelInfo.title}
+                      @{user.username} â€¢ {levelInfo.title}
                     </div>
 
                     <p className="text-body-sm" style={{ color: 'var(--color-text-secondary)', margin: 0, maxWidth: '420px', lineHeight: 1.4 }}>
@@ -316,7 +317,7 @@ export const ProfileView: React.FC = () => {
                     icon={<Sparkles size={15} />}
                     style={{ fontWeight: 800 }}
                   >
-                    Persona 🎭
+                    Persona ðŸŽ­
                   </Button>
 
                   <Button
@@ -329,7 +330,7 @@ export const ProfileView: React.FC = () => {
                     icon={<Trophy size={15} />}
                     style={{ fontWeight: 800 }}
                   >
-                    Trophies 🏆
+                    Trophies ðŸ†
                   </Button>
 
                   <Button
@@ -364,7 +365,7 @@ export const ProfileView: React.FC = () => {
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '12px', fontWeight: 800, marginBottom: '8px' }}>
                   <span style={{ color: 'var(--color-primary)', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    <Zap size={15} /> LEVEL {levelInfo.level} PROGRESS • {levelInfo.title}
+                    <Zap size={15} /> LEVEL {levelInfo.level} PROGRESS â€¢ {levelInfo.title}
                   </span>
                   <span style={{ color: 'var(--color-text-secondary)', fontSize: '11px' }}>
                     <strong>{user.xp.toLocaleString()}</strong> / {levelInfo.nextLevelXp.toLocaleString()} XP ({levelInfo.progressPercent}%)
@@ -567,7 +568,7 @@ export const ProfileView: React.FC = () => {
                   icon={<Sparkles size={14} />}
                   style={{ fontWeight: 800 }}
                 >
-                  Enter 3D Chamber 🏆
+                  Enter 3D Chamber ðŸ†
                 </Button>
               </div>
 
@@ -660,7 +661,7 @@ export const ProfileView: React.FC = () => {
                       borderRadius: 'var(--radius-xl)',
                       background: !isGuest && ach.isUnlocked ? 'var(--color-bg)' : 'rgba(0,0,0,0.02)',
                       opacity: !isGuest && ach.isUnlocked ? 1 : 0.6,
-                      border: `1.5px solid ${!isGuest && ach.isUnlocked ? 'rgba(108, 61, 245, 0.25)' : 'var(--color-border)'}`,
+                      border: `1.5px solid ${!isGuest && ach.isUnlocked ? 'rgba(109, 61, 245, 0.25)' : 'var(--color-border)'}`,
                       display: 'flex',
                       alignItems: 'center',
                       gap: '12px',
@@ -673,7 +674,7 @@ export const ProfileView: React.FC = () => {
                     }}
                     onMouseLeave={e => {
                       e.currentTarget.style.transform = 'translateY(0)';
-                      e.currentTarget.style.borderColor = !isGuest && ach.isUnlocked ? 'rgba(108, 61, 245, 0.25)' : 'var(--color-border)';
+                      e.currentTarget.style.borderColor = !isGuest && ach.isUnlocked ? 'rgba(109, 61, 245, 0.25)' : 'var(--color-border)';
                     }}
                   >
                     <div
@@ -711,8 +712,8 @@ export const ProfileView: React.FC = () => {
               style={{
                 padding: '16px 20px',
                 borderRadius: 'var(--radius-xl)',
-                background: 'linear-gradient(135deg, rgba(108, 61, 245, 0.08) 0%, rgba(0, 240, 255, 0.06) 100%)',
-                border: '1.5px solid rgba(108, 61, 245, 0.3)',
+                background: 'linear-gradient(135deg, rgba(109, 61, 245, 0.08) 0%, rgba(0, 240, 255, 0.06) 100%)',
+                border: '1.5px solid rgba(109, 61, 245, 0.3)',
                 display: 'flex',
                 alignItems: 'flex-start',
                 gap: '12px'
@@ -814,7 +815,7 @@ export const ProfileView: React.FC = () => {
                         </span>
                       </div>
                       <span className="badge" style={{ backgroundColor: 'var(--color-success-bg)', color: 'var(--color-success)', fontSize: '10px', fontWeight: 800 }}>
-                        Active ✓
+                        Active âœ“
                       </span>
                     </div>
                   ))}
@@ -839,7 +840,7 @@ export const ProfileView: React.FC = () => {
                   borderRadius: 'var(--radius-2xl)',
                   background: 'linear-gradient(135deg, #160D2E 0%, #2A1550 100%)',
                   color: 'white',
-                  border: '1.5px solid rgba(108, 61, 245, 0.4)',
+                  border: '1.5px solid rgba(109, 61, 245, 0.4)',
                   boxShadow: '0 8px 30px rgba(22, 13, 46, 0.35)',
                   display: 'flex',
                   alignItems: 'center',
@@ -859,7 +860,7 @@ export const ProfileView: React.FC = () => {
                       alignItems: 'center',
                       justifyContent: 'center',
                       color: 'white',
-                      boxShadow: '0 8px 20px rgba(108, 61, 245, 0.4)'
+                      boxShadow: '0 8px 20px rgba(109, 61, 245, 0.4)'
                     }}
                   >
                     <BarChart2 size={26} />
@@ -884,7 +885,7 @@ export const ProfileView: React.FC = () => {
                       </span>
                     </div>
                     <div style={{ fontSize: '12px', color: 'rgba(255, 255, 255, 0.75)', marginTop: '3px' }}>
-                      Creator Score: <strong>{creatorStats.creatorScore} / 100</strong> • {creatorStats.tierInfo.benefits[0]}
+                      Creator Score: <strong>{creatorStats.creatorScore} / 100</strong> â€¢ {creatorStats.tierInfo.benefits[0]}
                     </div>
                   </div>
                 </div>
@@ -967,7 +968,7 @@ export const ProfileView: React.FC = () => {
                     <span>Creator Credits</span>
                   </div>
                   <div style={{ fontSize: '1.5rem', fontWeight: 900, color: '#00B4D8', marginTop: '4px' }}>
-                    {user.creatorCredits} ✦
+                    {user.creatorCredits} âœ¦
                   </div>
                   <div style={{ fontSize: '10px', color: 'var(--color-text-secondary)', marginTop: '4px' }}>
                     Available broadcast fuel
@@ -1133,7 +1134,7 @@ export const ProfileView: React.FC = () => {
                     className="btn btn-ghost btn-sm"
                     style={{ fontSize: '11px', color: 'var(--color-primary)', fontWeight: 700, padding: '2px 8px' }}
                   >
-                    View All →
+                    View All â†’
                   </button>
                 </div>
 
@@ -1158,14 +1159,14 @@ export const ProfileView: React.FC = () => {
                       >
                         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                           <span style={{ fontSize: '1.1rem' }}>
-                            {event.type === 'complete' ? '✅' : event.type === 'accept' ? '🎯' : event.type === 'create' ? '🚀' : '⚡'}
+                            {event.type === 'complete' ? 'âœ…' : event.type === 'accept' ? 'ðŸŽ¯' : event.type === 'create' ? 'ðŸš€' : 'âš¡'}
                           </span>
                           <div>
                             <div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--color-text-primary)' }}>
                               {event.title || event.challengeTitle || event.description || 'Orbit Activity'}
                             </div>
                             <div style={{ fontSize: '10px', color: 'var(--color-text-muted)' }}>
-                              {event.type.toUpperCase()} • {event.timestamp}
+                              {event.type.toUpperCase()} â€¢ {formatRelativeTime(event.timestamp)}
                             </div>
                           </div>
                         </div>
@@ -1231,7 +1232,7 @@ export const ProfileView: React.FC = () => {
                   <div style={{ fontWeight: 900, fontSize: '14px', display: 'flex', alignItems: 'center', gap: '8px' }}>
                     <span>SocialOP Progressive Web App</span>
                     <span className="badge" style={{ backgroundColor: 'var(--color-primary-bg)', color: 'var(--color-primary)', fontSize: '10px', fontWeight: 800 }}>
-                      {isInstalled ? 'Installed ✓' : 'Installable'}
+                      {isInstalled ? 'Installed âœ“' : 'Installable'}
                     </span>
                   </div>
                   <div style={{ fontSize: '12px', color: 'var(--color-text-secondary)', marginTop: '2px' }}>

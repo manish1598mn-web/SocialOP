@@ -2,6 +2,11 @@ import type { Challenge, User, Achievement, ActivityEvent, CommunityProof, Notif
 import { DEFAULT_PERSONA_AVATAR } from '../utils/personaAvatars';
 import { generateSeedChallenges } from './seedChallenges';
 
+/** ISO timestamp for `minutes` in the past, so seed data renders as accurate
+ *  relative time and groups by real calendar day (Phase 9). */
+const minutesAgoIso = (minutes: number): string =>
+  new Date(Date.now() - minutes * 60000).toISOString();
+
 export const INITIAL_USER: User = {
   id: 'usr_guest_01',
   username: 'guest',
@@ -60,7 +65,7 @@ export const INITIAL_NOTIFICATIONS: NotificationItem[] = [
     category: 'challenge',
     title: 'Welcome to SocialOP! 🚀',
     message: 'Accept your first social mission, post your proof link, and start climbing the global ranks.',
-    timestamp: 'Just now',
+    timestamp: minutesAgoIso(1),
     read: false,
     icon: '✨',
     actionView: 'home',
@@ -72,7 +77,7 @@ export const INITIAL_NOTIFICATIONS: NotificationItem[] = [
     category: 'streak',
     title: 'Streak Multiplier Active 🔥',
     message: 'Your 1-day orbit streak is live! Complete a challenge today to keep your XP multiplier growing.',
-    timestamp: '2h ago',
+    timestamp: minutesAgoIso(120),
     read: false,
     icon: '⚡',
     actionView: 'home',
@@ -84,7 +89,7 @@ export const INITIAL_NOTIFICATIONS: NotificationItem[] = [
     category: 'system',
     title: 'Decentralized Proofs Enabled 🌐',
     message: 'Public verification active for Instagram, TikTok, YouTube, and X.',
-    timestamp: 'Yesterday',
+    timestamp: minutesAgoIso(60 * 26),
     read: true,
     icon: '🛡️',
     actionView: 'discovery',
@@ -186,8 +191,8 @@ export const PLATFORM_CONFIGS = {
     name: 'Any Platform',
     platform: 'universal' as const,
     icon: 'Globe',
-    color: '#6C3DF5',
-    bgColor: 'rgba(108, 61, 245, 0.12)',
+    color: '#6D3DF5',
+    bgColor: 'rgba(109, 61, 245, 0.12)',
     domainPatterns: [/https?:\/\//i],
     placeholderUrl: 'https://...'
   },
@@ -269,8 +274,8 @@ export const PLATFORM_CONFIGS = {
     name: 'Social Media',
     platform: 'other' as const,
     icon: 'Globe',
-    color: '#6C3DF5',
-    bgColor: 'rgba(108, 61, 245, 0.12)',
+    color: '#6D3DF5',
+    bgColor: 'rgba(109, 61, 245, 0.12)',
     domainPatterns: [/https?:\/\//i],
     placeholderUrl: 'https://...'
   }

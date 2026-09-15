@@ -47,7 +47,7 @@ export const VerificationView: React.FC = () => {
   if (!activeChallenge) {
     return (
       <EmptyState
-        icon="🔗"
+        icon="ðŸ”—"
         title="No active challenge to verify"
         description="Accept a challenge first before submitting verification."
         actionText="EXPLORE CHALLENGES"
@@ -73,7 +73,7 @@ export const VerificationView: React.FC = () => {
       const text = await navigator.clipboard.readText();
       if (text) {
         setUrl(text);
-        showToast('Pasted from clipboard! 📋', 'info', { duration: 1500 });
+        showToast('Pasted from clipboard! ðŸ“‹', 'info', { duration: 1500 });
       }
     } catch {
       showToast('Unable to access clipboard. Please paste manually.', 'info');
@@ -111,7 +111,7 @@ export const VerificationView: React.FC = () => {
         setVerificationStatus(cloud.status);
 
         if (cloud.status === 'verified') {
-          showToast('Proof accepted! 🎉', 'success', { icon: '🎉' });
+          showToast('Proof accepted! ðŸŽ‰', 'success', { icon: 'ðŸŽ‰' });
           updateChallengeProgress(challengeId, 'verified');
           completionTimerRef.current = setTimeout(async () => {
             // Award XP server-side (authoritative), then complete locally for
@@ -150,7 +150,7 @@ export const VerificationView: React.FC = () => {
       setVerificationStatus(result.status);
 
       if (result.status === 'verified') {
-        showToast('Proof accepted! 🎉', 'success', { icon: '🎉' });
+        showToast('Proof accepted! ðŸŽ‰', 'success', { icon: 'ðŸŽ‰' });
         updateChallengeProgress(challengeId, 'verified');
         completionTimerRef.current = setTimeout(() => {
           completeChallenge(challengeId, submittedUrl);
@@ -226,7 +226,7 @@ export const VerificationView: React.FC = () => {
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: 'var(--space-3)' }}>
-          <span style={{ fontSize: '1.5rem' }}>🔗</span>
+          <span style={{ fontSize: '1.5rem' }}>ðŸ”—</span>
           <div>
             <h1 className="text-h1" style={{ fontSize: '1.5rem', margin: 0 }}>Verify Challenge</h1>
             <span style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)' }}>
@@ -278,7 +278,7 @@ export const VerificationView: React.FC = () => {
               padding: '10px 14px',
               borderRadius: 'var(--radius-md)',
               background: 'var(--color-primary-bg)',
-              border: '1px solid rgba(108, 61, 245, 0.2)',
+              border: '1px solid rgba(109, 61, 245, 0.2)',
               marginBottom: 'var(--space-5)',
               fontSize: '11px',
               fontWeight: 600,
@@ -288,7 +288,7 @@ export const VerificationView: React.FC = () => {
               gap: '6px'
             }}
           >
-            <span>🌐 To Verify the challenge completed paste the public link below .</span>
+            <span>ðŸŒ To Verify the challenge completed paste the public link below .</span>
           </div>
         )}
 
@@ -435,7 +435,7 @@ export const VerificationView: React.FC = () => {
                     background: 'var(--color-success-bg)',
                     textAlign: 'center'
                   }}>
-                    <div style={{ fontSize: '10px', fontWeight: 800, color: 'var(--color-success)' }}>✓ PLATFORM</div>
+                    <div style={{ fontSize: '10px', fontWeight: 800, color: 'var(--color-success)' }}>âœ“ PLATFORM</div>
                     <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--color-text-primary)', textTransform: 'capitalize' }}>{analysis.platform}</div>
                   </div>
                   <div style={{
@@ -445,7 +445,7 @@ export const VerificationView: React.FC = () => {
                     textAlign: 'center'
                   }}>
                     <div style={{ fontSize: '10px', fontWeight: 800, color: analysis.isValid ? 'var(--color-success)' : 'var(--color-warning)' }}>
-                      {analysis.isValid ? '✓' : '⚠'} LINK
+                      {analysis.isValid ? 'âœ“' : 'âš '} LINK
                     </div>
                     <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--color-text-primary)' }}>
                       {analysis.isValid ? 'Valid' : 'Check'}
@@ -459,7 +459,7 @@ export const VerificationView: React.FC = () => {
                     border: connectedAccount ? 'none' : '1px solid var(--color-border)'
                   }}>
                     <div style={{ fontSize: '10px', fontWeight: 800, color: connectedAccount ? 'var(--color-success)' : 'var(--color-text-muted)' }}>
-                      {connectedAccount ? '✓' : '○'} ACCOUNT
+                      {connectedAccount ? 'âœ“' : 'â—‹'} ACCOUNT
                     </div>
                     <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--color-text-primary)' }}>
                       {connectedAccount ? 'Linked' : 'Manual'}
@@ -504,11 +504,11 @@ export const VerificationView: React.FC = () => {
             <span>Multi-Factor Automated Social Checks</span>
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '8px', color: 'var(--color-text-secondary)', fontWeight: 600 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}><span style={{ color: 'var(--color-success)' }}>✓</span> Platform & Format Integrity</div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}><span style={{ color: 'var(--color-success)' }}>✓</span> Public Post Freshness Window</div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}><span style={{ color: 'var(--color-success)' }}>✓</span> Visual & Text OCR Heuristics</div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}><span style={{ color: 'var(--color-success)' }}>✓</span> Anti-Recycling Protection</div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}><span style={{ color: 'var(--color-success)' }}>✓</span> Challenge Hashtag Verification</div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}><span style={{ color: 'var(--color-success)' }}>âœ“</span> Platform & Format Integrity</div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}><span style={{ color: 'var(--color-success)' }}>âœ“</span> Public Post Freshness Window</div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}><span style={{ color: 'var(--color-success)' }}>âœ“</span> Visual & Text OCR Heuristics</div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}><span style={{ color: 'var(--color-success)' }}>âœ“</span> Anti-Recycling Protection</div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}><span style={{ color: 'var(--color-success)' }}>âœ“</span> Challenge Hashtag Verification</div>
           </div>
         </div>
       </div>

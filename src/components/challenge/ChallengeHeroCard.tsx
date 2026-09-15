@@ -88,10 +88,10 @@ export const ChallengeHeroCard: React.FC<ChallengeHeroCardProps> = ({
     const threshold = 100;
     
     if (swipeOffset < -threshold) {
-      // Swiped left → Dump
+      // Swiped left â†’ Dump
       handleDumpClick();
     } else if (swipeOffset > threshold) {
-      // Swiped right → Accept
+      // Swiped right â†’ Accept
       handleAcceptClick();
     }
     
@@ -179,7 +179,7 @@ export const ChallengeHeroCard: React.FC<ChallengeHeroCardProps> = ({
               opacity: 0.7,
               textShadow: '0 2px 12px rgba(16, 185, 129, 0.3)'
             }}>
-              ✓ ACCEPT
+              âœ“ ACCEPT
             </span>
           </div>
         )}
@@ -207,7 +207,7 @@ export const ChallengeHeroCard: React.FC<ChallengeHeroCardProps> = ({
               opacity: 0.6,
               textShadow: '0 2px 12px rgba(239, 68, 68, 0.2)'
             }}>
-              ✗ DUMP
+              âœ— DUMP
             </span>
           </div>
         )}
@@ -254,12 +254,12 @@ export const ChallengeHeroCard: React.FC<ChallengeHeroCardProps> = ({
                   fontWeight: 800,
                   background: bucket === 'exploration'
                     ? 'linear-gradient(135deg, rgba(16, 185, 129, 0.15) 0%, rgba(6, 182, 212, 0.15) 100%)'
-                    : 'linear-gradient(135deg, rgba(108, 61, 245, 0.15) 0%, rgba(255, 77, 141, 0.15) 100%)',
+                    : 'linear-gradient(135deg, rgba(109, 61, 245, 0.15) 0%, rgba(255, 77, 141, 0.15) 100%)',
                   color: bucket === 'exploration' ? 'var(--color-success)' : 'var(--color-primary)',
                   padding: '3px 10px',
                   borderRadius: 'var(--radius-full)',
-                  border: '1px solid rgba(108, 61, 245, 0.25)',
-                  boxShadow: '0 2px 8px rgba(108, 61, 245, 0.12)',
+                  border: '1px solid rgba(109, 61, 245, 0.25)',
+                  boxShadow: '0 2px 8px rgba(109, 61, 245, 0.12)',
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: '4px'
@@ -319,7 +319,7 @@ export const ChallengeHeroCard: React.FC<ChallengeHeroCardProps> = ({
                   fontWeight: 800,
                   padding: '3px 8px',
                   borderRadius: 'var(--radius-full)',
-                  background: 'rgba(108, 61, 245, 0.08)',
+                  background: 'rgba(109, 61, 245, 0.08)',
                   color: 'var(--color-primary)',
                   letterSpacing: '0.04em'
                 }}
@@ -425,15 +425,15 @@ export const ChallengeHeroCard: React.FC<ChallengeHeroCardProps> = ({
               gap: '6px',
               padding: '6px 12px',
               borderRadius: 'var(--radius-md)',
-              backgroundColor: 'rgba(108, 61, 245, 0.05)',
-              border: '1px solid rgba(108, 61, 245, 0.15)',
+              backgroundColor: 'rgba(109, 61, 245, 0.05)',
+              border: '1px solid rgba(109, 61, 245, 0.15)',
               fontSize: '11.5px',
               color: 'var(--color-text-secondary)',
               marginBottom: 'var(--space-4)',
               width: 'fit-content'
             }}
           >
-            <span style={{ fontSize: '13px' }}>💡</span>
+            <span style={{ fontSize: '13px' }}>ðŸ’¡</span>
             <span><strong style={{ color: 'var(--color-text-primary)' }}>Why you see this:</strong> {matchReason}</span>
           </div>
         )}

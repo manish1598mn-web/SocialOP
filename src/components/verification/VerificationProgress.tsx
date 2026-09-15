@@ -139,11 +139,11 @@ export const VerificationProgress: React.FC<VerificationProgressProps> = ({ step
                     : isFailed
                     ? 'rgba(239, 68, 68, 0.25)'
                     : isInProgress
-                    ? 'rgba(108, 61, 245, 0.3)'
+                    ? 'rgba(109, 61, 245, 0.3)'
                     : 'var(--color-border)'
                 }`,
                 transform: isInProgress ? 'scale(1.01)' : 'none',
-                boxShadow: isInProgress ? '0 2px 8px rgba(108, 61, 245, 0.12)' : 'none',
+                boxShadow: isInProgress ? '0 2px 8px rgba(109, 61, 245, 0.12)' : 'none',
                 transition: 'all 0.25s ease'
               }}
             >
@@ -162,7 +162,7 @@ export const VerificationProgress: React.FC<VerificationProgressProps> = ({ step
                       : isFailed
                       ? 'rgba(239, 68, 68, 0.15)'
                       : isInProgress
-                      ? 'rgba(108, 61, 245, 0.15)'
+                      ? 'rgba(109, 61, 245, 0.15)'
                       : 'rgba(0,0,0,0.04)'
                   }}
                 >

@@ -39,9 +39,9 @@ export const Footer: React.FC = () => {
     setIsMuted(nextMute);
     if (!nextMute) {
       sounds.playPop();
-      showToast('Sound effects enabled 🔊', 'info', { duration: 1500 });
+      showToast('Sound effects enabled ðŸ”Š', 'info', { duration: 1500 });
     } else {
-      showToast('Sound effects muted 🔇', 'info', { duration: 1500 });
+      showToast('Sound effects muted ðŸ”‡', 'info', { duration: 1500 });
     }
   };
 
@@ -50,12 +50,12 @@ export const Footer: React.FC = () => {
     if (isInstallable) {
       const ok = await installApp();
       if (ok) {
-        showToast('🎉 SocialOP app installed successfully!', 'success');
+        showToast('ðŸŽ‰ SocialOP app installed successfully!', 'success');
       }
     } else if (isInstalled) {
-      showToast('SocialOP is already installed on your device! 📱', 'info');
+      showToast('SocialOP is already installed on your device! ðŸ“±', 'info');
     } else {
-      showToast('To install, tap your browser menu (⋮) and select "Add to Home screen"', 'info');
+      showToast('To install, tap your browser menu (â‹®) and select "Add to Home screen"', 'info');
     }
   };
 
@@ -101,7 +101,7 @@ export const Footer: React.FC = () => {
         style={{
           padding: 'clamp(20px, 4vw, 32px)',
           borderRadius: 'var(--radius-2xl)',
-          background: 'linear-gradient(135deg, rgba(108, 61, 245, 0.08) 0%, rgba(255, 77, 141, 0.05) 50%, rgba(20, 16, 45, 0.03) 100%)',
+          background: 'linear-gradient(135deg, rgba(109, 61, 245, 0.08) 0%, rgba(255, 77, 141, 0.05) 50%, rgba(20, 16, 45, 0.03) 100%)',
           border: '1.5px solid var(--color-border)',
           boxShadow: 'var(--shadow-md)',
           display: 'flex',
@@ -121,7 +121,7 @@ export const Footer: React.FC = () => {
                   color: 'var(--color-primary)',
                   padding: '3px 8px',
                   borderRadius: 'var(--radius-full)',
-                  border: '1px solid rgba(108, 61, 245, 0.25)',
+                  border: '1px solid rgba(109, 61, 245, 0.25)',
                   letterSpacing: '0.04em'
                 }}
               >
@@ -184,7 +184,7 @@ export const Footer: React.FC = () => {
             className="btn btn-secondary btn-sm"
             style={{ borderRadius: 'var(--radius-full)', fontSize: '12px', padding: '8px 16px', fontWeight: 800 }}
           >
-            <span>🎭 Switch Persona</span>
+            <span>ðŸŽ­ Switch Persona</span>
           </button>
 
           <button
@@ -222,7 +222,7 @@ export const Footer: React.FC = () => {
         {/* Column 1: Missions & Play */}
         <div>
           <div style={{ fontSize: '11px', fontWeight: 900, color: 'var(--color-primary)', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '14px' }}>
-            ⚡ Missions & Play
+            âš¡ Missions & Play
           </div>
           <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '10px' }}>
             <li>
@@ -271,7 +271,7 @@ export const Footer: React.FC = () => {
         {/* Column 2: Creator Lab */}
         <div>
           <div style={{ fontSize: '11px', fontWeight: 900, color: 'var(--color-pink)', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '14px' }}>
-            🎨 Creator Lab
+            ðŸŽ¨ Creator Lab
           </div>
           <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '10px' }}>
             <li>
@@ -330,7 +330,7 @@ export const Footer: React.FC = () => {
         {/* Column 3: Identity & Gamification */}
         <div>
           <div style={{ fontSize: '11px', fontWeight: 900, color: 'var(--color-mint, #10B981)', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '14px' }}>
-            🏆 Orbit Perks
+            ðŸ† Orbit Perks
           </div>
           <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '10px' }}>
             <li>
@@ -395,7 +395,7 @@ export const Footer: React.FC = () => {
         {/* Column 4: Platform & Safety */}
         <div>
           <div style={{ fontSize: '11px', fontWeight: 900, color: 'var(--color-orange)', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '14px' }}>
-            🛡️ Safety & Config
+            ðŸ›¡ï¸ Safety & Config
           </div>
           <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '10px' }}>
             <li>
@@ -461,11 +461,11 @@ export const Footer: React.FC = () => {
             COMMUNITY:
           </span>
           {[
-            { name: 'TikTok', icon: '🎵', tag: '@SocialOP' },
-            { name: 'Instagram', icon: '📸', tag: '@SocialOP.App' },
-            { name: 'YouTube', icon: '▶️', tag: 'SocialOP Network' },
-            { name: 'X / Twitter', icon: '𝕏', tag: '@SocialOP' },
-            { name: 'Discord', icon: '👾', tag: 'Orbit Hub' }
+            { name: 'TikTok', icon: 'ðŸŽµ', tag: '@SocialOP' },
+            { name: 'Instagram', icon: 'ðŸ“¸', tag: '@SocialOP.App' },
+            { name: 'YouTube', icon: 'â–¶ï¸', tag: 'SocialOP Network' },
+            { name: 'X / Twitter', icon: 'ð•', tag: '@SocialOP' },
+            { name: 'Discord', icon: 'ðŸ‘¾', tag: 'Orbit Hub' }
           ].map(social => (
             <span
               key={social.name}
@@ -529,13 +529,13 @@ export const Footer: React.FC = () => {
         }}
       >
         <div style={{ fontWeight: 800, color: 'var(--color-text-primary)' }}>
-          SocialOP — The Public Social Link Proof & Challenge Network
+          SocialOP â€” The Public Social Link Proof & Challenge Network
         </div>
         <div>
           All missions require public proof links (TikTok, Reels, Shorts, X). No fakes, no bots.
         </div>
         <div style={{ opacity: 0.75, marginTop: '2px', fontSize: '11px' }}>
-          © 2026 SocialOP Technologies, Inc. Crafted for creators, challengers, and viral risk-takers.
+          Â© 2026 SocialOP Technologies, Inc. Crafted for creators, challengers, and viral risk-takers.
         </div>
       </div>
 

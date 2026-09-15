@@ -97,8 +97,8 @@ export const CreatorTermsModal: React.FC<CreatorTermsModalProps> = ({
             style={{
               padding: '14px 16px',
               borderRadius: 'var(--radius-lg)',
-              backgroundColor: 'rgba(108, 61, 245, 0.08)',
-              border: '1.5px solid rgba(108, 61, 245, 0.25)',
+              backgroundColor: 'rgba(109, 61, 245, 0.08)',
+              border: '1.5px solid rgba(109, 61, 245, 0.25)',
               display: 'flex',
               gap: '12px',
               alignItems: 'flex-start'
