@@ -75,7 +75,7 @@ export interface ChallengeQualityMetrics {
   popularityScore: number; // 0.0 to 1.0
 }
 
-export type RecommendationBucket = 'personalized' | 'adjacent' | 'exploration' | 'chain';
+export type RecommendationBucket = 'personalized' | 'adjacent' | 'exploration';
 
 export interface RankedChallenge {
   challenge: Challenge;
@@ -98,19 +98,6 @@ export interface RankedChallenge {
     penalties: number;
     explorationBonus: number;
   };
-  chainParentId?: string;
-  chainStep?: number;
-  chainTotalSteps?: number;
-}
-
-export interface ChallengeChainLink {
-  chainId: string;
-  chainTitle: string;
-  step: number;
-  totalSteps: number;
-  challengeId: string;
-  nextChallengeId?: string;
-  theme: string;
 }
 
 export interface RankingPipelineOptions {

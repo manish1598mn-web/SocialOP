@@ -15,8 +15,13 @@ class QualityScoreService {
     const totalInteractions = accepted + dumped;
     const impressions = Math.max(1, totalInteractions + active * 2);
 
-    // 1. Acceptance Rate (0.0 to 1.0)
-    const acceptanceRate = totalInteractions > 0 ? Math.min(1.0, accepted / impressions) : 0.6;
+    // 1. Acceptance Rate (0.0 to 1.0): of the users who engaged (accepted or
+    //    dumped), the share who accepted. Using accepted/(accepted+dumped) avoids
+    //    the prior bug where a challenge nobody dumped scored a perfect 1.0 just
+    //    for existing (A49). Falls back to a neutral 0.6 with no data.
+    const acceptanceRate = totalInteractions > 0
+      ? Math.min(1.0, accepted / (accepted + dumped + 1))
+      : 0.6;
 
     // 2. Completion Rate (0.0 to 1.0)
     const completionRate = (completed + dumped) > 0 ? Math.min(1.0, completed / (completed + dumped)) : 0.65;

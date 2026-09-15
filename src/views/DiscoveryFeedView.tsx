@@ -5,7 +5,6 @@ import { ChallengeCard } from '../components/challenge/ChallengeCard';
 import { Button } from '../components/common/Button';
 import { EmptyState } from '../components/common/EmptyState';
 import { ShareModal } from '../components/common/ShareModal';
-import { CHALLENGE_CHAINS } from '../services/rankingEngine/challengeRankingEngine';
 import type { Challenge, ChallengeCategory } from '../types';
 import { 
   Sparkles, 
@@ -16,12 +15,11 @@ import {
   ArrowLeft
 } from 'lucide-react';
 
-type TabCategory = ChallengeCategory | 'all' | 'foryou' | 'chains';
+type TabCategory = ChallengeCategory | 'all' | 'foryou';
 
 const CATEGORY_TABS: { id: TabCategory; label: string; emoji: string }[] = [
   { id: 'all', label: 'All', emoji: '✦' },
   { id: 'foryou', label: 'For You', emoji: '✨' },
-  { id: 'chains', label: 'Journeys', emoji: '🔗' },
   { id: 'social', label: 'Social', emoji: '🌟' },
   { id: 'fun', label: 'Fun', emoji: '😂' },
   { id: 'friends', label: 'Friends', emoji: '👥' },
@@ -61,13 +59,9 @@ export const DiscoveryFeedView: React.FC = () => {
     return map;
   }, [rankedFeed]);
 
-  const chainMap = useMemo(() => new Map(CHALLENGE_CHAINS.map(c => [c.challengeId, c])), []);
+
 
   const filteredAndSorted = useMemo(() => {
-    if (activeCategory === 'chains') {
-      const chainChallengeIds = new Set(CHALLENGE_CHAINS.map(c => c.challengeId));
-      return allChallenges.filter(c => chainChallengeIds.has(c.id));
-    }
 
     if (activeCategory === 'foryou') {
       return rankedFeed.map(r => r.challenge);
@@ -395,15 +389,11 @@ export const DiscoveryFeedView: React.FC = () => {
         {filteredAndSorted.map((challenge, index) => {
           const calculatedVelocity = challenge.activeCount > 0 ? challenge.activeCount : undefined;
           const personalizedInfo = personalizedMap.get(challenge.id);
-          const chainInfo = chainMap.get(challenge.id);
 
           let matchBadge: string | undefined = undefined;
           let matchReason: string | undefined = undefined;
 
-          if (activeCategory === 'chains' && chainInfo) {
-            matchBadge = `🔗 Part ${chainInfo.step}/${chainInfo.totalSteps}`;
-            matchReason = chainInfo.chainTitle;
-          } else if (activeCategory === 'foryou' && personalizedInfo) {
+          if (activeCategory === 'foryou' && personalizedInfo) {
             matchBadge = personalizedInfo.badge || `${personalizedInfo.score}% Match 🎯`;
             matchReason = personalizedInfo.reason;
           }
@@ -412,7 +402,7 @@ export const DiscoveryFeedView: React.FC = () => {
             <ChallengeCard
               key={challenge.id}
               challenge={challenge}
-              rank={activeCategory !== 'foryou' && activeCategory !== 'chains' ? index + 1 : undefined}
+              rank={activeCategory !== 'foryou' ? index + 1 : undefined}
               dailyVelocity={calculatedVelocity}
               matchBadge={matchBadge}
               matchReason={matchReason}

@@ -254,8 +254,6 @@ export const ChallengeHeroCard: React.FC<ChallengeHeroCardProps> = ({
                   fontWeight: 800,
                   background: bucket === 'exploration'
                     ? 'linear-gradient(135deg, rgba(16, 185, 129, 0.15) 0%, rgba(6, 182, 212, 0.15) 100%)'
-                    : bucket === 'chain'
-                    ? 'linear-gradient(135deg, rgba(236, 72, 153, 0.15) 0%, rgba(108, 61, 245, 0.15) 100%)'
                     : 'linear-gradient(135deg, rgba(108, 61, 245, 0.15) 0%, rgba(255, 77, 141, 0.15) 100%)',
                   color: bucket === 'exploration' ? 'var(--color-success)' : 'var(--color-primary)',
                   padding: '3px 10px',

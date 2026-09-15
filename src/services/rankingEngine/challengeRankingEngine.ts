@@ -2,67 +2,10 @@ import type { Challenge, ChallengeCategory, User, UserChallenge } from '../../ty
 import { preferenceProfileService } from './preferenceProfileService';
 import { qualityScoreService } from './qualityScoreService';
 import type {
-  ChallengeChainLink,
   RankedChallenge,
   RankingPipelineOptions,
   RecommendationBucket
 } from './types';
-
-// Curated Challenge Chains representing multi-step Content Creation Journeys
-export const CHALLENGE_CHAINS: ChallengeChainLink[] = [
-  {
-    chainId: 'chain_main_character',
-    chainTitle: 'The Main Character Trilogy',
-    step: 1,
-    totalSteps: 3,
-    challengeId: 'ch_01',
-    nextChallengeId: 'ch_02',
-    theme: 'Viral Comedy'
-  },
-  {
-    chainId: 'chain_main_character',
-    chainTitle: 'The Main Character Trilogy',
-    step: 2,
-    totalSteps: 3,
-    challengeId: 'ch_02',
-    nextChallengeId: 'ch_08',
-    theme: 'Meme Remix'
-  },
-  {
-    chainId: 'chain_main_character',
-    chainTitle: 'The Main Character Trilogy',
-    step: 3,
-    totalSteps: 3,
-    challengeId: 'ch_08',
-    theme: 'Behind the Scenes'
-  },
-  {
-    chainId: 'chain_gym_grit',
-    chainTitle: 'GymTok Orbit Ascent',
-    step: 1,
-    totalSteps: 3,
-    challengeId: 'ch_09',
-    nextChallengeId: 'ch_10',
-    theme: 'Strength Test'
-  },
-  {
-    chainId: 'chain_gym_grit',
-    chainTitle: 'GymTok Orbit Ascent',
-    step: 2,
-    totalSteps: 3,
-    challengeId: 'ch_10',
-    nextChallengeId: 'ch_11',
-    theme: 'Aesthetic PR'
-  },
-  {
-    chainId: 'chain_gym_grit',
-    chainTitle: 'GymTok Orbit Ascent',
-    step: 3,
-    totalSteps: 3,
-    challengeId: 'ch_11',
-    theme: 'Fitness Recovery'
-  }
-];
 
 // Adjacent category graph for the 20% adjacent recommendation slot
 const ADJACENT_CATEGORIES: Record<ChallengeCategory, ChallengeCategory[]> = {
@@ -94,21 +37,28 @@ class ChallengeRankingEngine {
     const diff = challenge.difficulty || 'medium';
     const diffAffinity = profile.difficulty[diff] ?? 0.5;
 
-    // 4. Time Context Fit (15%)
-    // Estimate minutes from challenge title/desc or default to 10m
+    // 4. Time Context Fit (15%). Non-overlapping hour bands (A45), with a real
+    // weekend check for the "more capacity for longer challenges" case.
     const estimatedMinutes = this.parseEstimatedMinutes(challenge);
-    let timeFit = 0.5;
-    const currentHour = new Date().getHours();
+    const nowDate = new Date();
+    const currentHour = nowDate.getHours();
+    const isWeekend = nowDate.getDay() === 0 || nowDate.getDay() === 6;
+    let timeFit: number;
 
     if (currentHour >= 22 || currentHour < 5) {
-      // Late night: strong preference for quick 5-min challenges
+      // Late night: prefer quick challenges.
       timeFit = estimatedMinutes <= 7 ? 0.95 : estimatedMinutes <= 15 ? 0.6 : 0.25;
+    } else if (currentHour >= 5 && currentHour < 12) {
+      // Morning: moderate capacity, favour short-to-standard.
+      timeFit = estimatedMinutes <= 15 ? 0.8 : 0.5;
     } else if (currentHour >= 12 && currentHour < 18) {
-      // Afternoon: preference for standard 15-min challenges
+      // Afternoon: standard 15-min sweet spot.
       timeFit = estimatedMinutes <= 20 ? 0.85 : 0.6;
     } else {
-      // Weekend / Evening: good capacity for deep or creative challenges
-      timeFit = profile.preferredTime.standard_15m;
+      // Evening (18:00–21:59): weekends leave more room for longer challenges.
+      timeFit = isWeekend
+        ? (estimatedMinutes <= 30 ? 0.85 : 0.7)
+        : Math.max(0.3, profile.preferredTime.standard_15m ?? 0.6);
     }
 
     const personalMatch =
@@ -128,29 +78,6 @@ class ChallengeRankingEngine {
     if (challenge.difficulty === 'easy') return 5;
     if (challenge.difficulty === 'medium') return 15;
     return 30;
-  }
-
-  /**
-   * Evaluates if challenge is part of an active Challenge Chain journey for the user.
-   */
-  private checkChallengeChain(
-    challengeId: string,
-    completedIds: Set<string>
-  ): { link?: ChallengeChainLink; isNextStep: boolean } {
-    const link = CHALLENGE_CHAINS.find(c => c.challengeId === challengeId);
-    if (!link) return { isNextStep: false };
-
-    if (link.step === 1) {
-      return { link, isNextStep: false };
-    }
-
-    // Check if the predecessor in this chain was completed
-    const prevLink = CHALLENGE_CHAINS.find(
-      c => c.chainId === link.chainId && c.step === link.step - 1
-    );
-
-    const isNextStep = !!prevLink && completedIds.has(prevLink.challengeId);
-    return { link, isNextStep };
   }
 
   /**
@@ -206,13 +133,15 @@ class ChallengeRankingEngine {
       const metrics = qualityScoreService.getChallengeMetrics(challenge);
       const personalMatch = this.computePersonalMatch(user, challenge);
 
-      // Score weights formula
+      // Score weights. NOTE (A44): the composite qualityScore already blends
+      // completion/acceptance/share/remix, so it is NOT added as a separate
+      // weight here — doing so double-counted those signals. We keep the
+      // explicit per-signal weights and drop the composite from the sum.
       const personalMatchWeight = personalMatch * 25;
       const completionRateWeight = metrics.completionRate * 20;
       const shareRateWeight = metrics.shareRate * 15;
       const remixRateWeight = metrics.remixRate * 10;
       const growthRateWeight = metrics.growthVelocity * 10;
-      const qualityScoreWeight = metrics.qualityScore * 8;
       const freshnessWeight = metrics.freshnessScore * 7;
       const popularityWeight = metrics.popularityScore * 5;
 
@@ -231,23 +160,14 @@ class ChallengeRankingEngine {
         penalties += 18;
       }
 
-      // Check challenge chains
-      const chainInfo = this.checkChallengeChain(challenge.id, completedIds);
-      let chainBonus = 0;
-      if (chainInfo.isNextStep) {
-        chainBonus = 25; // High priority for continuing a started Journey
-      }
-
-      let rawScore =
+      const rawScore =
         personalMatchWeight +
         completionRateWeight +
         shareRateWeight +
         remixRateWeight +
         growthRateWeight +
-        qualityScoreWeight +
         freshnessWeight +
-        popularityWeight +
-        chainBonus -
+        popularityWeight -
         penalties;
 
       const finalScore = Math.min(99, Math.max(20, Math.round(rawScore)));
@@ -255,13 +175,9 @@ class ChallengeRankingEngine {
       // Determine match badge & explainable human-readable reason
       let matchBadge = '70% Match ✨';
       let matchReason = `Tailored to your #${challenge.category} interest`;
-      let bucket: RecommendationBucket = 'personalized';
+      const bucket: RecommendationBucket = 'personalized';
 
-      if (chainInfo.isNextStep && chainInfo.link) {
-        bucket = 'chain';
-        matchBadge = `Journey Step ${chainInfo.link.step}/${chainInfo.link.totalSteps} 🔗`;
-        matchReason = `Next chapter in "${chainInfo.link.chainTitle}" based on your previous completion`;
-      } else if (finalScore >= 88) {
+      if (finalScore >= 88) {
         matchBadge = `${finalScore}% Vibe Match 🔥`;
         matchReason = `High affinity for #${challenge.category} on ${challenge.platform.toUpperCase()} (${challenge.difficulty || 'medium'})`;
       } else if (metrics.growthVelocity > 0.8) {
@@ -290,15 +206,12 @@ class ChallengeRankingEngine {
           shareRateWeight,
           remixRateWeight,
           growthRateWeight,
-          qualityScoreWeight,
+          qualityScoreWeight: 0,
           freshnessWeight,
           popularityWeight,
           penalties,
           explorationBonus: 0
-        },
-        chainParentId: chainInfo.link?.chainId,
-        chainStep: chainInfo.link?.step,
-        chainTotalSteps: chainInfo.link?.totalSteps
+        }
       };
     });
 
@@ -318,9 +231,7 @@ class ChallengeRankingEngine {
     const explorationPool: RankedChallenge[] = [];
 
     scoredList.forEach(item => {
-      if (item.bucket === 'chain') {
-        personalizedPool.push(item);
-      } else if (item.challenge.category === topCategory || sortedStyles.slice(0, 3).includes(item.challenge.category)) {
+      if (item.challenge.category === topCategory || sortedStyles.slice(0, 3).includes(item.challenge.category)) {
         item.bucket = 'personalized';
         personalizedPool.push(item);
       } else if (adjacentCategories.has(item.challenge.category)) {
@@ -338,10 +249,13 @@ class ChallengeRankingEngine {
       }
     });
 
+    // The exploration bonus is applied after the initial sort, so re-sort that
+    // pool by its boosted score to keep each pool internally ordered (A42).
+    explorationPool.sort((a, b) => b.finalScore - a.finalScore);
+
     // Stage 7: Diversity Re-Ranking & Category Cooldown
-    // Combine 70% personalized, 20% adjacent, 10% exploration while enforcing:
-    // - No more than 2 items from the same category in any 5-item window
-    // - Platform rotation (avoid 3 same platforms back-to-back)
+    // Interleave 70% personalized, 20% adjacent, 10% exploration while enforcing
+    // no more than 2 items of the same category in any 5-item window.
     const finalFeed: RankedChallenge[] = [];
     const targetCount = options.limit || Math.min(40, allChallenges.length);
 
@@ -349,55 +263,57 @@ class ChallengeRankingEngine {
     let aIdx = 0;
     let eIdx = 0;
 
-    while (finalFeed.length < targetCount && (pIdx < personalizedPool.length || aIdx < adjacentPool.length || eIdx < explorationPool.length)) {
+    const totalAvailable = personalizedPool.length + adjacentPool.length + explorationPool.length;
+
+    while (finalFeed.length < targetCount && (pIdx + aIdx + eIdx) < totalAvailable) {
       const positionInCycle = finalFeed.length % 10;
-      let candidate: RankedChallenge | null = null;
 
-      // 70% slots: 0, 1, 2, 4, 5, 7, 8
-      // 20% slots: 3, 6
-      // 10% slot: 9
-      if (positionInCycle === 9 && eIdx < explorationPool.length) {
-        candidate = explorationPool[eIdx++];
-      } else if ((positionInCycle === 3 || positionInCycle === 6) && aIdx < adjacentPool.length) {
-        candidate = adjacentPool[aIdx++];
-      } else if (pIdx < personalizedPool.length) {
-        candidate = personalizedPool[pIdx++];
-      } else if (aIdx < adjacentPool.length) {
-        candidate = adjacentPool[aIdx++];
-      } else if (eIdx < explorationPool.length) {
-        candidate = explorationPool[eIdx++];
-      }
+      // Peek the next candidate for this slot WITHOUT consuming it yet, so a
+      // cooldown swap never discards it (A41).
+      let source: 'p' | 'a' | 'e' | null = null;
+      if (positionInCycle === 9 && eIdx < explorationPool.length) source = 'e';
+      else if ((positionInCycle === 3 || positionInCycle === 6) && aIdx < adjacentPool.length) source = 'a';
+      else if (pIdx < personalizedPool.length) source = 'p';
+      else if (aIdx < adjacentPool.length) source = 'a';
+      else if (eIdx < explorationPool.length) source = 'e';
+      if (!source) break;
 
-      if (!candidate) break;
+      const peek = source === 'p' ? personalizedPool[pIdx]
+        : source === 'a' ? adjacentPool[aIdx]
+        : explorationPool[eIdx];
 
-      // Check Category Cooldown: max 2 of the same category in the last 5 items
+      // Category cooldown: max 2 of the same category in the last 5 items.
       const recentSlice = finalFeed.slice(-5);
-      const categoryCountInSlice = recentSlice.filter(item => item.challenge.category === candidate?.challenge.category).length;
+      const sameCategoryCount = recentSlice.filter(i => i.challenge.category === peek.challenge.category).length;
 
-      if (categoryCountInSlice >= 2) {
-        // Find alternative from adjacent or exploration pool to preserve diversity
-        let altFound = false;
-        if (aIdx < adjacentPool.length && adjacentPool[aIdx].challenge.category !== candidate.challenge.category) {
+      if (sameCategoryCount >= 2) {
+        // Prefer a different-category item from another pool. Only consume the
+        // one we actually push; the peeked candidate stays in place for later.
+        if (aIdx < adjacentPool.length && adjacentPool[aIdx].challenge.category !== peek.challenge.category) {
           finalFeed.push(adjacentPool[aIdx++]);
-          altFound = true;
-        } else if (eIdx < explorationPool.length && explorationPool[eIdx].challenge.category !== candidate.challenge.category) {
+          continue;
+        }
+        if (eIdx < explorationPool.length && explorationPool[eIdx].challenge.category !== peek.challenge.category) {
           finalFeed.push(explorationPool[eIdx++]);
-          altFound = true;
+          continue;
         }
-        if (!altFound) {
-          finalFeed.push(candidate);
-        }
-      } else {
-        finalFeed.push(candidate);
+        // No diverse alternative available — accept the peeked candidate.
       }
+
+      // Consume the peeked candidate.
+      if (source === 'p') pIdx++;
+      else if (source === 'a') aIdx++;
+      else eIdx++;
+      finalFeed.push(peek);
     }
 
     return finalFeed;
   }
 
   /**
-   * Hero Mode Challenge Selector for the Home Screen.
-   * Replaces Math.random() with personalized, diversity-enforcing candidate selection!
+   * Hero Mode Challenge Selector for the Home Screen. Deterministic: returns the
+   * top-ranked candidate. Freshness comes from real signals (dumps, completions,
+   * recency) in rankChallenges, not from a random roll (A43).
    */
   public getNextHeroChallenge(
     allChallenges: Challenge[],
@@ -415,9 +331,7 @@ class ChallengeRankingEngine {
     });
 
     if (ranked.length > 0) {
-      // Pick top-ranked candidate (or 85% top-1, 15% top-2 to add subtle freshness without randomness)
-      const choiceIndex = ranked.length > 1 && Math.random() < 0.15 ? 1 : 0;
-      return ranked[choiceIndex].challenge;
+      return ranked[0].challenge;
     }
 
     // Fallback if filters are strict

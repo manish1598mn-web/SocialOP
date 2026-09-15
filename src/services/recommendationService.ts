@@ -8,7 +8,7 @@ export interface RecommendedChallenge {
   reason: string;
   badge: string;
   affinityCategory: ChallengeCategory;
-  bucket?: 'personalized' | 'adjacent' | 'exploration' | 'chain';
+  bucket?: 'personalized' | 'adjacent' | 'exploration';
 }
 
 /**
