@@ -42,7 +42,18 @@ export function calculateLevel(xp: number): LevelInfo {
   };
 }
 
-export function checkAchievements(user: User, achievements: Achievement[]): { updatedAchievements: Achievement[]; newlyUnlocked: Achievement[] } {
+export interface AchievementStats {
+  /** Number of distinct platforms the user has completed challenges on (ach_06). */
+  distinctPlatformsCompleted?: number;
+  /** Highest completion count among the user's created challenges (ach_07). */
+  maxCreatedChallengeCompletions?: number;
+}
+
+export function checkAchievements(
+  user: User,
+  achievements: Achievement[],
+  stats: AchievementStats = {}
+): { updatedAchievements: Achievement[]; newlyUnlocked: Achievement[] } {
   const newlyUnlocked: Achievement[] = [];
   
   const updated = achievements.map(ach => {
@@ -68,12 +79,19 @@ export function checkAchievements(user: User, achievements: Achievement[]): { up
         newProgress = user.totalParticipantsSum;
         unlocked = newProgress >= ach.maxProgress;
         break;
-      case 'ach_05': // Top creator
+      case 'ach_05': // Top creator (Creator Score >= 90)
         newProgress = user.creatorScore;
         unlocked = newProgress >= ach.maxProgress;
         break;
-      case 'ach_07': // Viral sensation (5k completions)
-        newProgress = user.totalParticipantsSum || 0;
+      case 'ach_06': // Social Butterfly: complete challenges across 4 platforms
+        // Previously missing from the switch, so it could never progress (A38).
+        newProgress = stats.distinctPlatformsCompleted ?? 0;
+        unlocked = newProgress >= ach.maxProgress;
+        break;
+      case 'ach_07': // Viral Sensation: a created challenge reaches 5,000 completions
+        // Now distinct from ach_04 (A39): completions of the user's OWN challenges,
+        // not total participants across all.
+        newProgress = stats.maxCreatedChallengeCompletions ?? 0;
         unlocked = newProgress >= ach.maxProgress;
         break;
       case 'ach_08': // Streak Titan (14 days)

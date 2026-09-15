@@ -283,9 +283,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const xpEarned = result.xpEarned;
 
       const updatedUser = challengeService.getUser();
-      const newlyUnlocked = trophyService.syncWithUserStats(updatedUser);
+      const newlyUnlocked = trophyService.syncWithUserStats(updatedUser, challengeService.getTrophyStats());
       if (newlyUnlocked.length > 0) {
-        showToast(`🏆 Unlocked Cosmic Trophy: "${newlyUnlocked[0].title}"!`, 'success');
+        // Pay each unlocked trophy's XP reward (A70/A71 — previously never granted).
+        const trophyXp = newlyUnlocked.reduce((sum, t) => sum + (t.xpReward || 0), 0);
+        if (trophyXp > 0) challengeService.addXp(trophyXp);
+        showToast(`🏆 Unlocked Cosmic Trophy: "${newlyUnlocked[0].title}"! +${trophyXp} XP`, 'success');
       }
 
       refreshData();

@@ -1214,6 +1214,66 @@ class ChallengeService {
     this.saveToStorage();
   }
 
+  /** Derived stats for trophy checks that need more than the User object. */
+  public getTrophyStats(): {
+    distinctCategoriesCompleted: number;
+    distinctPlatformsCompleted: number;
+    maxCreatedChallengeAccepts: number;
+    totalProofCheers: number;
+  } {
+    const categories = new Set<string>();
+    const platforms = new Set<string>();
+    this.userChallenges
+      .filter(uc => uc.status === 'verified')
+      .forEach(uc => {
+        const ch = this.getChallengeById(uc.challengeId);
+        if (ch) {
+          categories.add(ch.category);
+          platforms.add(ch.platform);
+        }
+      });
+
+    const maxCreatedChallengeAccepts = this.challenges
+      .filter(c => c.creatorId === this.user.id)
+      .reduce((max, c) => Math.max(max, c.acceptedCount), 0);
+
+    // Cheers (fire) across the user's own proofs.
+    const myHandle = `@${this.user.username}`;
+    const totalProofCheers = this.communityProofs
+      .filter(p => p.authorHandle === myHandle || p.authorName === this.user.displayName)
+      .reduce((sum, p) => sum + (p.fireCount || 0), 0);
+
+    return {
+      distinctCategoriesCompleted: categories.size,
+      distinctPlatformsCompleted: platforms.size,
+      maxCreatedChallengeAccepts,
+      totalProofCheers
+    };
+  }
+
+  /** Derived stats for achievement checks that need more than the User object. */
+  private computeAchievementStats(): { distinctPlatformsCompleted: number; maxCreatedChallengeCompletions: number } {
+    // Distinct platforms the user completed challenges on (ach_06), resolved via
+    // each verified user-challenge's challenge.
+    const platforms = new Set<string>();
+    this.userChallenges
+      .filter(uc => uc.status === 'verified')
+      .forEach(uc => {
+        const ch = this.getChallengeById(uc.challengeId);
+        if (ch) platforms.add(ch.platform);
+      });
+
+    // Highest completion count among the user's own created challenges (ach_07).
+    const maxCreatedChallengeCompletions = this.challenges
+      .filter(c => c.creatorId === this.user.id)
+      .reduce((max, c) => Math.max(max, c.completedCount), 0);
+
+    return {
+      distinctPlatformsCompleted: platforms.size,
+      maxCreatedChallengeCompletions
+    };
+  }
+
   public addXp(amount: number) {
     this.user.xp += amount;
     const levelInfo = calculateLevel(this.user.xp);
@@ -1239,7 +1299,7 @@ class ChallengeService {
     
     this.user.nextLevelXp = levelInfo.nextLevelXp;
 
-    const { updatedAchievements, newlyUnlocked } = checkAchievements(this.user, this.achievements);
+    const { updatedAchievements, newlyUnlocked } = checkAchievements(this.user, this.achievements, this.computeAchievementStats());
     this.achievements = updatedAchievements;
 
     if (newlyUnlocked.length > 0) {

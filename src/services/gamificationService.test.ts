@@ -119,21 +119,30 @@ describe('checkAchievements — progress mapping', () => {
     expect(updatedAchievements.every(a => a.isUnlocked)).toBe(true);
   });
 
-  it('KNOWN BUG (register A38): ach_06 has no case and can never progress or unlock', () => {
+  it('ach_06 now progresses from distinct platforms completed (A38 fixed)', () => {
     const { updatedAchievements, newlyUnlocked } = checkAchievements(
-      makeUser({ completedChallengesCount: 999, streakDays: 999, creatorScore: 999 }),
-      [ach('ach_06', 1)],
+      makeUser(),
+      [ach('ach_06', 4)],
+      { distinctPlatformsCompleted: 4 },
     );
-    expect(updatedAchievements[0].progress).toBe(0);
-    expect(updatedAchievements[0].isUnlocked).toBe(false);
-    expect(newlyUnlocked).toHaveLength(0);
+    expect(updatedAchievements[0].progress).toBe(4);
+    expect(updatedAchievements[0].isUnlocked).toBe(true);
+    expect(newlyUnlocked.map(a => a.id)).toEqual(['ach_06']);
   });
 
-  it('KNOWN BUG (register A39): ach_04 and ach_07 both map to totalParticipantsSum', () => {
-    const user = makeUser({ totalParticipantsSum: 5000 });
-    const { updatedAchievements } = checkAchievements(user, [ach('ach_04', 1000), ach('ach_07', 5000)]);
-    expect(updatedAchievements[0].progress).toBe(5000);
+  it('ach_04 (participants) and ach_07 (own-challenge completions) now use distinct sources (A39 fixed)', () => {
+    const user = makeUser({ totalParticipantsSum: 1000 });
+    const { updatedAchievements } = checkAchievements(
+      user,
+      [ach('ach_04', 1000), ach('ach_07', 5000)],
+      { maxCreatedChallengeCompletions: 5000 },
+    );
+    // ach_04 from totalParticipantsSum
+    expect(updatedAchievements[0].progress).toBe(1000);
+    expect(updatedAchievements[0].isUnlocked).toBe(true);
+    // ach_07 from the separate created-challenge-completions stat
     expect(updatedAchievements[1].progress).toBe(5000);
+    expect(updatedAchievements[1].isUnlocked).toBe(true);
   });
 
   it('already-unlocked achievements are returned untouched', () => {

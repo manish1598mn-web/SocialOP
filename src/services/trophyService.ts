@@ -42,7 +42,7 @@ const INITIAL_TROPHIES: CosmicTrophy[] = [
     holographicStyle: 'linear-gradient(135deg, rgba(0, 255, 163, 0.25) 0%, rgba(0, 240, 255, 0.25) 100%)',
     globalUnlockPercent: 21.4,
     isUnlocked: false,
-    criteria: 'Complete a challenge in record orbital velocity.',
+    criteria: 'Complete 2 challenges.',
     xpReward: 300
   },
   {
@@ -159,20 +159,27 @@ class TrophyService {
       if (saved) {
         const parsed = JSON.parse(saved);
         const map = new Map<string, CosmicTrophy>(parsed.map((t: CosmicTrophy) => [t.id, t]));
-        this.trophies = INITIAL_TROPHIES.map(initT => map.get(initT.id) || initT);
+        // Clone so unlockTrophy never mutates the module-level INITIAL_TROPHIES (A67).
+        this.trophies = INITIAL_TROPHIES.map(initT => {
+          const savedT = map.get(initT.id);
+          // Prefer fresh definition fields; carry over unlocked state from storage.
+          return { ...initT, isUnlocked: savedT?.isUnlocked ?? false, unlockedAt: savedT?.unlockedAt };
+        });
       } else {
-        this.trophies = INITIAL_TROPHIES;
+        this.trophies = INITIAL_TROPHIES.map(t => ({ ...t }));
         this.save();
       }
     } catch {
-      this.trophies = INITIAL_TROPHIES;
+      this.trophies = INITIAL_TROPHIES.map(t => ({ ...t }));
     }
   }
 
   private save() {
     try {
       localStorage.setItem(STORAGE_KEY_TROPHIES, JSON.stringify(this.trophies));
-    } catch {}
+    } catch (e) {
+      console.warn('[trophy] save failed:', e);
+    }
   }
 
   public getAllTrophies(): CosmicTrophy[] {
@@ -200,61 +207,46 @@ class TrophyService {
   public syncWithUserStats(
     user: User,
     options?: {
-      squadContributedXp?: number;
+      /** Distinct categories the user has completed challenges in (Solar Pioneer). */
+      distinctCategoriesCompleted?: number;
+      /** Distinct platforms the user has verified proofs on (Multiverse Explorer). */
+      distinctPlatformsCompleted?: number;
+      /** Highest accept count among the user's created challenges (Viral Architect). */
+      maxCreatedChallengeAccepts?: number;
+      /** Best proof confidence score seen (Flawless Signal). */
       bestConfidenceScore?: number;
-      seasonPassTier?: number;
+      /** Best leaderboard rank achieved (Podium Champion). */
+      bestLeaderboardRank?: number;
+      /** Total cheers/fire on the user's proofs (Community Star). */
+      totalProofCheers?: number;
     }
   ): CosmicTrophy[] {
     const newlyUnlocked: CosmicTrophy[] = [];
-
-    // Check First Contact
-    if (user.completedChallengesCount >= 1) {
-      const t = this.unlockTrophy('trophy_first_contact');
+    const unlock = (id: string, condition: boolean) => {
+      if (!condition) return;
+      const t = this.unlockTrophy(id);
       if (t) newlyUnlocked.push(t);
-    }
+    };
 
-    // Check Streak 7
-    if (user.streakDays >= 7) {
-      const t = this.unlockTrophy('trophy_streak_7');
-      if (t) newlyUnlocked.push(t);
-    }
-
-    // Check Cosmic Sovereign (5000+ XP)
-    if (user.xp >= 5000) {
-      const t = this.unlockTrophy('trophy_cosmic_sovereign');
-      if (t) newlyUnlocked.push(t);
-    }
-
-    // Check Creator Viral Architect
-    if (user.createdChallengesCount >= 1) {
-      // In demo mode unlocked if created
-      const t = this.unlockTrophy('trophy_viral_architect');
-      if (t) newlyUnlocked.push(t);
-    }
-
-    // Check Velocity Orbiter
-    if (user.completedChallengesCount >= 2) {
-      const t = this.unlockTrophy('trophy_velocity_orbiter');
-      if (t) newlyUnlocked.push(t);
-    }
-
-    // Check Multiverse Explorer
-    if (user.completedChallengesCount >= 3) {
-      const t = this.unlockTrophy('trophy_multiverse_creator');
-      if (t) newlyUnlocked.push(t);
-    }
-
-    // Check Flawless Signal
-    if (options?.bestConfidenceScore && options.bestConfidenceScore >= 95) {
-      const t = this.unlockTrophy('trophy_flawless_signal');
-      if (t) newlyUnlocked.push(t);
-    }
-
-    // Check Solar Pioneer (5+ completed challenges)
-    if (user.completedChallengesCount >= 5) {
-      const t = this.unlockTrophy('trophy_solar_pioneer');
-      if (t) newlyUnlocked.push(t);
-    }
+    // Each check now matches the trophy's displayed criteria (A68/A69).
+    unlock('trophy_first_contact', user.completedChallengesCount >= 1);
+    unlock('trophy_streak_7', user.streakDays >= 7);
+    unlock('trophy_cosmic_sovereign', user.xp >= 5000);
+    // Velocity Orbiter — reworked to a concrete, honest bar (was "record time"
+    // with no timing data): complete 2+ challenges. Criteria text updated to match.
+    unlock('trophy_velocity_orbiter', user.completedChallengesCount >= 2);
+    // Viral Architect — 10+ orbiters accepted one of your created challenges.
+    unlock('trophy_viral_architect', (options?.maxCreatedChallengeAccepts ?? 0) >= 10);
+    // Multiverse Explorer — verified proofs on 3+ distinct platforms.
+    unlock('trophy_multiverse_creator', (options?.distinctPlatformsCompleted ?? 0) >= 3);
+    // Flawless Signal — 95+ confidence on a submission.
+    unlock('trophy_flawless_signal', (options?.bestConfidenceScore ?? 0) >= 95);
+    // Solar Pioneer — completed challenges across 5 distinct categories.
+    unlock('trophy_solar_pioneer', (options?.distinctCategoriesCompleted ?? 0) >= 5);
+    // Podium Champion — reached Top 10 on the leaderboard (rank is 1-indexed).
+    unlock('trophy_podium_champion', (options?.bestLeaderboardRank ?? Infinity) <= 10);
+    // Community Star — 50+ cheers across your proofs.
+    unlock('trophy_community_star', (options?.totalProofCheers ?? 0) >= 50);
 
     return newlyUnlocked;
   }
