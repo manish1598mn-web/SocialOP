@@ -201,20 +201,61 @@ CREATE POLICY "Users can cast one vote per duel"
 -- DATABASE FUNCTIONS & TRIGGERS
 -- ==============================================================================
 
--- Auto-create profile upon auth signup
+-- Auto-create profile upon auth signup (Collision-safe & fault-tolerant)
 CREATE OR REPLACE FUNCTION public.handle_new_user()
 RETURNS TRIGGER AS $$
+DECLARE
+  base_username TEXT;
+  final_username TEXT;
+  counter INT := 0;
 BEGIN
+  -- Extract base username from metadata or email
+  base_username := LOWER(COALESCE(
+    NULLIF(new.raw_user_meta_data->>'username', ''),
+    NULLIF(split_part(new.email, '@', 1), ''),
+    'orbiter'
+  ));
+  
+  -- Clean up to alphanumeric and underscores only
+  base_username := regexp_replace(base_username, '[^a-zA-Z0-9_]', '', 'g');
+  IF base_username = '' THEN
+    base_username := 'orbiter';
+  END IF;
+
+  final_username := base_username;
+
+  -- Ensure username uniqueness by checking for existing profiles
+  WHILE EXISTS (SELECT 1 FROM public.profiles WHERE username = final_username AND id != new.id) LOOP
+    counter := counter + 1;
+    final_username := base_username || counter::TEXT;
+  END LOOP;
+
   INSERT INTO public.profiles (id, username, display_name, avatar_url, xp, streak, level)
   VALUES (
     new.id,
-    COALESCE(new.raw_user_meta_data->>'username', split_part(new.email, '@', 1)),
-    COALESCE(new.raw_user_meta_data->>'display_name', new.raw_user_meta_data->>'full_name', split_part(new.email, '@', 1)),
-    COALESCE(new.raw_user_meta_data->>'avatar_url', 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&auto=format&fit=crop&q=80'),
+    final_username,
+    COALESCE(
+      NULLIF(new.raw_user_meta_data->>'display_name', ''),
+      NULLIF(new.raw_user_meta_data->>'full_name', ''),
+      final_username
+    ),
+    COALESCE(
+      NULLIF(new.raw_user_meta_data->>'avatar_url', ''),
+      NULLIF(new.raw_user_meta_data->>'picture', ''),
+      'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&auto=format&fit=crop&q=80'
+    ),
     0,
     1,
     1
-  );
+  )
+  ON CONFLICT (id) DO UPDATE SET
+    display_name = EXCLUDED.display_name,
+    avatar_url = COALESCE(public.profiles.avatar_url, EXCLUDED.avatar_url);
+
+  RETURN NEW;
+EXCEPTION WHEN OTHERS THEN
+  -- Never block auth signup if profile creation meets an unexpected edge case
+  RAISE WARNING 'handle_new_user warning: %', SQLERRM;
   RETURN NEW;
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER;

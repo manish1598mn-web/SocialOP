@@ -114,6 +114,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   useEffect(() => {
     refreshData();
 
+    // Check for existing Supabase session on initial mount
+    cloudAuthService.getCurrentSessionUser().then((cloudUser) => {
+      if (cloudUser) {
+        challengeService.updateUserProfile({
+          ...cloudUser,
+          isGuest: false
+        });
+        refreshData();
+      }
+    });
+
     // Synchronize with live Supabase session (Google OAuth redirect or email login)
     const unsubscribe = cloudAuthService.onAuthStateChange((cloudUser) => {
       if (cloudUser) {
@@ -162,6 +173,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, [refreshData]);
 
   const logout = useCallback(() => {
+    cloudAuthService.signOut().catch(() => {});
     challengeService.logout();
     refreshData();
     showToast('Signed out 👤', 'info');

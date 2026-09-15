@@ -88,14 +88,23 @@ export const AuthView: React.FC = () => {
         const cleanName = displayName.trim() || cleanUser;
         const res = await cloudAuthService.signUpWithEmail(cleanEmail, password, cleanUser, cleanName);
         if (res.success) {
-          showToast(res.message || 'Account created! Welcome to SocialOP! 🚀', 'success');
+          if (res.user) {
+            setAuthLoading(false);
+            showToast('Account created! Welcome to SocialOP! 🚀', 'success');
+            login('email', cleanEmail);
+            navigateTo(authReturnView || 'home');
+            return;
+          }
+
+          // Try signing in if session was not returned immediately
           const loginRes = await cloudAuthService.signInWithPassword(cleanEmail, password);
           setAuthLoading(false);
           if (loginRes.success && loginRes.user) {
+            showToast('Welcome to SocialOP! 🚀', 'success');
             login('email', cleanEmail);
             navigateTo(authReturnView || 'home');
           } else {
-            setAuthError('Account registered! If email confirmation is enabled on Supabase, check your inbox or sign in below.');
+            setAuthError('Account registered! If email confirmation is enabled on Supabase, check your inbox or turn off "Confirm email" in Supabase Auth settings for instant login.');
           }
         } else {
           setAuthLoading(false);
