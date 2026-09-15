@@ -98,3 +98,36 @@ at 90 to reflect this honestly.
 
 Migrations are additive (no destructive drops). To remove the function:
 `supabase functions delete verify-proof`.
+
+---
+
+## PWA / Service Worker notes (Phase 7)
+
+**Bump the cache version on every deploy.** `public/sw.js` has:
+
+```js
+const CACHE_VERSION = 'socialop-2026-09-18';
+```
+
+Change this string whenever you ship a new build so the service worker's
+`activate` step evicts the old cache and users don't get a stale app shell. (A
+build step could inject the content hash automatically; until then it is manual.)
+
+**Icons.** The manifest uses SVG icons (`/favicon.svg` + `/icon-maskable.svg`),
+which current Chrome/Edge/Android accept for install. For best coverage on older
+iOS/Android you may additionally provide raster PNGs and add them to
+`manifest.json`:
+
+```json
+{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+{ "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+```
+
+Generate them from `public/icon-maskable.svg` with any SVG→PNG tool (e.g.
+`npx @resvg/resvg-js` or an online converter) and drop them in `public/`.
+
+**Client routing.** The app now uses real paths (`/discover`, `/challenge/<id>`,
+etc.) via `history.pushState`. Deep links / hard refreshes work because
+`vercel.json` rewrites all paths to `/index.html`, which boots the app and
+resolves the URL. If you deploy somewhere other than Vercel, configure the same
+SPA fallback (all routes → `index.html`).
