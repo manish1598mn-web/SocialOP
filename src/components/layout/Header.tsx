@@ -171,8 +171,10 @@ export const Header: React.FC = () => {
               </Button>
             ) : (
               <div style={{ position: 'relative' }}>
-                <div
+                <button
+                  type="button"
                   onClick={() => setProfileDropdownOpen(prev => !prev)}
+                  aria-expanded={profileDropdownOpen}
                   style={{
                     display: 'flex',
                     alignItems: 'center',
@@ -199,7 +201,7 @@ export const Header: React.FC = () => {
                     {user.displayName}
                   </span>
                   <ChevronDown size={14} color="var(--color-text-muted)" />
-                </div>
+                </button>
 
                 {/* Profile Popup Menu */}
                 {profileDropdownOpen && (

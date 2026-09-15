@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import type { NotificationItem, NotificationCategory } from '../../types';
 import { useApp } from '../../context/AppContext';
+import { activateOnKey } from '../../utils/a11y';
 import { challengeService } from '../../services/challengeService';
 import { realtimeFeedService } from '../../services/realtimeFeedService';
 import { useToast } from '../../context/ToastContext';
@@ -193,7 +194,10 @@ export const NotificationDrawer: React.FC<NotificationDrawerProps> = ({
     return (
       <div
         key={notif.id}
+        role="button"
+        tabIndex={0}
         onClick={() => handleItemClick(notif)}
+        onKeyDown={activateOnKey(() => handleItemClick(notif))}
         style={{
           padding: '12px 14px',
           borderRadius: 'var(--radius-xl)',

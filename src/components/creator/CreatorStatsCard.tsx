@@ -5,6 +5,7 @@ import { Button } from '../common/Button';
 import { ShareModal } from '../common/ShareModal';
 import { ChallengeAnalyticsModal } from './ChallengeAnalyticsModal';
 import { useToast } from '../../context/ToastContext';
+import { activateOnKey } from '../../utils/a11y';
 
 interface CreatorStatsCardProps {
   challenge: Challenge;
@@ -33,7 +34,10 @@ export const CreatorStatsCard: React.FC<CreatorStatsCardProps> = ({ challenge, o
     <>
       <div
         className="card"
+        role="button"
+        tabIndex={0}
         onClick={() => setShowAnalytics(true)}
+        onKeyDown={activateOnKey(() => setShowAnalytics(true))}
         style={{
           padding: 'var(--space-6)',
           borderRadius: 'var(--radius-xl)',

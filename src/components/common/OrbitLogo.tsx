@@ -1,4 +1,5 @@
 import React from 'react';
+import { activateOnKey } from '../../utils/a11y';
 
 interface OrbitLogoProps {
   size?: number;
@@ -18,6 +19,9 @@ export const OrbitLogo: React.FC<OrbitLogoProps> = ({
   return (
     <div
       onClick={onClick}
+      role={onClick ? 'button' : undefined}
+      tabIndex={onClick ? 0 : undefined}
+      onKeyDown={onClick ? activateOnKey(onClick) : undefined}
       className={className}
       style={{
         display: 'inline-flex',

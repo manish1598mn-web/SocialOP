@@ -1,6 +1,7 @@
 import React from 'react';
 import type { LeaderboardEntry } from '../../types';
 import { ChevronUp, ChevronDown, Minus, Zap, ArrowRight } from 'lucide-react';
+import { activateOnKey } from '../../utils/a11y';
 
 interface LeaderboardTableProps {
   entries: LeaderboardEntry[];
@@ -60,7 +61,10 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
             return (
               <div
                 key={entry.userId}
+                role="button"
+                tabIndex={0}
                 onClick={() => onSelectUser?.(entry)}
+                onKeyDown={activateOnKey(() => onSelectUser?.(entry))}
                 style={{
                   display: 'flex',
                   alignItems: 'center',

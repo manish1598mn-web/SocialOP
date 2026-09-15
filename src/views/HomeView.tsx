@@ -13,6 +13,7 @@ import type { Challenge, DumpFeedbackReason, CommunityProof } from '../types';
 import { Plus, ArrowRight, Sparkles, X, Tag, Camera, Flame, Compass, CheckCircle2, ShieldCheck, Zap } from 'lucide-react';
 import { OrbitPulseTicker } from '../components/common/OrbitPulseTicker';
 import { platformStatsService } from '../services/platformStatsService';
+import { activateOnKey } from '../utils/a11y';
 
 export const HomeView: React.FC = () => {
   const { 
@@ -139,7 +140,10 @@ export const HomeView: React.FC = () => {
       {/* Active Mission Alert Banner (If user has an active challenge) */}
       {activeChallenge && (
         <div
+          role="button"
+          tabIndex={0}
           onClick={() => navigateTo('active')}
+          onKeyDown={activateOnKey(() => navigateTo('active'))}
           className="card"
           style={{
             padding: '10px 16px',

@@ -1,6 +1,7 @@
 import React from 'react';
 import type { LeaderboardEntry } from '../../types';
 import { Trophy, Crown, Sparkles } from 'lucide-react';
+import { activateOnKey } from '../../utils/a11y';
 
 interface LeaderboardPodiumProps {
   entries: LeaderboardEntry[];
@@ -30,7 +31,10 @@ export const LeaderboardPodium: React.FC<LeaderboardPodiumProps> = ({ entries, o
     >
       {/* 🥈 #2 SILVER (LEFT) */}
       <div
+        role="button"
+        tabIndex={0}
         onClick={() => onSelectUser?.(second)}
+        onKeyDown={activateOnKey(() => onSelectUser?.(second))}
         style={{
           display: 'flex',
           flexDirection: 'column',
@@ -111,7 +115,10 @@ export const LeaderboardPodium: React.FC<LeaderboardPodiumProps> = ({ entries, o
 
       {/* 🥇 #1 GOLD CHAMPION (CENTER, ELEVATED) */}
       <div
+        role="button"
+        tabIndex={0}
         onClick={() => onSelectUser?.(first)}
+        onKeyDown={activateOnKey(() => onSelectUser?.(first))}
         style={{
           display: 'flex',
           flexDirection: 'column',
@@ -231,7 +238,10 @@ export const LeaderboardPodium: React.FC<LeaderboardPodiumProps> = ({ entries, o
 
       {/* 🥉 #3 BRONZE (RIGHT) */}
       <div
+        role="button"
+        tabIndex={0}
         onClick={() => onSelectUser?.(third)}
+        onKeyDown={activateOnKey(() => onSelectUser?.(third))}
         style={{
           display: 'flex',
           flexDirection: 'column',

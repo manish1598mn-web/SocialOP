@@ -4,6 +4,7 @@ import { PERSONA_AVATAR_PRESETS } from '../../utils/personaAvatars';
 import type { AvatarPreset } from '../../utils/personaAvatars';
 import { sounds } from '../../utils/soundEffects';
 import { Modal } from './Modal';
+import { activateOnKey } from '../../utils/a11y';
 
 interface PersonaSelectorModalProps {
   isOpen: boolean;
@@ -177,10 +178,16 @@ export const PersonaSelectorModal: React.FC<PersonaSelectorModalProps> = ({
             return (
               <div
                 key={persona.id}
+                role="button"
+                tabIndex={0}
                 onClick={() => {
                   sounds.playPop();
                   setSelectedPersona(persona);
                 }}
+                onKeyDown={activateOnKey(() => {
+                  sounds.playPop();
+                  setSelectedPersona(persona);
+                })}
                 style={{
                   cursor: 'pointer',
                   borderRadius: 'var(--radius-xl)',

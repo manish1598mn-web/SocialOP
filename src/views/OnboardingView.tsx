@@ -16,6 +16,7 @@ import { useApp } from '../context/AppContext';
 import { useToast } from '../context/ToastContext';
 import type { AuthProvider } from '../types';
 import { PERSONA_AVATAR_PRESETS } from '../utils/personaAvatars';
+import { activateOnKey } from '../utils/a11y';
 
 const INTEREST_CHIPS = [
   { label: 'Funny', emoji: '😂', sample: 'Send an absurd out-of-context meme to a group chat and screenshot reaction' },
@@ -1082,7 +1083,11 @@ export const OnboardingView: React.FC = () => {
                       return (
                         <div
                           key={av.id}
+                          role="button"
+                          tabIndex={0}
+                          aria-pressed={isSelected}
                           onClick={() => setSelectedAvatar(av)}
+                          onKeyDown={activateOnKey(() => setSelectedAvatar(av))}
                           className="avatar-preset-btn persona-avatar-item"
                           style={{
                             cursor: 'pointer',
@@ -1290,7 +1295,11 @@ export const OnboardingView: React.FC = () => {
                       return (
                         <div
                           key={g.id}
+                          role="button"
+                          tabIndex={0}
+                          aria-pressed={isSelected}
                           onClick={() => setSelectedGoal(g.id)}
+                          onKeyDown={activateOnKey(() => setSelectedGoal(g.id))}
                           style={{
                             padding: '11px 10px',
                             borderRadius: 'var(--radius-lg)',

@@ -5,6 +5,7 @@ import { challengeService } from '../services/challengeService';
 import { CreatorStatsCard } from '../components/creator/CreatorStatsCard';
 import { Button } from '../components/common/Button';
 import { EmptyState } from '../components/common/EmptyState';
+import { activateOnKey } from '../utils/a11y';
 import { 
   Plus, 
   LogIn, 
@@ -133,7 +134,10 @@ export const MyChallengesView: React.FC = () => {
 
       {/* Creator Analytics Quick Banner */}
       <div
+        role="button"
+        tabIndex={0}
         onClick={() => navigateTo('creator-dashboard')}
+        onKeyDown={activateOnKey(() => navigateTo('creator-dashboard'))}
         className="card"
         style={{
           padding: '16px 20px',

@@ -2,6 +2,7 @@ import React, { useState, useRef } from 'react';
 import type { CosmicTrophy } from '../../types';
 import { sounds } from '../../utils/soundEffects';
 import { Lock, Sparkles, CheckCircle2 } from 'lucide-react';
+import { activateOnKey } from '../../utils/a11y';
 
 interface CosmicBadgeCardProps {
   trophy: CosmicTrophy;
@@ -112,7 +113,10 @@ export const CosmicBadgeCard: React.FC<CosmicBadgeCardProps> = ({
   return (
     <div
       ref={cardRef}
+      role="button"
+      tabIndex={0}
       onClick={handleClick}
+      onKeyDown={activateOnKey(handleClick)}
       onMouseMove={handleMouseMove}
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}

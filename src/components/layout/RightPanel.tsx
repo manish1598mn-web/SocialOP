@@ -3,6 +3,7 @@ import { useApp } from '../../context/AppContext';
 import { calculateLevel } from '../../services/gamificationService';
 import { challengeService } from '../../services/challengeService';
 import { realtimeFeedService } from '../../services/realtimeFeedService';
+import { activateOnKey } from '../../utils/a11y';
 import type { CommunityActivityEvent } from '../../types';
 import { 
   Flame, 
@@ -292,7 +293,10 @@ export const RightPanel: React.FC = () => {
             liveEvents.map(event => (
               <div
                 key={event.id}
+                role="button"
+                tabIndex={0}
                 onClick={() => navigateTo('challenge-detail', event.challengeId)}
+                onKeyDown={activateOnKey(() => navigateTo('challenge-detail', event.challengeId))}
                 style={{
                   display: 'flex',
                   alignItems: 'center',

@@ -11,6 +11,7 @@ import { CreatorTermsModal } from '../components/creator/CreatorTermsModal';
 import { HowItWorksModal } from '../components/common/HowItWorksModal';
 import { draftService, type ChallengeDraft } from '../services/draftService';
 import { challengeService } from '../services/challengeService';
+import { activateOnKey } from '../utils/a11y';
 
 const CATEGORIES: ChallengeCategory[] = ['fun', 'social', 'friends', 'creative', 'photo', 'video', 'conversation', 'random'];
 
@@ -726,7 +727,10 @@ export const CreateChallengeView: React.FC = () => {
 
             {/* Community Safety Note (Clickable to open Terms Modal) */}
             <div
+              role="button"
+              tabIndex={0}
               onClick={() => setShowTermsModal(true)}
+              onKeyDown={activateOnKey(() => setShowTermsModal(true))}
               style={{
                 padding: 'var(--space-4)',
                 borderRadius: 'var(--radius-lg)',

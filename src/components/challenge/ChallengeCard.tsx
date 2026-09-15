@@ -5,6 +5,7 @@ import { Button } from '../common/Button';
 import { Check, Share2, TrendingUp } from 'lucide-react';
 import { ShareModal } from '../common/ShareModal';
 import { useApp } from '../../context/AppContext';
+import { activateOnKey } from '../../utils/a11y';
 
 interface ChallengeCardProps {
   challenge: Challenge;
@@ -48,7 +49,10 @@ export const ChallengeCard: React.FC<ChallengeCardProps> = ({
     <>
       <div
         className="card"
+        role="button"
+        tabIndex={0}
         onClick={handleCardClick}
+        onKeyDown={activateOnKey(handleCardClick)}
         style={{
           padding: 'var(--space-5)',
           borderRadius: 'var(--radius-xl)',

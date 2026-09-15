@@ -3,6 +3,7 @@ import type { CommunityProof } from '../../types';
 import { ExternalLink, Flame, ShieldCheck } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { formatRelativeTime } from '../../utils/formatTime';
+import { activateOnKey } from '../../utils/a11y';
 
 interface ProofCardProps {
   proof: CommunityProof;
@@ -62,6 +63,9 @@ export const ProofCard: React.FC<ProofCardProps> = ({
       {proof.mediaPreviewUrl && (
         <div 
           onClick={onClick}
+          role={onClick ? 'button' : undefined}
+          tabIndex={onClick ? 0 : undefined}
+          onKeyDown={onClick ? activateOnKey(onClick) : undefined}
           style={{ 
             position: 'relative', 
             width: '100%', 
@@ -159,7 +163,10 @@ export const ProofCard: React.FC<ProofCardProps> = ({
         {/* Challenge Link Snippet */}
         {showChallengeLink && (
           <div
+            role="button"
+            tabIndex={0}
             onClick={() => navigateTo('challenge-detail', proof.challengeId)}
+            onKeyDown={activateOnKey(() => navigateTo('challenge-detail', proof.challengeId))}
             style={{
               padding: '8px 12px',
               borderRadius: 'var(--radius-md)',

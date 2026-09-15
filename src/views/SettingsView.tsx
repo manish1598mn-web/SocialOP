@@ -11,6 +11,7 @@ import { PersonaSelectorModal } from '../components/common/PersonaSelectorModal'
 import { ConfirmationDialog } from '../components/common/ConfirmationDialog';
 import type { AvatarPreset } from '../utils/personaAvatars';
 import { analyticsService } from '../services/analyticsService';
+import { activateOnKey } from '../utils/a11y';
 import {
   ArrowLeft,
   Volume2,
@@ -428,11 +429,17 @@ export const SettingsView: React.FC = () => {
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
           <div
+            role="button"
+            tabIndex={0}
             style={{ position: 'relative', cursor: 'pointer' }}
             onClick={() => {
               sounds.playPop();
               setShowPersonaModal(true);
             }}
+            onKeyDown={activateOnKey(() => {
+              sounds.playPop();
+              setShowPersonaModal(true);
+            })}
             title="Click to change your Challenger Persona"
           >
             <img

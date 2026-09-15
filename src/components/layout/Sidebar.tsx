@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 
 import { OrbitLogo } from '../common/OrbitLogo';
+import { activateOnKey } from '../../utils/a11y';
 
 interface NavItem {
   view: AppView;
@@ -193,7 +194,10 @@ export const Sidebar: React.FC = () => {
       <div style={{ marginTop: 'auto', paddingTop: 'var(--space-4)' }}>
         {isGuest ? (
           <div
+            role="button"
+            tabIndex={0}
             onClick={() => requireAuth()}
+            onKeyDown={activateOnKey(() => requireAuth())}
             style={{
               padding: '12px',
               borderRadius: 'var(--radius-lg)',
@@ -232,7 +236,10 @@ export const Sidebar: React.FC = () => {
           </div>
         ) : (
           <div
+            role="button"
+            tabIndex={0}
             onClick={() => navigateTo(user.creatorUnlocked ? 'create' : 'home')}
+            onKeyDown={activateOnKey(() => navigateTo(user.creatorUnlocked ? 'create' : 'home'))}
             style={{
               padding: '12px',
               borderRadius: 'var(--radius-lg)',

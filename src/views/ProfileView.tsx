@@ -6,6 +6,7 @@ import { calculateLevel } from '../services/gamificationService';
 import { sounds } from '../utils/soundEffects';
 import { Button } from '../components/common/Button';
 import { creatorAnalyticsService } from '../services/creatorAnalyticsService';
+import { activateOnKey } from '../utils/a11y';
 import { 
   Trophy, 
   Plus, 
@@ -225,11 +226,17 @@ export const ProfileView: React.FC = () => {
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 'var(--space-4)', paddingTop: '10px' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-4)' }}>
                   <div
+                    role="button"
+                    tabIndex={0}
                     style={{ position: 'relative', cursor: 'pointer' }}
                     onClick={() => {
                       sounds.playPop();
                       setShowPersonaModal(true);
                     }}
+                    onKeyDown={activateOnKey(() => {
+                      sounds.playPop();
+                      setShowPersonaModal(true);
+                    })}
                     title="Click to switch your Challenger Persona"
                   >
                     <img
@@ -630,6 +637,8 @@ export const ProfileView: React.FC = () => {
                 {achievements.map(ach => (
                   <div
                     key={ach.id}
+                    role="button"
+                    tabIndex={0}
                     onClick={() => {
                       if (isGuest) {
                         requireAuth('profile');
@@ -638,6 +647,14 @@ export const ProfileView: React.FC = () => {
                         setSelectedAchievement(ach);
                       }
                     }}
+                    onKeyDown={activateOnKey(() => {
+                      if (isGuest) {
+                        requireAuth('profile');
+                      } else {
+                        sounds.playPop();
+                        setSelectedAchievement(ach);
+                      }
+                    })}
                     style={{
                       padding: '12px 14px',
                       borderRadius: 'var(--radius-xl)',

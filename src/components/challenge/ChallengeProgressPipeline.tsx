@@ -1,6 +1,7 @@
 import React from 'react';
 import type { ChallengeProgressStage } from '../../types';
 import { Target, Sparkles, Send, ShieldCheck, Trophy, Check, ArrowRight } from 'lucide-react';
+import { activateOnKey } from '../../utils/a11y';
 
 interface ChallengeProgressPipelineProps {
   challengeId: string;
@@ -139,11 +140,18 @@ export const ChallengeProgressPipeline: React.FC<ChallengeProgressPipelineProps>
                 zIndex: 1,
                 cursor: onAdvanceStage && index <= currentIndex + 1 ? 'pointer' : 'default'
               }}
+              role="button"
+              tabIndex={0}
               onClick={() => {
                 if (onAdvanceStage && index === currentIndex + 1) {
                   onAdvanceStage(item.stage);
                 }
               }}
+              onKeyDown={activateOnKey(() => {
+                if (onAdvanceStage && index === currentIndex + 1) {
+                  onAdvanceStage(item.stage);
+                }
+              })}
               title={`Stage: ${item.label}`}
             >
               {/* Node Icon Circle */}
