@@ -53,7 +53,7 @@ const RARITY_THEMES: Record<string, {
   }
 };
 
-export const CosmicBadgeCard: React.FC<CosmicBadgeCardProps> = ({
+const CosmicBadgeCardImpl: React.FC<CosmicBadgeCardProps> = ({
   trophy,
   onClick,
   size = 'md',
@@ -396,3 +396,7 @@ export const CosmicBadgeCard: React.FC<CosmicBadgeCardProps> = ({
     </div>
   );
 };
+
+// Memoized: rendered in mapped trophy grids (profile, trophy room), so it should
+// only re-render when its own props change rather than on every parent render (Phase 10).
+export const CosmicBadgeCard = React.memo(CosmicBadgeCardImpl);

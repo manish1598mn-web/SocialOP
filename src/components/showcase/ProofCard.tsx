@@ -12,7 +12,7 @@ interface ProofCardProps {
   onClick?: () => void;
 }
 
-export const ProofCard: React.FC<ProofCardProps> = ({
+const ProofCardImpl: React.FC<ProofCardProps> = ({
   proof,
   onReact,
   showChallengeLink = true,
@@ -267,3 +267,7 @@ export const ProofCard: React.FC<ProofCardProps> = ({
     </div>
   );
 };
+
+// Memoized: rendered in mapped feed lists, so it should only re-render when its
+// own props change rather than on every parent render (Phase 10).
+export const ProofCard = React.memo(ProofCardImpl);

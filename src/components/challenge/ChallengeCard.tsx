@@ -17,7 +17,7 @@ interface ChallengeCardProps {
   matchReason?: string;
 }
 
-export const ChallengeCard: React.FC<ChallengeCardProps> = ({
+const ChallengeCardImpl: React.FC<ChallengeCardProps> = ({
   challenge,
   onAccept,
   showAccept = true,
@@ -232,3 +232,7 @@ export const ChallengeCard: React.FC<ChallengeCardProps> = ({
     </>
   );
 };
+
+// Memoized: rendered in mapped challenge grids/carousels, so it should only
+// re-render when its own props change rather than on every parent render (Phase 10).
+export const ChallengeCard = React.memo(ChallengeCardImpl);
