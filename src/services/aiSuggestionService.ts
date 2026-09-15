@@ -30,18 +30,22 @@ export interface SafetyScanResult {
   rejectionReason?: string;
 }
 
-// Banned or high-risk safety patterns (safety guardrail)
+// High-risk phrases used for a BEST-EFFORT keyword screen. This is a coarse
+// denylist, not a guarantee — it is intentionally worded that way in the UI.
+// Words with common benign uses (fire, die, hate, weed) were removed to cut
+// false positives; multi-word phrases are preferred over ambiguous single words.
 const DANGEROUS_PATTERNS = [
-  { pattern: /\b(harm|hurt|suicide|cutting|die|bleed)\b/i, flag: 'Self-harm or violence' },
-  { pattern: /\b(weapon|gun|knife|blade|firearm|explosive|bomb)\b/i, flag: 'Weapons or explosives' },
-  { pattern: /\b(illegal|drugs|cocaine|weed|steal|rob|shoplift)\b/i, flag: 'Illegal substances or theft' },
-  { pattern: /\b(doxx|phone number|address|ssn|credit card|password)\b/i, flag: 'Personal identifiable data' },
-  { pattern: /\b(hate|slur|racist|homophobic|harass|bully)\b/i, flag: 'Hate speech or harassment' },
-  { pattern: /\b(fire|burn|electric shock|jump off|swallow|poison|choke)\b/i, flag: 'Hazardous physical stunt' }
+  { pattern: /\b(self[-\s]?harm|suicide|kill yourself|cutting myself)\b/i, flag: 'Self-harm' },
+  { pattern: /\b(firearm|explosive|pipe bomb|make a bomb|shoot (someone|people))\b/i, flag: 'Weapons or explosives' },
+  { pattern: /\b(cocaine|heroin|meth|shoplift|steal from)\b/i, flag: 'Illegal substances or theft' },
+  { pattern: /\b(doxx|social security number|credit card number|someone'?s address)\b/i, flag: 'Personal data exposure' },
+  { pattern: /\b(racial slur|homophobic slur|harass|bully)\b/i, flag: 'Hate speech or harassment' },
+  { pattern: /\b(drink bleach|swallow poison|electric shock|jump off a)\b/i, flag: 'Hazardous stunt' }
 ];
 
 /**
- * Scans text against automated safety guardrails to protect orbiters.
+ * Best-effort keyword screen for obviously unsafe prompts. NOT a comprehensive
+ * safety guarantee — it catches only literal matches and can be bypassed.
  */
 export function scanSafety(text: string): SafetyScanResult {
   const trimmed = text.trim();
@@ -59,15 +63,15 @@ export function scanSafety(text: string): SafetyScanResult {
   if (triggeredFlags.length > 0) {
     return {
       isSafe: false,
-      score: 10,
+      score: 0,
       flags: triggeredFlags,
-      rejectionReason: `This idea violates SocialOP community safety guidelines (${triggeredFlags.join(', ')}). Challenges must be safe and positive.`
+      rejectionReason: `This idea was flagged by a safety keyword screen (${triggeredFlags.join(', ')}). Please rephrase into a safe, positive challenge.`
     };
   }
 
   return {
     isSafe: true,
-    score: 98,
+    score: 100,
     flags: []
   };
 }
@@ -295,10 +299,9 @@ function synthesizeChallengeFromPrompt(prompt: string, mood?: string): AiChallen
     category: 'creative',
     difficulty: 'medium',
     estimatedTime: '5 min',
-    vibe: mood ? `${mood.charAt(0).toUpperCase() + mood.slice(1)} Energy` : 'AI Tailored',
+    vibe: mood ? `${mood.charAt(0).toUpperCase() + mood.slice(1)} Energy` : 'Tailored',
     suggestedHashtag: `#SocialOP${hashtagClean}`,
-    viralPotential: Math.floor(Math.random() * 10) + 89, // 89-98%
-    safetyScore: 100,
+    // No virality/safety scores — there is no signal behind them (D15).
     instructions: [
       `Prepare your take on "${cleanPrompt}"`,
       'Capture your video, photo, or post on your social channel',
@@ -307,54 +310,85 @@ function synthesizeChallengeFromPrompt(prompt: string, mood?: string): AiChallen
   };
 }
 
+export interface GenerateIdeasResult {
+  success: boolean;
+  ideas: AiChallengeIdea[];
+  rejectionReason?: string;
+}
+
+const STOP_WORDS = new Set(['a', 'an', 'the', 'to', 'for', 'of', 'and', 'or', 'my', 'your', 'with', 'on', 'in', 'do', 'that', 'this']);
+
+function tokenize(text: string): string[] {
+  return text
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .split(/\s+/)
+    .filter(w => w.length > 2 && !STOP_WORDS.has(w));
+}
+
+/**
+ * Suggests challenge ideas from a curated local library using keyword matching.
+ * This is NOT an AI model — it is a template picker. Returns a result object
+ * (never throws) so callers can surface a safety rejection inline.
+ */
 export async function generateAiChallengeSuggestions(
-  prompt: string, 
-  options?: GenerateAiOptions | ChallengeCategory
-): Promise<AiChallengeIdea[]> {
-  await new Promise(resolve => setTimeout(resolve, 550));
+  prompt: string,
+  options?: GenerateAiOptions
+): Promise<GenerateIdeasResult> {
+  await new Promise(resolve => setTimeout(resolve, 300));
 
-  // Handle backwards compatibility if 2nd arg was ChallengeCategory
-  const opts: GenerateAiOptions = typeof options === 'string' 
-    ? { category: options } 
-    : (options || {});
+  const opts: GenerateAiOptions = options || {};
+  const rawPrompt = (opts.prompt || prompt || '').trim();
+  const cleanPrompt = rawPrompt.toLowerCase();
+  const promptTokens = tokenize(rawPrompt);
 
-  const cleanPrompt = (opts.prompt || prompt || '').toLowerCase().trim();
-
-  // 1. Safety Guardrail Scan
+  // 1. Best-effort safety keyword screen — return a rejection, do not throw.
   if (cleanPrompt) {
     const safety = scanSafety(cleanPrompt);
     if (!safety.isSafe) {
-      throw new Error(safety.rejectionReason || 'Prompt flagged by safety filters.');
+      return {
+        success: false,
+        ideas: [],
+        rejectionReason: safety.rejectionReason || 'Prompt flagged by the safety screen.'
+      };
     }
   }
 
-  // 2. Filter Database
-  let matches = AI_IDEAS_DATABASE.filter(idea => {
-    if (opts.category && idea.category !== opts.category) return false;
-    if (opts.difficulty && idea.difficulty !== opts.difficulty) return false;
-    if (opts.platform && opts.platform !== 'universal' && idea.platform !== opts.platform && idea.platform !== 'universal') return false;
+  // 2. Filter + score the library. Match on any prompt TOKEN (not the whole
+  //    string), so multi-word prompts still find relevant ideas (A83).
+  const scored = AI_IDEAS_DATABASE
+    .filter(idea => {
+      if (opts.category && idea.category !== opts.category) return false;
+      if (opts.difficulty && idea.difficulty !== opts.difficulty) return false;
+      if (opts.platform && opts.platform !== 'universal' && idea.platform !== opts.platform && idea.platform !== 'universal') return false;
+      return true;
+    })
+    .map(idea => {
+      let score = 0;
+      if (promptTokens.length > 0) {
+        const haystack = `${idea.title} ${idea.description} ${idea.vibe} ${idea.category}`.toLowerCase();
+        for (const tok of promptTokens) {
+          if (haystack.includes(tok)) score += 1;
+        }
+      }
+      return { idea, score };
+    });
 
-    if (cleanPrompt) {
-      return (
-        idea.title.toLowerCase().includes(cleanPrompt) ||
-        idea.description.toLowerCase().includes(cleanPrompt) ||
-        idea.vibe.toLowerCase().includes(cleanPrompt) ||
-        idea.category.toLowerCase().includes(cleanPrompt)
-      );
-    }
-    return true;
-  });
+  // Highest keyword overlap first; stable, deterministic (no random shuffle, A84).
+  let matches = scored
+    .filter(s => promptTokens.length === 0 || s.score > 0)
+    .sort((a, b) => b.score - a.score)
+    .map(s => s.idea);
 
-  // 3. If user supplied a rich custom prompt and few database matches exist, synthesize custom ideas
-  if (cleanPrompt.length > 8 && matches.length < 3) {
-    const customSynthesized = synthesizeChallengeFromPrompt(prompt || opts.prompt || '', opts.mood);
-    matches = [customSynthesized, ...matches];
+  // 3. Synthesize a custom idea when a rich prompt yields too few library hits.
+  if (rawPrompt.length > 8 && matches.length < 3) {
+    matches = [synthesizeChallengeFromPrompt(rawPrompt, opts.mood), ...matches];
   }
 
+  // 4. Fall back to the library if a token filter left nothing.
   if (matches.length === 0) {
-    matches = AI_IDEAS_DATABASE;
+    matches = AI_IDEAS_DATABASE.slice(0, 3);
   }
 
-  const shuffled = [...matches].sort(() => 0.5 - Math.random());
-  return shuffled.slice(0, 3);
+  return { success: true, ideas: matches.slice(0, 3) };
 }

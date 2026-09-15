@@ -58,15 +58,18 @@ export const AiChallengeGenerator: React.FC<AiChallengeGeneratorProps> = ({
 
     setLoading(true);
     try {
-      const ideas = await generateAiChallengeSuggestions(query, {
+      const result = await generateAiChallengeSuggestions(query, {
         prompt: query,
         mood: activeMood
       });
-      setSuggestions(ideas);
+      if (!result.success) {
+        setSafetyError(result.rejectionReason || 'This prompt was flagged by the safety screen.');
+        return;
+      }
+      setSuggestions(result.ideas);
       setHasGenerated(true);
-    } catch (err: any) {
-      console.error(err);
-      setSafetyError(err.message || 'Failed to generate ideas. Please try again.');
+    } catch {
+      setSafetyError('Could not generate ideas. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -104,9 +107,9 @@ export const AiChallengeGenerator: React.FC<AiChallengeGeneratorProps> = ({
               <Sparkles size={20} />
             </div>
             <div>
-              <h3 className="text-h2" style={{ margin: 0, fontSize: '1.25rem' }}>AI Challenge Studio</h3>
+              <h3 className="text-h2" style={{ margin: 0, fontSize: '1.25rem' }}>Challenge Idea Generator</h3>
               <p className="text-caption" style={{ color: 'var(--color-text-muted)', margin: 0 }}>
-                Generate viral social challenges with automated safety checks
+                Suggests ideas from a curated library based on your prompt
               </p>
             </div>
           </div>
@@ -265,7 +268,7 @@ export const AiChallengeGenerator: React.FC<AiChallengeGeneratorProps> = ({
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
             <ShieldCheck size={14} color="var(--color-accent-neon)" />
             <span style={{ fontWeight: 600, color: 'var(--color-text-secondary)' }}>
-              SocialOP AI Guardrails Active: 100% Policy-Safe
+              Basic safety keyword screen — please review ideas before publishing
             </span>
           </div>
           <span style={{ fontSize: '10px', fontWeight: 800, color: 'var(--color-primary)' }}>
@@ -306,21 +309,22 @@ export const AiChallengeGenerator: React.FC<AiChallengeGeneratorProps> = ({
                     <span className="badge" style={{ fontSize: '11px', background: 'var(--color-bg)', color: 'var(--color-primary)', fontWeight: 700, textTransform: 'capitalize' }}>
                       #{idea.category}
                     </span>
-                    {idea.viralPotential && (
-                      <span 
-                        style={{ 
-                          fontSize: '11px', 
-                          fontWeight: 800, 
-                          color: 'var(--color-orange)', 
-                          display: 'inline-flex', 
-                          alignItems: 'center', 
+                    {idea.difficulty && (
+                      <span
+                        style={{
+                          fontSize: '11px',
+                          fontWeight: 800,
+                          color: 'var(--color-orange)',
+                          display: 'inline-flex',
+                          alignItems: 'center',
                           gap: '2px',
                           background: 'var(--color-orange-bg)',
                           padding: '2px 6px',
-                          borderRadius: 'var(--radius-sm)'
+                          borderRadius: 'var(--radius-sm)',
+                          textTransform: 'capitalize'
                         }}
                       >
-                        <Flame size={12} /> {idea.viralPotential}% Viral Potential
+                        <Flame size={12} /> {idea.difficulty}
                       </span>
                     )}
                   </div>
