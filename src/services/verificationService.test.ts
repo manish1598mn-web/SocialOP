@@ -96,31 +96,39 @@ describe('analyzeSocialUrl — duplicate detection (Phase 1a fixed A90)', () => 
   });
 });
 
-describe('calculateMultiFactorConfidence — KNOWN BUG (register A5): constant score', () => {
-  it('total is 95 with no connected account and matching keywords', () => {
-    const b = calculateMultiFactorConfidence('url', 'universal', false, true);
-    expect(b.totalScore).toBe(95); // 29 + 24 + 24 + 18
-    expect(b.ratingTier).toBe('Exceptional');
+describe('calculateMultiFactorConfidence — honest scoring (Phase 1b fixed A5/D1/D5)', () => {
+  it('4th arg now means hasExtractedHandle, not hasMatchingKeywords', () => {
+    const withHandle = calculateMultiFactorConfidence('url', 'instagram', false, true);
+    const withoutHandle = calculateMultiFactorConfidence('url', 'instagram', false, false);
+    // A handle in the link path is a weak positive signal for content match.
+    expect(withHandle.factors.contentMatching.score).toBeGreaterThan(
+      withoutHandle.factors.contentMatching.score,
+    );
   });
 
-  it('total is 97 with a connected account', () => {
-    const b = calculateMultiFactorConfidence('url', 'instagram', true, true);
-    expect(b.totalScore).toBe(97); // 29 + 24 + 24 + 20
-    expect(b.ratingTier).toBe('Exceptional');
+  it('score varies with the real signals rather than being a constant', () => {
+    const linkedWithHandle = calculateMultiFactorConfidence('url', 'instagram', true, true);
+    const barebones = calculateMultiFactorConfidence('url', 'other', false, false);
+    // 28 + 10 + 12 + 18 = 68  vs  28 + 10 + 8 + 8 = 54
+    expect(linkedWithHandle.totalScore).toBe(68);
+    expect(barebones.totalScore).toBe(54);
+    expect(linkedWithHandle.totalScore).not.toBe(barebones.totalScore);
   });
 
-  it('minimum possible total is 93 -> "High"; "Low"/"Moderate" tiers are unreachable', () => {
-    // Refines register A5: the score floor is 93 (no keywords, no account),
-    // which lands in the "High" band (<95). Only Low (<70) and Moderate (<85)
-    // are truly unreachable. Both live call sites pass hasMatchingKeywords=true,
-    // so in practice the score is always 95 or 97 ("Exceptional").
-    const worst = calculateMultiFactorConfidence('url', 'other', false, false);
-    expect(worst.totalScore).toBe(93); // 29 + 24 + 22 + 18
-    expect(worst.ratingTier).toBe('High');
+  it('tiers are now reachable across the range, not pinned to Exceptional', () => {
+    expect(calculateMultiFactorConfidence('url', 'instagram', true, true).ratingTier).toBe('Moderate'); // 68
+    expect(calculateMultiFactorConfidence('url', 'other', false, false).ratingTier).toBe('Moderate'); // 54
   });
 
-  it('the hardcoded detectedHashtags are present regardless of input (register D1)', () => {
+  it('the not-checked factors are labelled honestly as demo-mode', () => {
+    const b = calculateMultiFactorConfidence('url', 'instagram', false, false);
+    expect(b.factors.timestampFreshness.details).toMatch(/not checked|demo/i);
+    expect(b.factors.contentMatching.details).toMatch(/not checked|not inspected/i);
+  });
+
+  it('no fabricated hashtags or media attributes are claimed (D1 fixed)', () => {
     const b = calculateMultiFactorConfidence('media', 'universal', false, true);
-    expect(b.detectedHashtags).toEqual(['#SocialOP', '#SocialOPChallenge', '#VerifiedOrbiter']);
+    expect(b.detectedHashtags).toBeUndefined();
+    expect(b.verifiedAttributes).toBeUndefined();
   });
 });

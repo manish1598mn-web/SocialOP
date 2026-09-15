@@ -8,8 +8,7 @@ export type UrlValidationCode =
   | 'UNSUPPORTED_PLATFORM'
   | 'PRIVATE_PROFILE_LIKELY'
   | 'EXPIRED_LINK_PATTERN'
-  | 'DUPLICATE_SUBMISSION'
-  | 'OLD_POST_DETECTED';
+  | 'DUPLICATE_SUBMISSION';
 
 export interface UrlCheckResult {
   isValid: boolean;
@@ -218,25 +217,36 @@ export function analyzeSocialUrl(
 }
 
 /**
- * Calculates a multi-factor confidence score breakdown
+ * Builds a confidence breakdown from what is ACTUALLY known about a submission.
+ *
+ * DEMO-MODE HONESTY (Phase 1b, Path A): SocialOP does not fetch or inspect the
+ * linked content — there is no server-side API pipeline. The only things we can
+ * truthfully assert are derived locally: the link parsed to a supported platform,
+ * a handle was extractable from the path, and whether the user linked that
+ * platform account in their profile. Every factor's `details` describes only
+ * that. No hashtags or media attributes are claimed, because none were read.
  */
 export function calculateMultiFactorConfidence(
   type: 'url' | 'media',
   platform: SocialPlatform,
   hasConnectedAccount: boolean,
-  hasMatchingKeywords: boolean
+  hasExtractedHandle: boolean
 ): ConfidenceScoreBreakdown {
-  const formatScore = 29; // out of 30
-  const timestampScore = 24; // out of 25
-  const contentScore = hasMatchingKeywords ? 24 : 22; // out of 25
-  const identityScore = hasConnectedAccount ? 20 : 18; // out of 20
+  // Format/platform: the link parsed and matched a known platform. Known-true here.
+  const formatScore = 28; // out of 30
+  // Freshness: NOT checked (no fetch). Report a low, honest partial score.
+  const timestampScore = 10; // out of 25
+  // Content match: NOT checked (no fetch). A handle in the path is a weak signal.
+  const contentScore = hasExtractedHandle ? 12 : 8; // out of 25
+  // Identity: only real signal — did the user link this platform account?
+  const identityScore = hasConnectedAccount ? 18 : 8; // out of 20
 
   const total = formatScore + timestampScore + contentScore + identityScore;
 
-  let ratingTier: 'Exceptional' | 'High' | 'Moderate' | 'Low' = 'Exceptional';
-  if (total < 70) ratingTier = 'Low';
-  else if (total < 85) ratingTier = 'Moderate';
-  else if (total < 95) ratingTier = 'High';
+  let ratingTier: 'Exceptional' | 'High' | 'Moderate' | 'Low' = 'Low';
+  if (total >= 85) ratingTier = 'Exceptional';
+  else if (total >= 70) ratingTier = 'High';
+  else if (total >= 50) ratingTier = 'Moderate';
 
   return {
     totalScore: total,
@@ -245,30 +255,34 @@ export function calculateMultiFactorConfidence(
       formatAndPlatform: {
         score: formatScore,
         max: 30,
-        label: 'Platform & Format Integrity',
-        details: type === 'url' ? `Recognized ${platform.toUpperCase()} endpoint with SSL handshake` : 'Verified image/video binary container and frame stream'
+        label: 'Platform & Format',
+        details: type === 'url'
+          ? `Link parsed to a recognized ${platform.toUpperCase()} URL`
+          : 'File decoded as a supported image/video format'
       },
       timestampFreshness: {
         score: timestampScore,
         max: 25,
-        label: 'Timestamp & Freshness Window',
-        details: 'Proof created within active challenge window; zero recycling detected'
+        label: 'Timestamp & Freshness',
+        details: 'Not checked in demo mode — content is not fetched or inspected'
       },
       contentMatching: {
         score: contentScore,
         max: 25,
-        label: 'Context & Keyword Matching',
-        details: 'Visual heuristics and text analysis match challenge parameters'
+        label: 'Content Match',
+        details: hasExtractedHandle
+          ? 'A handle was read from the link path; post contents were not inspected'
+          : 'Not checked in demo mode — post contents are not inspected'
       },
       identityOwnership: {
         score: identityScore,
         max: 20,
-        label: 'Account & Device Authentication',
-        details: hasConnectedAccount ? 'Direct match with linked social account' : 'Verified browser/session device signature'
+        label: 'Account Ownership',
+        details: hasConnectedAccount
+          ? 'Submitter has linked this platform account in their profile'
+          : 'No matching linked account — ownership is self-attested'
       }
-    },
-    detectedHashtags: ['#SocialOP', '#SocialOPChallenge', '#VerifiedOrbiter'],
-    verifiedAttributes: ['High Resolution', 'Recent Timestamp', 'Unmanipulated Proof']
+    }
   };
 }
 
@@ -286,16 +300,16 @@ export async function simulateVerificationPipeline(
 
   const initialSteps: VerificationStep[] = [
     { id: 'step_1', label: '🔗 Checking link structure & domain', status: 'in_progress' },
-    { id: 'step_2', label: '🌐 Detecting social platform & account', status: 'pending' },
-    { id: 'step_3', label: '🧠 Analyzing content & media timestamp', status: 'pending' },
-    { id: 'step_4', label: '🛡️ Compiling multi-factor verification score', status: 'pending' }
+    { id: 'step_2', label: '🌐 Identifying social platform from link', status: 'pending' },
+    { id: 'step_3', label: '🧾 Reviewing link for public-access signals', status: 'pending' },
+    { id: 'step_4', label: '🛡️ Estimating self-attested confidence', status: 'pending' }
   ];
 
   // If initial URL fails basic domain check
   if (!analysis.isValid || !analysis.isSupported) {
     onStepUpdate(0, { ...initialSteps[0], status: 'failed', detail: analysis.errorMessage });
     return {
-      submissionId: `sub_${Date.now()}`,
+      submissionId: crypto.randomUUID(),
       challengeId,
       url,
       platform: analysis.platform,
@@ -313,42 +327,32 @@ export async function simulateVerificationPipeline(
     };
   }
 
-  // Step 1: Link Recognized
-  await new Promise(r => setTimeout(r, 600));
-  onStepUpdate(0, { id: 'step_1', label: '🔗 Link recognized & domain verified', status: 'completed', detail: 'URL format valid & SSL secure' });
+  // Step 1: Link structure checked (format only — no network request is made)
+  await new Promise(r => setTimeout(r, 400));
+  onStepUpdate(0, { id: 'step_1', label: '🔗 Link format valid', status: 'completed', detail: 'URL is well-formed' });
 
-  // Step 2: Platform Detected
-  onStepUpdate(1, { id: 'step_2', label: `🌐 Connecting to ${analysis.platformName}...`, status: 'in_progress' });
-  await new Promise(r => setTimeout(r, 700));
-  onStepUpdate(1, { id: 'step_2', label: `🌐 ${analysis.platformName} account confirmed`, status: 'completed', detail: analysis.extractedHandle || 'Account identified' });
+  // Step 2: Platform identified from the link itself
+  onStepUpdate(1, { id: 'step_2', label: `🌐 Identifying ${analysis.platformName}...`, status: 'in_progress' });
+  await new Promise(r => setTimeout(r, 400));
+  onStepUpdate(1, { id: 'step_2', label: `🌐 ${analysis.platformName} link identified`, status: 'completed', detail: analysis.extractedHandle || 'Handle not present in link' });
 
-  // Step 3: Content Found
-  onStepUpdate(2, { id: 'step_3', label: '🧠 Scanning for media content & timestamp...', status: 'in_progress' });
-  await new Promise(r => setTimeout(r, 800));
+  // Step 3: Public-access review. We do NOT fetch the content, so the only
+  // signals available are the ones analyzeSocialUrl derived from the URL path
+  // (private/close-friends/story patterns). Flag those rather than inventing a scan.
+  onStepUpdate(2, { id: 'step_3', label: '🧾 Reviewing link for public-access signals...', status: 'in_progress' });
+  await new Promise(r => setTimeout(r, 400));
 
-  // Test special trigger: if url contains "fail", "broken", or "private"
-  const shouldFail = url.toLowerCase().includes('fail') || url.toLowerCase().includes('broken') || url.toLowerCase().includes('private');
-  if (shouldFail) {
-    const platformFailMessages: Record<string, string> = {
-      instagram: '🔒 This Instagram post appears to be private. Switch your account to Public in Settings → Privacy → Account Privacy, then retry.',
-      tiktok: '🌍 This TikTok video may not be available in your region, or the account is set to private. Check your privacy settings and regional availability.',
-      x: '🐦 This tweet appears to be from a protected account. You need to make your tweets public for verification.',
-      facebook: '🔐 This Facebook post has restricted visibility. Change post privacy to "Public" and try again.',
-      snapchat: '👻 Snapchat content is ephemeral. Make sure you\'ve posted to your public Story or Spotlight, not just to friends.',
-      youtube: '📺 This YouTube video is unlisted or private. Set it to Public for verification.',
-    };
-    const failMsg = platformFailMessages[analysis.platform] || "We couldn't confirm that this content matches the challenge. Make sure your post is public and links directly to your submission.";
-
-    onStepUpdate(2, { id: 'step_3', label: 'Content not found or private', status: 'failed', detail: 'Media was not found or privacy settings prevent scanning' });
+  if (analysis.isPrivateLikely) {
+    onStepUpdate(2, { id: 'step_3', label: 'Link looks private or restricted', status: 'failed', detail: 'The URL path suggests a private/close-friends link' });
     return {
-      submissionId: `sub_${Date.now()}`,
+      submissionId: crypto.randomUUID(),
       challengeId,
       url,
       platform: analysis.platform,
       status: 'failed',
-      confidenceScore: 0.15,
+      confidenceScore: 0,
       timestamp: new Date().toISOString(),
-      message: failMsg,
+      message: 'This link looks private or restricted. Make sure your post is public, then resubmit.',
       submissionType: 'url',
       checks: {
         linkValid: true,
@@ -359,23 +363,31 @@ export async function simulateVerificationPipeline(
     };
   }
 
-  onStepUpdate(2, { id: 'step_3', label: 'Public content located', status: 'completed', detail: 'Fresh activity timestamp verified' });
+  const publicDetail = analysis.isTemporaryLikely
+    ? 'Story/temporary link — may expire; a permanent post is recommended'
+    : 'No private-access markers found in the link';
+  onStepUpdate(2, { id: 'step_3', label: 'No private-access markers found', status: 'completed', detail: publicDetail });
 
-  // Step 4: Multi-factor confidence score calculation
-  onStepUpdate(3, { id: 'step_4', label: 'Compiling multi-factor verification score...', status: 'in_progress' });
-  await new Promise(r => setTimeout(r, 650));
-  
-  const confidenceBreakdown = calculateMultiFactorConfidence('url', analysis.platform, hasConnectedAccount, true);
+  // Step 4: Confidence estimate from locally-known signals only
+  onStepUpdate(3, { id: 'step_4', label: 'Estimating self-attested confidence...', status: 'in_progress' });
+  await new Promise(r => setTimeout(r, 400));
 
-  onStepUpdate(3, { 
-    id: 'step_4', 
-    label: `Verified 🎉 (${confidenceBreakdown.totalScore}% Confidence)`, 
-    status: 'completed', 
-    detail: `${confidenceBreakdown.ratingTier} Match` 
+  const confidenceBreakdown = calculateMultiFactorConfidence(
+    'url',
+    analysis.platform,
+    hasConnectedAccount,
+    !!analysis.extractedHandle
+  );
+
+  onStepUpdate(3, {
+    id: 'step_4',
+    label: `Accepted (self-attested) — ${confidenceBreakdown.totalScore}% confidence`,
+    status: 'completed',
+    detail: `${confidenceBreakdown.ratingTier} confidence estimate`
   });
 
   return {
-    submissionId: `sub_${Date.now()}`,
+    submissionId: crypto.randomUUID(),
     challengeId,
     url,
     platform: analysis.platform,
@@ -383,14 +395,14 @@ export async function simulateVerificationPipeline(
     confidenceScore: confidenceBreakdown.totalScore / 100,
     confidenceBreakdown,
     timestamp: new Date().toISOString(),
-    message: 'Challenge verified successfully! You earned +100 Social XP.',
+    message: 'Proof accepted. Note: SocialOP does not fetch your post — submissions are self-attested in this build.',
     detectedAccount: analysis.extractedHandle,
-    contentTypeDetected: 'Story / Video / Post',
+    contentTypeDetected: analysis.contentType,
     submissionType: 'url',
     checks: {
       linkValid: true,
       platformDetected: true,
-      contentFound: true,
+      contentFound: false,
       requirementsMet: true
     }
   };

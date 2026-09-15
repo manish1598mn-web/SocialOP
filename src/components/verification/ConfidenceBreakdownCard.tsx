@@ -37,10 +37,10 @@ export const ConfidenceBreakdownCard: React.FC<ConfidenceBreakdownCardProps> = (
           <ShieldCheck size={20} color="var(--color-primary)" />
           <div>
             <h4 style={{ margin: 0, fontSize: 'var(--text-sm)', fontWeight: 800, color: 'var(--color-text-primary)' }}>
-              Multi-Factor Confidence Analysis
+              Self-Attested Confidence Estimate
             </h4>
             <span style={{ fontSize: '11px', color: 'var(--color-text-muted)' }}>
-              Verified via Automated Social API Pipeline
+              Demo mode — links are not fetched or inspected
             </span>
           </div>
         </div>

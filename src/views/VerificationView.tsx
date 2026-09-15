@@ -223,9 +223,9 @@ export const VerificationView: React.FC = () => {
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--color-success)', fontWeight: 700 }}>
               <Check size={14} />
-              <span>{targetPlatform ? targetPlatform.toUpperCase() : 'ACCOUNT'} Connected ({connectedAccount.username})</span>
+              <span>{targetPlatform ? targetPlatform.toUpperCase() : 'ACCOUNT'} linked ({connectedAccount.username})</span>
             </div>
-            <span style={{ color: 'var(--color-text-muted)', fontSize: '11px' }}>Auto-Matched</span>
+            <span style={{ color: 'var(--color-text-muted)', fontSize: '11px' }}>Adds confidence</span>
           </div>
         ) : (
           <div
@@ -279,7 +279,7 @@ export const VerificationView: React.FC = () => {
             >
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', color: 'var(--color-success)', fontWeight: 800, marginBottom: '6px' }}>
                 <CheckCircle2 size={24} />
-                <span style={{ fontSize: '1.1rem' }}>CHALLENGE VERIFIED!</span>
+                <span style={{ fontSize: '1.1rem' }}>PROOF ACCEPTED</span>
               </div>
               <p className="text-body-sm" style={{ color: 'var(--color-text-secondary)', margin: 0 }}>
                 {verificationResult.message}
