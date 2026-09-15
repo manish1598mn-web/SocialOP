@@ -407,6 +407,20 @@ class ChallengeService {
     return this.user;
   }
 
+  /**
+   * Overwrite the authoritative progression fields from a server response
+   * (Phase 5e). On the cloud path the server's award_completion RPC is the
+   * source of truth for XP/level/streak, so the local optimistic math is
+   * replaced rather than added to (avoids double-counting).
+   */
+  public applyServerProgress(progress: { xp?: number; level?: number; streak?: number }): User {
+    if (typeof progress.xp === 'number') this.user.xp = progress.xp;
+    if (typeof progress.level === 'number') this.user.level = progress.level;
+    if (typeof progress.streak === 'number') this.user.streakDays = progress.streak;
+    this.saveToStorage();
+    return this.user;
+  }
+
   public logout() {
     this.user = { ...INITIAL_USER };
     this.saveToStorage();

@@ -63,7 +63,7 @@ interface AppContextValue {
   updateChallengeProgress: (challengeId: string, stage: ChallengeProgressStage) => void;
   dumpChallenge: (challengeId: string, reason?: DumpFeedbackReason, onUndo?: () => void) => Challenge | undefined;
   undoDumpChallenge: (challengeId: string) => Challenge | undefined;
-  completeChallenge: (challengeId: string, url: string) => Promise<boolean>;
+  completeChallenge: (challengeId: string, url: string, serverProgress?: { xp?: number; level?: number; streak?: number }) => Promise<boolean>;
   createChallenge: (data: {
     title: string;
     description: string;
@@ -266,12 +266,22 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return nextChallenge;
   }, [refreshData, showToast, undoDumpChallenge]);
 
-  const completeChallenge = useCallback(async (challengeId: string, url: string): Promise<boolean> => {
+  const completeChallenge = useCallback(async (challengeId: string, url: string, serverProgress?: { xp?: number; level?: number; streak?: number }): Promise<boolean> => {
     try {
       const challenge = challengeService.getChallengeById(challengeId);
       if (!challenge) return false;
 
+      // Local completion handles bookkeeping (mission status, proof feed, activity)
+      // and computes optimistic XP.
       const result = challengeService.completeChallenge(challengeId, url);
+
+      // On the cloud path the server is authoritative for XP/level/streak, so
+      // overwrite the optimistic local values with the server's (no double-count).
+      if (serverProgress) {
+        challengeService.applyServerProgress(serverProgress);
+      }
+      const xpEarned = result.xpEarned;
+
       const updatedUser = challengeService.getUser();
       const newlyUnlocked = trophyService.syncWithUserStats(updatedUser);
       if (newlyUnlocked.length > 0) {
@@ -283,7 +293,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setCompletionSummary({
         challenge,
         url,
-        xpEarned: result.xpEarned,
+        xpEarned,
         creditsEarned: result.creatorCreditEarned,
         unlockedCreator: result.creatorModeUnlocked
       });

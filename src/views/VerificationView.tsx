@@ -12,6 +12,7 @@ import { Button } from '../components/common/Button';
 import { EmptyState } from '../components/common/EmptyState';
 import { ErrorState } from '../components/common/ErrorState';
 import { challengeService } from '../services/challengeService';
+import { cloudVerificationService } from '../services/cloudVerificationService';
 import type { VerificationStep, VerificationStatus, VerificationResult } from '../types';
 import { ArrowLeft, ShieldCheck, CheckCircle2, Check, Clipboard, ExternalLink } from 'lucide-react';
 import { useToast } from '../context/ToastContext';
@@ -93,10 +94,44 @@ export const VerificationView: React.FC = () => {
     setVerificationResult(null);
     updateChallengeProgress(activeChallenge.id, 'verifying');
 
+    const challengeId = activeChallenge.id;
+    const submittedUrl = url;
+
     try {
+      // Server-authoritative path: the Edge Function does a real fetch and the
+      // award RPC grants XP against that verification. Falls back to the local
+      // (offline/demo) pipeline when cloud is not configured.
+      if (cloudVerificationService.isAvailable()) {
+        const markAll = (status: VerificationStep['status'], detail?: string) =>
+          setSteps(prev => prev.map(s => ({ ...s, status, detail })));
+
+        markAll('in_progress');
+        const cloud = await cloudVerificationService.verifyProof(challengeId, submittedUrl);
+        markAll(cloud.status === 'verified' ? 'completed' : 'failed', cloud.message);
+        setVerificationStatus(cloud.status);
+
+        if (cloud.status === 'verified') {
+          showToast('Proof accepted! 🎉', 'success', { icon: '🎉' });
+          updateChallengeProgress(challengeId, 'verified');
+          completionTimerRef.current = setTimeout(async () => {
+            // Award XP server-side (authoritative), then complete locally for
+            // bookkeeping while reconciling XP/level/streak from the server.
+            const award = await cloudVerificationService.awardCompletion(challengeId, submittedUrl);
+            completeChallenge(
+              challengeId,
+              submittedUrl,
+              award.success ? { xp: award.xp, level: award.level, streak: award.streak } : undefined
+            );
+          }, 1800);
+        } else {
+          setErrorMessage(cloud.message);
+        }
+        return;
+      }
+
       const result = await simulateVerificationPipeline(
-        activeChallenge.id,
-        url,
+        challengeId,
+        submittedUrl,
         (stepIndex, updatedStep) => {
           setSteps(prev => {
             const next = [...prev];
@@ -116,9 +151,7 @@ export const VerificationView: React.FC = () => {
 
       if (result.status === 'verified') {
         showToast('Proof accepted! 🎉', 'success', { icon: '🎉' });
-        updateChallengeProgress(activeChallenge.id, 'verified');
-        const challengeId = activeChallenge.id;
-        const submittedUrl = url;
+        updateChallengeProgress(challengeId, 'verified');
         completionTimerRef.current = setTimeout(() => {
           completeChallenge(challengeId, submittedUrl);
         }, 1800);
