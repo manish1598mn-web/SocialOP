@@ -42,7 +42,7 @@ export const ProofStoryModal: React.FC<ProofStoryModalProps> = ({
   const [localProofs, setLocalProofs] = useState<CommunityProof[]>(proofs);
 
   const duration = 6000; // 6 seconds per story
-  const intervalRef = useRef<any>(null);
+  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   useEffect(() => {
     setCurrentIndex(initialIndex);
@@ -88,7 +88,9 @@ export const ProofStoryModal: React.FC<ProofStoryModalProps> = ({
       });
     }, stepMs);
 
-    return () => clearInterval(intervalRef.current);
+    return () => {
+      if (intervalRef.current) clearInterval(intervalRef.current);
+    };
   }, [isOpen, isPaused, handleNext]);
 
   // Keyboard navigation

@@ -3,6 +3,7 @@ import { useApp } from '../../context/AppContext';
 import { commentService } from '../../services/commentService';
 import type { CommentItem, AppView } from '../../types';
 import { formatRelativeTime } from '../../utils/formatTime';
+import { getErrorMessage } from '../../utils/errors';
 import { MessageSquare, Heart, Send, Sparkles } from 'lucide-react';
 import { Button } from '../common/Button';
 import { useToast } from '../../context/ToastContext';
@@ -40,8 +41,8 @@ export const ChallengeCommentsSection: React.FC<ChallengeCommentsSectionProps> =
       setComments(prev => [newComment, ...prev]);
       setCommentText('');
       showToast('Comment dropped in orbit! 💬', 'success');
-    } catch (err: any) {
-      showToast(err.message || 'Failed to post comment', 'danger');
+    } catch (err: unknown) {
+      showToast(getErrorMessage(err, 'Failed to post comment'), 'danger');
     } finally {
       setSubmitting(false);
     }

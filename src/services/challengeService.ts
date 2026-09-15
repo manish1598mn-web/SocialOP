@@ -14,7 +14,8 @@ import type {
   ActivityEvent,
   AuthProvider,
   CommunityProof,
-  NotificationItem
+  NotificationItem,
+  ContentType
 } from '../types';
 import { 
   INITIAL_CHALLENGES, 
@@ -94,6 +95,19 @@ const CHALLENGE_KEY_CHAIN = [
   'socialop_challenges_v3',
   'socialop_challenges_v2'
 ];
+
+const VALID_CONTENT_TYPES: readonly ContentType[] = [
+  'story', 'post', 'reel', 'video', 'tweet', 'short', 'photo', 'other'
+];
+
+/** Narrow a free-form analyzed content-type string to a valid ContentType,
+ *  falling back to the challenge's declared type when it isn't recognized. */
+const toContentType = (raw: string | undefined, fallback: ContentType): ContentType => {
+  const lowered = raw?.toLowerCase();
+  return (VALID_CONTENT_TYPES as readonly string[]).includes(lowered ?? '')
+    ? (lowered as ContentType)
+    : fallback;
+};
 
 class ChallengeService {
   private challenges: Challenge[] = [];
@@ -840,7 +854,7 @@ class ChallengeService {
       challengeId,
       challengeTitle: challenge.title,
       platform: proofPlatform,
-      contentType: (analyzed.contentType?.toLowerCase() as any) || challenge.contentType,
+      contentType: toContentType(analyzed.contentType, challenge.contentType),
       authorHandle: `@${this.user.username}`,
       authorName: this.user.displayName,
       authorAvatar: this.user.avatar,

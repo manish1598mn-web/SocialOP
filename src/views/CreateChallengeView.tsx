@@ -12,6 +12,7 @@ import { HowItWorksModal } from '../components/common/HowItWorksModal';
 import { draftService, type ChallengeDraft } from '../services/draftService';
 import { challengeService } from '../services/challengeService';
 import { activateOnKey } from '../utils/a11y';
+import { getErrorMessage } from '../utils/errors';
 
 const CATEGORIES: ChallengeCategory[] = ['fun', 'social', 'friends', 'creative', 'photo', 'video', 'conversation', 'random'];
 
@@ -119,8 +120,8 @@ export const CreateChallengeView: React.FC = () => {
       setPublishedChallenge(result.challenge);
       draftService.deleteDraft();
       setPendingDraft(null);
-    } catch (err: any) {
-      showToast(err.message || 'Failed to create challenge', 'danger');
+    } catch (err: unknown) {
+      showToast(getErrorMessage(err, 'Failed to create challenge'), 'danger');
     } finally {
       setIsPublishing(false);
     }

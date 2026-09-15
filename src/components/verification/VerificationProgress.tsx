@@ -13,7 +13,7 @@ export const VerificationProgress: React.FC<VerificationProgressProps> = ({ step
   const isScanning = status === 'validating_url' || status === 'analyzing' || status === 'fetching_content';
 
   useEffect(() => {
-    let interval: any;
+    let interval: ReturnType<typeof setInterval> | undefined;
     if (isScanning) {
       const startTime = Date.now();
       interval = setInterval(() => {

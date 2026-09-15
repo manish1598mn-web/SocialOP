@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { fireConfetti } from '../../utils/confetti';
-import type { DailyQuest } from '../../types';
+import type { DailyQuest, AppView } from '../../types';
 import { leaderboardService } from '../../services/leaderboardService';
 import { sounds } from '../../utils/soundEffects';
 import { useApp } from '../../context/AppContext';
@@ -8,7 +8,7 @@ import { useToast } from '../../context/ToastContext';
 import { Clock, Check, Sparkles, Gift, ArrowRight } from 'lucide-react';
 
 interface DailyQuestsCardProps {
-  onNavigateAction?: (view: any) => void;
+  onNavigateAction?: (view: AppView) => void;
 }
 
 export const DailyQuestsCard: React.FC<DailyQuestsCardProps> = ({ onNavigateAction }) => {

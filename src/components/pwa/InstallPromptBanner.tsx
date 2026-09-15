@@ -14,7 +14,7 @@ export const InstallPromptBanner: React.FC = () => {
   const [showIosGuide, setShowIosGuide] = useState(false);
 
   // Detect iOS Safari
-  const isIos = /iPad|iPhone|iPod/.test(navigator.userAgent) && !(window as any).MSStream;
+  const isIos = /iPad|iPhone|iPod/.test(navigator.userAgent) && !(window as Window & { MSStream?: unknown }).MSStream;
 
   useEffect(() => {
     const dismissed = localStorage.getItem(DISMISS_KEY) || localStorage.getItem('chally_pwa_dismissed_v1');

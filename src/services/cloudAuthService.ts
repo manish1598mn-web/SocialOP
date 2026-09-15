@@ -2,6 +2,38 @@ import { supabase, isCloudConfigured } from './supabaseClient';
 import type { User } from '../types';
 import { calculateLevel } from './gamificationService';
 
+/** Minimal shape of the Supabase auth user we read (metadata is untyped JSON). */
+interface SupabaseAuthUser {
+  id: string;
+  email?: string | null;
+  user_metadata?: {
+    username?: string;
+    display_name?: string;
+    full_name?: string;
+    avatar_url?: string;
+    picture?: string;
+  } | null;
+}
+
+/** Minimal shape of a row in the `profiles` table. All progression columns are
+ *  optional because older rows predate them; the mapper defaults them safely. */
+interface ProfileRow {
+  id: string;
+  username: string;
+  display_name: string;
+  avatar_url?: string | null;
+  bio?: string | null;
+  xp?: number;
+  streak?: number;
+  level?: number;
+  creator_credits?: number;
+  creator_score?: number;
+  creator_unlocked?: boolean;
+  completed_challenges_count?: number;
+  created_challenges_count?: number;
+  total_participants_sum?: number;
+}
+
 export interface CloudAuthResponse {
   success: boolean;
   user?: User;
@@ -211,7 +243,7 @@ class CloudAuthService {
    * Fetches the user profile from the PostgreSQL `profiles` table.
    * If the profile doesn't exist, automatically creates it to prevent FK constraint failures.
    */
-  public async ensureProfile(user: any): Promise<User> {
+  public async ensureProfile(user: SupabaseAuthUser): Promise<User> {
     if (!isCloudConfigured() || !supabase) {
       return this.mapSupabaseUser(user);
     }
@@ -369,7 +401,7 @@ class CloudAuthService {
    * from the row (or honest new-user defaults) — never hardcoded Gold-tier
    * values (A50). nextLevelXp is derived from the real level curve (A51).
    */
-  private mapProfileRowToUser(data: any): User {
+  private mapProfileRowToUser(data: ProfileRow): User {
     const xp = typeof data.xp === 'number' ? data.xp : 0;
     const level = calculateLevel(xp);
     return {
@@ -399,7 +431,7 @@ class CloudAuthService {
    * Fallback mapping from the auth user when no profile row could be read.
    * Uses only auth metadata; same honest new-user defaults as the row mapper.
    */
-  private mapSupabaseUser(user: any): User {
+  private mapSupabaseUser(user: SupabaseAuthUser): User {
     const meta = user.user_metadata || {};
     return {
       id: user.id,

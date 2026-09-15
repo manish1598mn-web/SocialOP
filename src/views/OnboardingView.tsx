@@ -18,6 +18,9 @@ import type { AuthProvider } from '../types';
 import { PERSONA_AVATAR_PRESETS } from '../utils/personaAvatars';
 import { activateOnKey } from '../utils/a11y';
 
+type PersonaFilter = 'all' | 'viral' | 'live' | 'audio' | 'lifestyle' | 'tech';
+type Gender = 'prefer-not-to-say' | 'male' | 'female' | 'non-binary' | 'other';
+
 const INTEREST_CHIPS = [
   { label: 'Funny', emoji: '😂', sample: 'Send an absurd out-of-context meme to a group chat and screenshot reaction' },
   { label: 'Friends', emoji: '👫', sample: 'Challenge a friend to a 30-second thumb war or compliment challenge' },
@@ -77,8 +80,8 @@ export const OnboardingView: React.FC = () => {
   const [displayName, setDisplayName] = useState('');
   const [age, setAge] = useState<number>(18);
   const [selectedAvatar, setSelectedAvatar] = useState(PERSONA_AVATAR_PRESETS[0]);
-  const [personaFilter, setPersonaFilter] = useState<'all' | 'viral' | 'live' | 'audio' | 'lifestyle' | 'tech'>('all');
-  const [gender, setGender] = useState<'prefer-not-to-say' | 'male' | 'female' | 'non-binary' | 'other'>('prefer-not-to-say');
+  const [personaFilter, setPersonaFilter] = useState<PersonaFilter>('all');
+  const [gender, setGender] = useState<Gender>('prefer-not-to-say');
   const [bio, setBio] = useState(PERSONA_AVATAR_PRESETS[0].suggestedCatchphrase || 'Ready for social challenges! ✨');
 
   // Step 2: Vibes & Goals
@@ -946,7 +949,7 @@ export const OnboardingView: React.FC = () => {
                     </div>
                     <select
                       value={gender}
-                      onChange={e => setGender(e.target.value as any)}
+                      onChange={e => setGender(e.target.value as Gender)}
                       className="input-field"
                       style={{
                         cursor: 'pointer',
@@ -1042,20 +1045,20 @@ export const OnboardingView: React.FC = () => {
 
                   {/* Content Type Filter Chips */}
                   <div className="persona-category-scroll">
-                    {[
+                    {([
                       { id: 'all', label: `All (${PERSONA_AVATAR_PRESETS.length})` },
                       { id: 'viral', label: '⚡ Viral & Reels' },
                       { id: 'live', label: '🟣 Live & Gaming' },
                       { id: 'audio', label: '🎙️ Audio & Takes' },
                       { id: 'lifestyle', label: '✨ Drip & Gym' },
                       { id: 'tech', label: '🤖 AI & Code' }
-                    ].map(tab => {
+                    ] as { id: PersonaFilter; label: string }[]).map(tab => {
                       const isTabActive = personaFilter === tab.id;
                       return (
                         <button
                           key={tab.id}
                           type="button"
-                          onClick={() => setPersonaFilter(tab.id as any)}
+                          onClick={() => setPersonaFilter(tab.id)}
                           style={{
                             padding: '4px 10px',
                             borderRadius: 'var(--radius-full)',
