@@ -45,18 +45,29 @@ export const CompletionCelebration: React.FC<CompletionCelebrationProps> = ({
   useEffect(() => {
     sounds.playSquadFanfare();
 
-    const end = Date.now() + 1200;
+    // Respect the user's reduced-motion preference (register F12): skip the
+    // continuous confetti animation loop and the level-up particle burst for
+    // users who opt out of non-essential motion. The informational UI (share
+    // section, level-up panel) still appears; only the motion is suppressed.
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
     const colors = ['#6D3DF5', '#FF4D8D', '#00D2B4', '#FF8A3D', '#2979FF'];
     let rafId = 0;
 
-    const frame = () => {
-      confetti({ particleCount: 4, angle: 60, spread: 55, origin: { x: 0 }, colors });
-      confetti({ particleCount: 4, angle: 120, spread: 55, origin: { x: 1 }, colors });
-      if (Date.now() < end) {
-        rafId = requestAnimationFrame(frame);
-      }
-    };
-    rafId = requestAnimationFrame(frame);
+    if (!prefersReducedMotion) {
+      const end = Date.now() + 1200;
+      const frame = () => {
+        confetti({ particleCount: 4, angle: 60, spread: 55, origin: { x: 0 }, colors });
+        confetti({ particleCount: 4, angle: 120, spread: 55, origin: { x: 1 }, colors });
+        if (Date.now() < end) {
+          rafId = requestAnimationFrame(frame);
+        }
+      };
+      rafId = requestAnimationFrame(frame);
+    }
 
     const shareTimer = setTimeout(() => setShowShareSection(true), 1500);
 
@@ -65,12 +76,14 @@ export const CompletionCelebration: React.FC<CompletionCelebrationProps> = ({
       levelTimer = setTimeout(() => {
         setShowLevelUp(true);
         sounds.playLevelUp();
-        confetti({
-          particleCount: 80,
-          spread: 100,
-          origin: { y: 0.5 },
-          colors: ['#6D3DF5', '#FFB800', '#FF4D8D']
-        });
+        if (!prefersReducedMotion) {
+          confetti({
+            particleCount: 80,
+            spread: 100,
+            origin: { y: 0.5 },
+            colors: ['#6D3DF5', '#FFB800', '#FF4D8D']
+          });
+        }
       }, 800);
     }
 
