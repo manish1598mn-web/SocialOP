@@ -140,7 +140,8 @@ export const OnboardingView: React.FC = () => {
       gender,
       interests: selectedInterests,
       avatar: selectedAvatar.url,
-      bio: bio.trim() || 'Ready for social challenges! ✨'
+      bio: bio.trim() || 'Ready for social challenges! ✨',
+      dailyGoal: selectedGoal
     });
 
     showToast(`Welcome to SocialOP, @${cleanUsername}! 🎉 (+100 XP Welcome Bounty)`, 'success');

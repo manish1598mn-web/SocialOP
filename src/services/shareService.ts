@@ -28,7 +28,8 @@ class ShareService {
 
   public getCanonicalUrl(challengeId: string): string {
     const origin = typeof window !== 'undefined' ? window.location.origin : 'https://socialop.app';
-    return `${origin}/#challenge=${challengeId}`;
+    // Encode the id so any special characters can't break the fragment (A77).
+    return `${origin}/#challenge=${encodeURIComponent(challengeId)}`;
   }
 
   public trackShare(challengeId: string, _platform: string): number {
@@ -135,7 +136,10 @@ class ShareService {
         bgColor: '#fefefeff',
         isDirectLinkSupported: false,
         formatText: () => this.generateShareText(challenge, 'snapchat', isCreator),
-        shareUrlTemplate: (url) => `snapchat://creativeKit?attachmentUrl=${encodeURIComponent(url)}`
+        // Snapchat has no web share-intent; the ShareModal copies the caption and
+        // opens the app. (Was a snapchat://creativeKit deep link that is dead on
+        // web/desktop — A76.)
+        shareUrlTemplate: () => 'https://www.snapchat.com/'
       },
       {
         platform: 'tiktok',

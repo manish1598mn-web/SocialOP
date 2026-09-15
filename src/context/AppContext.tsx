@@ -47,7 +47,7 @@ interface AppContextValue {
   login: (provider: AuthProvider, identifier?: string) => void;
   loginWithPersona: (persona: Partial<User>) => void;
   updateUserProfile: (updates: Partial<User>) => void;
-  signup: (provider: AuthProvider, data: { username: string; displayName: string; age?: number; gender?: string; interests: string[]; avatar?: string; bio?: string }) => void;
+  signup: (provider: AuthProvider, data: { username: string; displayName: string; age?: number; gender?: string; interests: string[]; avatar?: string; bio?: string; dailyGoal?: string }) => void;
   logout: () => void;
   connectSocialAccount: (platform: SocialPlatform, username: string) => void;
   disconnectSocialAccount: (platform: SocialPlatform) => void;
@@ -175,7 +175,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     refreshData();
   }, [refreshData]);
 
-  const signup = useCallback((provider: AuthProvider, data: { username: string; displayName: string; age?: number; gender?: string; interests: string[]; avatar?: string; bio?: string }) => {
+  const signup = useCallback((provider: AuthProvider, data: { username: string; displayName: string; age?: number; gender?: string; interests: string[]; avatar?: string; bio?: string; dailyGoal?: string }) => {
     challengeService.signup(provider, data);
     refreshData();
   }, [refreshData]);

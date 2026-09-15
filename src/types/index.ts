@@ -128,6 +128,8 @@ export interface User {
   age?: number;
   gender?: string;
   interests?: string[];
+  /** Onboarding daily-pace preference (e.g. 'casual' | 'active' | 'grind'). */
+  dailyGoal?: string;
   isGuest?: boolean;
   authProvider?: AuthProvider;
   connectedAccounts: ConnectedSocialAccount[];

@@ -315,7 +315,7 @@ class ChallengeService {
     return this.user;
   }
 
-  public signup(provider: AuthProvider, data: { username: string; displayName: string; age?: number; gender?: string; interests?: string[]; avatar?: string; bio?: string }): User {
+  public signup(provider: AuthProvider, data: { username: string; displayName: string; age?: number; gender?: string; interests?: string[]; avatar?: string; bio?: string; dailyGoal?: string }): User {
     const cleanUsername = data.username.toLowerCase().replace(/[^a-z0-9_]/g, '') || 'challenger';
     
     this.user = {
@@ -339,6 +339,7 @@ class ChallengeService {
       age: data.age || 18,
       gender: data.gender || 'prefer-not-to-say',
       interests: data.interests || ['fun', 'social'],
+      dailyGoal: data.dailyGoal || 'active',
       isGuest: false,
       authProvider: provider,
       loginMethods: [
