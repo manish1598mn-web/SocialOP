@@ -33,7 +33,7 @@ import { TrophyRoomModal } from '../components/gamification/TrophyRoomModal';
 import { CosmicBadgeCard } from '../components/gamification/CosmicBadgeCard';
 import { PersonaSelectorModal } from '../components/common/PersonaSelectorModal';
 import { ConfirmationDialog } from '../components/common/ConfirmationDialog';
-import { AvatarPreset } from '../utils/personaAvatars';
+import type { AvatarPreset } from '../utils/personaAvatars';
 import type { Achievement, AuthProvider } from '../types';
 import { useToast } from '../context/ToastContext';
 import { usePwaInstall } from '../hooks/usePwaInstall';

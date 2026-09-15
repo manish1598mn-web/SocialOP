@@ -27,9 +27,6 @@ export interface AvatarPreset {
   suggestedCatchphrase: string;
 }
 
-// Runtime export to satisfy bundler/browser cache compatibility
-export const AvatarPreset = {} as any;
-
 const svgToUri = (svg: string) => `data:image/svg+xml;utf8,${encodeURIComponent(svg.trim())}`;
 
 // 1. REELS PRODIGY (TikTok, Reels & Shorts Viral Star)

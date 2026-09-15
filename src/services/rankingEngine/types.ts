@@ -122,12 +122,4 @@ export interface RankingPipelineOptions {
   timeContextMinutes?: number;
 }
 
-// Runtime exports to guarantee browser/bundler module compatibility
-export const ChallengeInteractionEvent = {} as any;
-export const ChallengeInteractionType = {} as any;
-export const UserPreferenceProfile = {} as any;
-export const ChallengeQualityMetrics = {} as any;
-export const RecommendationBucket = {} as any;
-export const RankedChallenge = {} as any;
-export const ChallengeChainLink = {} as any;
-export const RankingPipelineOptions = {} as any;
+

@@ -281,22 +281,6 @@ class PreferenceProfileService {
     return profile;
   }
 
-  /**
-   * Returns recent interaction history for explainability and inspection.
-   */
-  public getRecentEvents(limit = 10): ChallengeInteractionEvent[] {
-    return [...this.events].reverse().slice(0, limit);
-  }
-
-  /**
-   * Resets profile back to cold-start state.
-   */
-  public resetProfile(user: User): UserPreferenceProfile {
-    localStorage.removeItem(STORAGE_KEYS.PROFILE);
-    localStorage.removeItem(STORAGE_KEYS.EVENTS);
-    this.events = [];
-    return this.initializeProfile(user);
-  }
 }
 
 export const preferenceProfileService = new PreferenceProfileService();

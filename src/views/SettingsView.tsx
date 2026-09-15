@@ -9,7 +9,7 @@ import { Button } from '../components/common/Button';
 import { usePwaInstall } from '../hooks/usePwaInstall';
 import { PersonaSelectorModal } from '../components/common/PersonaSelectorModal';
 import { ConfirmationDialog } from '../components/common/ConfirmationDialog';
-import { AvatarPreset } from '../utils/personaAvatars';
+import type { AvatarPreset } from '../utils/personaAvatars';
 import { analyticsService } from '../services/analyticsService';
 import {
   ArrowLeft,
