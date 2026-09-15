@@ -247,10 +247,6 @@ class ChallengeService {
     return this.notifications.filter(n => !n.read).length;
   }
 
-  public getUnreadCount(): number {
-    return this.getUnreadNotificationCount();
-  }
-
   public markNotificationRead(id: string) {
     const notif = this.notifications.find(n => n.id === id);
     if (notif) {
@@ -1312,10 +1308,6 @@ class ChallengeService {
       localStorage.removeItem('socialop_comments_v2');
       localStorage.removeItem('socialop_daily_quests_v2');
     } catch {}
-  }
-
-  public resetDemoData() {
-    this.resetAllData();
   }
 
   public searchChallenges(query: string): Challenge[] {

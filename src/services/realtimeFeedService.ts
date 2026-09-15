@@ -97,30 +97,19 @@ class RealtimeFeedService {
     return event;
   }
 
-  public recordUserAction(
-    type: CommunityActivityEvent['type'],
-    challengeId: string,
-    challengeTitle: string,
-    platform: SocialPlatform,
-    userName: string = 'You',
-    userHandle: string = '@you',
-    userAvatar: string = 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100',
-    xpEarned?: number
-  ) {
-    const newEvent: CommunityActivityEvent = {
-      id: `comm_user_${Date.now()}`,
-      type,
-      challengerName: userName,
-      challengerHandle: userHandle,
-      challengerAvatar: userAvatar,
-      challengeId,
-      challengeTitle,
-      platform,
-      timestamp: 'Just now',
-      xpEarned,
-      reactions: { fire: 1, cheer: 1, hype: 1 }
+  private buildSimulatedEvent(idPrefix: string): CommunityActivityEvent | null {
+    // The simulation pool is intentionally empty (no fabricated community
+    // activity). Guard against it so we never spread `undefined` into a typed
+    // event, which previously produced malformed feed entries and an
+    // "undefined completed a challenge!" notification (register A7/A8).
+    if (SIMULATED_POOL.length === 0) return null;
+    const template = SIMULATED_POOL[Math.floor(Math.random() * SIMULATED_POOL.length)];
+    return {
+      id: `${idPrefix}_${crypto.randomUUID()}`,
+      ...template,
+      timestamp: new Date().toISOString(),
+      reactions: { fire: 0, cheer: 0, hype: 0 }
     };
-    this.addEvent(newEvent, false);
   }
 
   public toggleSimulation(): boolean {
@@ -140,21 +129,9 @@ class RealtimeFeedService {
     if (this.simulationInterval) return;
     this.isSimulating = true;
 
-    // Pulse realistic social actions every 22 seconds
     this.simulationInterval = setInterval(() => {
-      const template = SIMULATED_POOL[Math.floor(Math.random() * SIMULATED_POOL.length)];
-      const newEvent: CommunityActivityEvent = {
-        id: `comm_sim_${Date.now()}`,
-        ...template,
-        timestamp: 'Just now',
-        reactions: {
-          fire: Math.floor(Math.random() * 8) + 3,
-          cheer: Math.floor(Math.random() * 6) + 2,
-          hype: Math.floor(Math.random() * 12) + 4
-        }
-      };
-
-      this.addEvent(newEvent, false);
+      const newEvent = this.buildSimulatedEvent('comm_sim');
+      if (newEvent) this.addEvent(newEvent, false);
     }, 22000);
   }
 
@@ -166,19 +143,9 @@ class RealtimeFeedService {
     this.isSimulating = false;
   }
 
-  public triggerManualSimulation(): CommunityActivityEvent {
-    const template = SIMULATED_POOL[Math.floor(Math.random() * SIMULATED_POOL.length)];
-    const newEvent: CommunityActivityEvent = {
-      id: `comm_manual_${Date.now()}`,
-      ...template,
-      timestamp: 'Just now',
-      reactions: {
-        fire: Math.floor(Math.random() * 5) + 5,
-        cheer: Math.floor(Math.random() * 5) + 3,
-        hype: Math.floor(Math.random() * 8) + 8
-      }
-    };
-    this.addEvent(newEvent, true);
+  public triggerManualSimulation(): CommunityActivityEvent | null {
+    const newEvent = this.buildSimulatedEvent('comm_manual');
+    if (newEvent) this.addEvent(newEvent, true);
     return newEvent;
   }
 }

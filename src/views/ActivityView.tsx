@@ -42,7 +42,11 @@ export const ActivityView: React.FC = () => {
 
   const handleTriggerSim = () => {
     const ev = realtimeFeedService.triggerManualSimulation();
-    showToast(`New Live Event from ${ev.challengerName}! 🚀`, 'info');
+    if (ev) {
+      showToast(`New Live Event from ${ev.challengerName}! 🚀`, 'info');
+    } else {
+      showToast('No demo community activity available yet.', 'info');
+    }
   };
 
   const handleTakeChallenge = (challengeId: string) => {
