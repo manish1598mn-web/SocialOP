@@ -56,11 +56,21 @@ export function analyzeSocialUrl(
     };
   }
 
-  // Regex to test basic web URL format
-  const urlPattern = /^(https?:\/\/)?([\da-z.-]+)\.([a-z.]{2,6})([/\w .-]*)*\/?(\?.*)?$/i;
-  const isUrlValid = urlPattern.test(url) || url.startsWith('http://') || url.startsWith('https://');
+  // Parse the URL properly. A valid link must resolve to a real http(s) origin
+  // with a hostname containing a dot (rejects "http://", "https://foo", etc.).
+  let parsedUrl: URL | null = null;
+  try {
+    parsedUrl = new URL(url.startsWith('http://') || url.startsWith('https://') ? url : `https://${url}`);
+  } catch {
+    parsedUrl = null;
+  }
 
-  if (!isUrlValid) {
+  const isUrlValid =
+    parsedUrl !== null &&
+    (parsedUrl.protocol === 'http:' || parsedUrl.protocol === 'https:') &&
+    parsedUrl.hostname.includes('.');
+
+  if (!isUrlValid || parsedUrl === null) {
     return {
       isValid: false,
       isSupported: false,
@@ -73,8 +83,22 @@ export function analyzeSocialUrl(
     };
   }
 
-  // Normalize URL for checks
-  const normalize = (u: string) => u.toLowerCase().trim().replace(/\/+$/, '');
+  // Hostname is used for platform matching so a lookalike path segment
+  // (e.g. evil.tld/?ref=instagram.com) can never be mistaken for a platform.
+  const hostname = parsedUrl.hostname.toLowerCase().replace(/^www\./, '').replace(/^m\./, '');
+
+  // Canonicalize for duplicate comparison: drop protocol, www./m. prefixes,
+  // the query string and trailing slashes so trivial variations still collide.
+  const normalize = (u: string): string => {
+    try {
+      const p = new URL(u.startsWith('http://') || u.startsWith('https://') ? u : `https://${u}`);
+      const host = p.hostname.toLowerCase().replace(/^www\./, '').replace(/^m\./, '');
+      const path = p.pathname.replace(/\/+$/, '');
+      return `${host}${path}`.toLowerCase();
+    } catch {
+      return u.toLowerCase().trim().replace(/\/+$/, '');
+    }
+  };
   const normalizedInput = normalize(url);
 
   // Check duplicate submission
@@ -95,11 +119,21 @@ export function analyzeSocialUrl(
     }
   }
 
-  // Detect platform & extract entity identifiers
+  // Detect platform & extract entity identifiers.
+  // Skip the catch-all 'universal'/'other' entries so real platforms are matched
+  // first; their /https?:\/\// pattern would otherwise swallow every URL.
   for (const [key, config] of Object.entries(PLATFORM_CONFIGS)) {
-    if (key === 'other') continue;
-    for (const pattern of config.domainPatterns) {
-      if (pattern.test(url)) {
+    if (key === 'universal' || key === 'other') continue;
+    // Match against the parsed hostname, not the raw string.
+    const hostMatches = config.domainPatterns.some(pattern => {
+      // Derive the bare domain the pattern targets and require an exact host
+      // or subdomain match rather than a loose substring test.
+      const source = pattern.source.replace(/\\\./g, '.').replace(/[^a-z0-9.]/gi, '');
+      if (!source || source === 'https?://') return false;
+      return hostname === source || hostname.endsWith(`.${source}`);
+    });
+    if (hostMatches) {
+      {
         let extractedHandle: string | undefined;
         let extractedContentId: string | undefined;
 

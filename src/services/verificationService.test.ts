@@ -22,53 +22,77 @@ describe('analyzeSocialUrl — empty and malformed input', () => {
   });
 });
 
-describe('analyzeSocialUrl — KNOWN BUG (register A1): universal short-circuit', () => {
-  it('an Instagram URL with a scheme resolves to platform "universal", NOT "instagram"', () => {
+describe('analyzeSocialUrl — platform detection (Phase 1a fixed A1/A2/H3)', () => {
+  it('an Instagram URL with a scheme resolves to "instagram"', () => {
     const r = analyzeSocialUrl('https://instagram.com/p/abc123');
-    // Because PLATFORM_CONFIGS.universal (/https?:\/\//) is iterated first, real
-    // platform detection never runs for scheme-bearing URLs.
-    expect(r.platform).toBe('universal');
-    expect(r.platformName).toBe('Any Platform');
+    expect(r.platform).toBe('instagram');
+    expect(r.platformName).toBe('Instagram');
     expect(r.isSupported).toBe(true);
   });
 
-  it('a TikTok URL with a scheme also resolves to "universal"', () => {
-    expect(analyzeSocialUrl('https://tiktok.com/@user/video/123').platform).toBe('universal');
+  it('a TikTok URL with a scheme resolves to "tiktok"', () => {
+    expect(analyzeSocialUrl('https://tiktok.com/@user/video/123').platform).toBe('tiktok');
   });
 
-  it('KNOWN BUG (register A2): an arbitrary non-social URL still "verifies" as universal', () => {
-    const r = analyzeSocialUrl('https://example.com/anything');
-    expect(r.isSupported).toBe(true);
-    expect(r.platform).toBe('universal');
-  });
-
-  it('scheme-less input DOES reach real platform detection', () => {
-    // Only without a scheme does the universal pattern miss and instagram match.
+  it('scheme-less input also reaches real platform detection', () => {
     expect(analyzeSocialUrl('instagram.com/p/abc123').platform).toBe('instagram');
   });
-});
 
-describe('analyzeSocialUrl — KNOWN BUG (register A6): weak URL validation', () => {
-  it('the bare string "http://" passes validation', () => {
-    const r = analyzeSocialUrl('http://');
-    expect(r.isValid).toBe(true);
+  it('an arbitrary non-social URL is now rejected as unsupported (A2 fixed)', () => {
+    const r = analyzeSocialUrl('https://example.com/anything');
+    expect(r.isSupported).toBe(false);
+    expect(r.code).toBe('UNSUPPORTED_PLATFORM');
+  });
+
+  it('a lookalike hostname with the platform in the path is rejected (H3 fixed)', () => {
+    expect(analyzeSocialUrl('https://evil.tld/?ref=instagram.com').isSupported).toBe(false);
+  });
+
+  it('a subdomain attack host is not treated as the platform (H3 fixed)', () => {
+    // instagram.com.attacker.tld must NOT match instagram.
+    const r = analyzeSocialUrl('https://instagram.com.attacker.tld/p/1');
+    expect(r.platform).not.toBe('instagram');
+    expect(r.isSupported).toBe(false);
+  });
+
+  it('a genuine subdomain of a platform still matches', () => {
+    expect(analyzeSocialUrl('https://m.facebook.com/story.php?id=1').platform).toBe('facebook');
   });
 });
 
-describe('analyzeSocialUrl — duplicate detection', () => {
+describe('analyzeSocialUrl — URL validation (Phase 1a fixed A6)', () => {
+  it('the bare string "http://" is now rejected as invalid', () => {
+    const r = analyzeSocialUrl('http://');
+    expect(r.isValid).toBe(false);
+    expect(r.code).toBe('INVALID_URL');
+  });
+
+  it('a scheme with a host but no dot is rejected', () => {
+    expect(analyzeSocialUrl('https://localhost').isValid).toBe(false);
+  });
+});
+
+describe('analyzeSocialUrl — duplicate detection (Phase 1a fixed A90)', () => {
   it('flags an already-submitted link (case/trailing-slash insensitive)', () => {
-    const r = analyzeSocialUrl('https://example.com/post/1/', {
-      existingSubmissions: ['https://EXAMPLE.com/post/1'],
+    const r = analyzeSocialUrl('https://instagram.com/p/1/', {
+      existingSubmissions: ['https://INSTAGRAM.com/p/1'],
     });
     expect(r.isDuplicate).toBe(true);
     expect(r.code).toBe('DUPLICATE_SUBMISSION');
   });
 
-  it('KNOWN BUG (register A90): a query string bypasses duplicate detection', () => {
-    const r = analyzeSocialUrl('https://example.com/post/1?utm_source=x', {
-      existingSubmissions: ['https://example.com/post/1'],
+  it('a query string no longer bypasses duplicate detection', () => {
+    const r = analyzeSocialUrl('https://instagram.com/p/1?utm_source=x', {
+      existingSubmissions: ['https://instagram.com/p/1'],
     });
-    expect(r.isDuplicate).toBeFalsy();
+    expect(r.isDuplicate).toBe(true);
+  });
+
+  it('a www. prefix no longer bypasses duplicate detection', () => {
+    const r = analyzeSocialUrl('https://www.instagram.com/p/1', {
+      existingSubmissions: ['https://instagram.com/p/1'],
+    });
+    expect(r.isDuplicate).toBe(true);
   });
 });
 
