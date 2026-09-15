@@ -1,6 +1,7 @@
 import React from 'react';
 import { X as CloseIcon, Zap, ArrowRight } from 'lucide-react';
 import { Button } from './Button';
+import { Modal } from './Modal';
 
 interface HowItWorksModalProps {
   isOpen: boolean;
@@ -13,11 +14,8 @@ export const HowItWorksModal: React.FC<HowItWorksModalProps> = ({
   onClose,
   onStart
 }) => {
-  if (!isOpen) return null;
-
   return (
-    <div className="modal-overlay" onClick={onClose}>
-      <div className="modal-content" onClick={e => e.stopPropagation()} style={{ maxWidth: '560px' }}>
+    <Modal isOpen={isOpen} onClose={onClose} labelledBy="how-it-works-title" contentStyle={{ maxWidth: '560px' }}>
         {/* Header */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--space-4)' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -36,7 +34,7 @@ export const HowItWorksModal: React.FC<HowItWorksModalProps> = ({
               <Zap size={20} fill="white" />
             </div>
             <div>
-              <h3 className="text-h2">How It Works</h3>
+              <h3 className="text-h2" id="how-it-works-title">How It Works</h3>
               <p className="text-caption" style={{ color: 'var(--color-text-muted)' }}>Simple 3-Step Guide</p>
             </div>
           </div>
@@ -177,7 +175,6 @@ export const HowItWorksModal: React.FC<HowItWorksModalProps> = ({
         >
           Get Started 🚀
         </Button>
-      </div>
-    </div>
+    </Modal>
   );
 };

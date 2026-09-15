@@ -11,6 +11,7 @@ import {
   Sparkles
 } from 'lucide-react';
 import { Button } from '../common/Button';
+import { Modal } from '../common/Modal';
 
 interface ProofStoryModalProps {
   proofs: CommunityProof[];
@@ -142,13 +143,14 @@ export const ProofStoryModal: React.FC<ProofStoryModalProps> = ({
     }
   };
 
-  if (!isOpen || !currentProof) return null;
+  if (!currentProof) return null;
 
   return (
-    <div
-      className="modal-overlay"
-      onClick={onClose}
-      style={{
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      ariaLabel="Community proof story viewer"
+      overlayStyle={{
         backgroundColor: 'rgba(5, 4, 15, 0.92)',
         backdropFilter: 'blur(12px)',
         zIndex: 2500,
@@ -467,6 +469,6 @@ export const ProofStoryModal: React.FC<ProofStoryModalProps> = ({
           <ChevronLeft size={24} />
         </button>
       </div>
-    </div>
+    </Modal>
   );
 };

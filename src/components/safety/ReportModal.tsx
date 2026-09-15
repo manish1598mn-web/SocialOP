@@ -4,6 +4,7 @@ import type { Challenge, ReportReason, UserReportReason } from '../../types';
 import { Button } from '../common/Button';
 import { challengeService } from '../../services/challengeService';
 import { useToast } from '../../context/ToastContext';
+import { Modal } from '../common/Modal';
 
 export interface ReportModalProps {
   isOpen: boolean;
@@ -58,8 +59,6 @@ export const ReportModal: React.FC<ReportModalProps> = ({
   const [details, setDetails] = useState('');
   const [submitted, setSubmitted] = useState(false);
 
-  if (!isOpen) return null;
-
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedReason) return;
@@ -85,10 +84,12 @@ export const ReportModal: React.FC<ReportModalProps> = ({
   const showTabSwitch = challenge && targetUser;
 
   return (
-    <div
-      className="modal-overlay"
-      onClick={onClose}
-      style={{
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      labelledBy="report-modal-title"
+      contentClassName="anim-slide-in"
+      overlayStyle={{
         zIndex: 1000,
         display: 'flex',
         alignItems: 'center',
@@ -97,23 +98,19 @@ export const ReportModal: React.FC<ReportModalProps> = ({
         backdropFilter: 'blur(8px)',
         WebkitBackdropFilter: 'blur(8px)'
       }}
+      contentStyle={{
+        maxWidth: '480px',
+        width: '90%',
+        maxHeight: '88vh',
+        overflowY: 'auto',
+        borderRadius: 'var(--radius-2xl)',
+        padding: 'clamp(20px, 4vw, 32px)',
+        background: 'var(--color-surface)',
+        border: '1.5px solid var(--color-border)',
+        boxShadow: '0 20px 50px rgba(0, 0, 0, 0.25)',
+        position: 'relative'
+      }}
     >
-      <div
-        className="modal-content anim-slide-in"
-        onClick={e => e.stopPropagation()}
-        style={{
-          maxWidth: '480px',
-          width: '90%',
-          maxHeight: '88vh',
-          overflowY: 'auto',
-          borderRadius: 'var(--radius-2xl)',
-          padding: 'clamp(20px, 4vw, 32px)',
-          background: 'var(--color-surface)',
-          border: '1.5px solid var(--color-border)',
-          boxShadow: '0 20px 50px rgba(0, 0, 0, 0.25)',
-          position: 'relative'
-        }}
-      >
         {/* Header */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--space-4)' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -132,7 +129,7 @@ export const ReportModal: React.FC<ReportModalProps> = ({
               <ShieldAlert size={20} />
             </div>
             <div>
-              <h3 className="text-h2" style={{ margin: 0, fontSize: '1.25rem' }}>
+              <h3 id="report-modal-title" className="text-h2" style={{ margin: 0, fontSize: '1.25rem' }}>
                 {activeTab === 'challenge' ? 'Report Challenge' : 'Report User'}
               </h3>
               <div style={{ fontSize: '11px', color: 'var(--color-text-muted)' }}>
@@ -327,7 +324,6 @@ export const ReportModal: React.FC<ReportModalProps> = ({
             </div>
           </form>
         )}
-      </div>
-    </div>
+    </Modal>
   );
 };

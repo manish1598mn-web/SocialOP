@@ -1,6 +1,7 @@
 import React from 'react';
 import { X as CloseIcon, ShieldCheck, CheckCircle2, AlertTriangle, Sparkles, Scale } from 'lucide-react';
 import { Button } from '../common/Button';
+import { Modal } from '../common/Modal';
 
 interface CreatorTermsModalProps {
   isOpen: boolean;
@@ -13,29 +14,28 @@ export const CreatorTermsModal: React.FC<CreatorTermsModalProps> = ({
   onClose,
   onAccept
 }) => {
-  if (!isOpen) return null;
-
   const handleAgree = () => {
     if (onAccept) onAccept();
     onClose();
   };
 
   return (
-    <div className="modal-overlay" onClick={onClose} style={{ zIndex: 1100 }}>
-      <div
-        className="modal-content"
-        onClick={e => e.stopPropagation()}
-        style={{
-          maxWidth: '680px',
-          maxHeight: '85vh',
-          display: 'flex',
-          flexDirection: 'column',
-          padding: 0,
-          overflow: 'hidden',
-          borderRadius: 'var(--radius-2xl)',
-          border: '1.5px solid var(--color-border)'
-        }}
-      >
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      labelledBy="creator-terms-modal-title"
+      overlayStyle={{ zIndex: 1100 }}
+      contentStyle={{
+        maxWidth: '680px',
+        maxHeight: '85vh',
+        display: 'flex',
+        flexDirection: 'column',
+        padding: 0,
+        overflow: 'hidden',
+        borderRadius: 'var(--radius-2xl)',
+        border: '1.5px solid var(--color-border)'
+      }}
+    >
         {/* Sticky Header */}
         <div
           style={{
@@ -65,7 +65,7 @@ export const CreatorTermsModal: React.FC<CreatorTermsModalProps> = ({
               <ShieldCheck size={22} />
             </div>
             <div>
-              <h2 className="text-h2" style={{ margin: 0, fontSize: '1.25rem' }}>Creator Terms & Safety Guidelines</h2>
+              <h2 id="creator-terms-modal-title" className="text-h2" style={{ margin: 0, fontSize: '1.25rem' }}>Creator Terms & Safety Guidelines</h2>
               <p className="text-caption" style={{ color: 'var(--color-text-muted)', margin: 0 }}>
                 SocialOP Creator Code of Conduct & Mission Standards
               </p>
@@ -426,7 +426,6 @@ export const CreatorTermsModal: React.FC<CreatorTermsModalProps> = ({
             </Button>
           </div>
         </div>
-      </div>
-    </div>
+    </Modal>
   );
 };

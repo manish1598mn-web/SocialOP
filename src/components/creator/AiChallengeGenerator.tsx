@@ -3,6 +3,7 @@ import { Sparkles, X as CloseIcon, Wand2, RefreshCw, Check, ShieldCheck, AlertTr
 import type { AiChallengeIdea, GenerateAiOptions } from '../../services/aiSuggestionService';
 import { generateAiChallengeSuggestions, scanSafety } from '../../services/aiSuggestionService';
 import { Button } from '../common/Button';
+import { Modal } from '../common/Modal';
 
 interface AiChallengeGeneratorProps {
   isOpen: boolean;
@@ -40,8 +41,6 @@ export const AiChallengeGenerator: React.FC<AiChallengeGeneratorProps> = ({
   const [hasGenerated, setHasGenerated] = useState(false);
   const [safetyError, setSafetyError] = useState<string | null>(null);
 
-  if (!isOpen) return null;
-
   const handleGenerate = async (customPrompt?: string, moodOverride?: GenerateAiOptions['mood']) => {
     const query = customPrompt !== undefined ? customPrompt : prompt;
     const activeMood = moodOverride || selectedMood;
@@ -76,18 +75,19 @@ export const AiChallengeGenerator: React.FC<AiChallengeGeneratorProps> = ({
   };
 
   return (
-    <div className="modal-overlay" onClick={onClose}>
-      <div 
-        className="modal-content anim-slide-in" 
-        onClick={e => e.stopPropagation()} 
-        style={{ 
-          maxWidth: '640px',
-          maxHeight: '90vh',
-          overflowY: 'auto',
-          borderRadius: 'var(--radius-2xl)',
-          padding: 'clamp(20px, 4vw, 32px)'
-        }}
-      >
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      labelledBy="ai-challenge-generator-title"
+      contentClassName="anim-slide-in"
+      contentStyle={{
+        maxWidth: '640px',
+        maxHeight: '90vh',
+        overflowY: 'auto',
+        borderRadius: 'var(--radius-2xl)',
+        padding: 'clamp(20px, 4vw, 32px)'
+      }}
+    >
         {/* Header */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--space-4)' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
@@ -107,7 +107,7 @@ export const AiChallengeGenerator: React.FC<AiChallengeGeneratorProps> = ({
               <Sparkles size={20} />
             </div>
             <div>
-              <h3 className="text-h2" style={{ margin: 0, fontSize: '1.25rem' }}>Challenge Idea Generator</h3>
+              <h3 id="ai-challenge-generator-title" className="text-h2" style={{ margin: 0, fontSize: '1.25rem' }}>Challenge Idea Generator</h3>
               <p className="text-caption" style={{ color: 'var(--color-text-muted)', margin: 0 }}>
                 Suggests ideas from a curated library based on your prompt
               </p>
@@ -381,7 +381,6 @@ export const AiChallengeGenerator: React.FC<AiChallengeGeneratorProps> = ({
             <p className="text-body-sm">Pick a vibe above or type your idea to generate tailored challenges.</p>
           </div>
         )}
-      </div>
-    </div>
+    </Modal>
   );
 };

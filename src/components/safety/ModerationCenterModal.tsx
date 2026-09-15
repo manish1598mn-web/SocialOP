@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { ShieldCheck, X, CheckCircle2 } from 'lucide-react';
 import { Button } from '../common/Button';
+import { Modal } from '../common/Modal';
 
 interface ModerationCenterModalProps {
   isOpen: boolean;
@@ -13,21 +14,20 @@ export const ModerationCenterModal: React.FC<ModerationCenterModalProps> = ({
 }) => {
   const [safeModeEnabled, setSafeModeEnabled] = useState(true);
 
-  if (!isOpen) return null;
-
   return (
-    <div className="modal-overlay" onClick={onClose}>
-      <div
-        className="modal-content anim-slide-in"
-        onClick={e => e.stopPropagation()}
-        style={{
-          maxWidth: '560px',
-          maxHeight: '88vh',
-          overflowY: 'auto',
-          borderRadius: 'var(--radius-2xl)',
-          padding: 'clamp(20px, 4vw, 32px)'
-        }}
-      >
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      labelledBy="moderation-center-modal-title"
+      contentClassName="anim-slide-in"
+      contentStyle={{
+        maxWidth: '560px',
+        maxHeight: '88vh',
+        overflowY: 'auto',
+        borderRadius: 'var(--radius-2xl)',
+        padding: 'clamp(20px, 4vw, 32px)'
+      }}
+    >
         {/* Modal Header */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--space-4)' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
@@ -46,7 +46,7 @@ export const ModerationCenterModal: React.FC<ModerationCenterModalProps> = ({
               <ShieldCheck size={20} />
             </div>
             <div>
-              <h3 className="text-h2" style={{ margin: 0, fontSize: '1.2rem' }}>
+              <h3 id="moderation-center-modal-title" className="text-h2" style={{ margin: 0, fontSize: '1.2rem' }}>
                 Safety & Moderation Hub
               </h3>
               <span style={{ fontSize: '11px', color: 'var(--color-text-muted)' }}>
@@ -180,7 +180,6 @@ export const ModerationCenterModal: React.FC<ModerationCenterModalProps> = ({
             Got It
           </Button>
         </div>
-      </div>
-    </div>
+    </Modal>
   );
 };

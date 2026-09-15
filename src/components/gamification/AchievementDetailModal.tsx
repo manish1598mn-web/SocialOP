@@ -2,6 +2,7 @@ import React from 'react';
 import { X as CloseIcon, CheckCircle2, Lock } from 'lucide-react';
 import type { Achievement } from '../../types';
 import { Button } from '../common/Button';
+import { Modal } from '../common/Modal';
 
 interface AchievementDetailModalProps {
   achievement: Achievement | null;
@@ -14,13 +15,12 @@ export const AchievementDetailModal: React.FC<AchievementDetailModalProps> = ({
   isOpen,
   onClose
 }) => {
-  if (!isOpen || !achievement) return null;
+  if (!achievement) return null;
 
   const progressPercent = Math.min(100, Math.round((achievement.progress / achievement.maxProgress) * 100));
 
   return (
-    <div className="modal-overlay" onClick={onClose}>
-      <div className="modal-content" onClick={e => e.stopPropagation()} style={{ maxWidth: '440px', textAlign: 'center' }}>
+    <Modal isOpen={isOpen} onClose={onClose} labelledBy="achievement-detail-title" contentStyle={{ maxWidth: '440px', textAlign: 'center' }}>
         <button
           onClick={onClose}
           className="btn-icon btn-ghost"
@@ -63,7 +63,7 @@ export const AchievementDetailModal: React.FC<AchievementDetailModalProps> = ({
           )}
         </div>
 
-        <h3 className="text-h2" style={{ color: 'var(--color-text-primary)', marginBottom: '6px' }}>
+        <h3 className="text-h2" id="achievement-detail-title" style={{ color: 'var(--color-text-primary)', marginBottom: '6px' }}>
           {achievement.title}
         </h3>
 
@@ -110,7 +110,6 @@ export const AchievementDetailModal: React.FC<AchievementDetailModalProps> = ({
         <Button variant="primary" size="md" fullWidth onClick={onClose}>
           Awesome
         </Button>
-      </div>
-    </div>
+    </Modal>
   );
 };

@@ -3,6 +3,7 @@ import { usePwaInstall } from '../../hooks/usePwaInstall';
 import { Button } from '../common/Button';
 import { Download, X as CloseIcon, Smartphone, Share2, PlusSquare } from 'lucide-react';
 import { useToast } from '../../context/ToastContext';
+import { Modal } from '../common/Modal';
 
 const DISMISS_KEY = 'socialop_pwa_dismissed_v1';
 
@@ -126,9 +127,12 @@ export const InstallPromptBanner: React.FC = () => {
       </aside>
 
       {/* iOS Installation Guide Modal */}
-      {showIosGuide && (
-        <div className="modal-overlay" onClick={() => setShowIosGuide(false)}>
-          <div className="modal-content" onClick={e => e.stopPropagation()} style={{ maxWidth: '400px', textAlign: 'center', padding: 'var(--space-6)' }}>
+      <Modal
+        isOpen={showIosGuide}
+        onClose={() => setShowIosGuide(false)}
+        labelledBy="ios-install-guide-modal-title"
+        contentStyle={{ maxWidth: '400px', textAlign: 'center', padding: 'var(--space-6)' }}
+      >
             <div
               style={{
                 width: '54px',
@@ -145,7 +149,7 @@ export const InstallPromptBanner: React.FC = () => {
               <Smartphone size={28} />
             </div>
 
-            <h3 className="text-h3" style={{ marginBottom: 'var(--space-2)' }}>Install on iPhone / iPad</h3>
+            <h3 id="ios-install-guide-modal-title" className="text-h3" style={{ marginBottom: 'var(--space-2)' }}>Install on iPhone / iPad</h3>
             <p className="text-body-sm" style={{ marginBottom: 'var(--space-5)' }}>
               Follow these 2 quick steps in Safari to add SocialOP to your home screen:
             </p>
@@ -165,9 +169,7 @@ export const InstallPromptBanner: React.FC = () => {
             <Button variant="primary" fullWidth onClick={() => setShowIosGuide(false)}>
               Got it!
             </Button>
-          </div>
-        </div>
-      )}
+      </Modal>
     </>
   );
 };

@@ -3,6 +3,7 @@ import { X, Check } from 'lucide-react';
 import { PERSONA_AVATAR_PRESETS } from '../../utils/personaAvatars';
 import type { AvatarPreset } from '../../utils/personaAvatars';
 import { sounds } from '../../utils/soundEffects';
+import { Modal } from './Modal';
 
 interface PersonaSelectorModalProps {
   isOpen: boolean;
@@ -37,8 +38,6 @@ export const PersonaSelectorModal: React.FC<PersonaSelectorModalProps> = ({
     }
   }, [isOpen, currentAvatarUrl]);
 
-  if (!isOpen) return null;
-
   const filteredPersonas = PERSONA_AVATAR_PRESETS.filter(p => {
     if (activeCategory === 'all') return true;
     return p.category === activeCategory;
@@ -51,8 +50,12 @@ export const PersonaSelectorModal: React.FC<PersonaSelectorModalProps> = ({
   };
 
   return (
-    <div
-      style={{
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      labelledBy="persona-selector-modal-title"
+      contentClassName="card anim-scale-up"
+      overlayStyle={{
         position: 'fixed',
         inset: 0,
         zIndex: 1000,
@@ -64,25 +67,19 @@ export const PersonaSelectorModal: React.FC<PersonaSelectorModalProps> = ({
         backdropFilter: 'blur(10px)',
         animation: 'fadeIn 0.2s ease-out'
       }}
-      onClick={e => {
-        if (e.target === e.currentTarget) onClose();
+      contentStyle={{
+        width: '100%',
+        maxWidth: '780px',
+        maxHeight: '90vh',
+        display: 'flex',
+        flexDirection: 'column',
+        backgroundColor: 'var(--color-surface)',
+        border: '1.5px solid var(--color-border)',
+        borderRadius: 'var(--radius-2xl)',
+        boxShadow: '0 24px 60px rgba(0, 0, 0, 0.45)',
+        overflow: 'hidden'
       }}
     >
-      <div
-        className="card anim-scale-up"
-        style={{
-          width: '100%',
-          maxWidth: '780px',
-          maxHeight: '90vh',
-          display: 'flex',
-          flexDirection: 'column',
-          backgroundColor: 'var(--color-surface)',
-          border: '1.5px solid var(--color-border)',
-          borderRadius: 'var(--radius-2xl)',
-          boxShadow: '0 24px 60px rgba(0, 0, 0, 0.45)',
-          overflow: 'hidden'
-        }}
-      >
         {/* Header */}
         <div
           style={{
@@ -97,7 +94,7 @@ export const PersonaSelectorModal: React.FC<PersonaSelectorModalProps> = ({
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
               <span style={{ fontSize: '1.5rem' }}>🎭</span>
-              <h2 style={{ fontSize: '1.25rem', fontWeight: 900, margin: 0, color: 'var(--color-text-primary)' }}>
+              <h2 id="persona-selector-modal-title" style={{ fontSize: '1.25rem', fontWeight: 900, margin: 0, color: 'var(--color-text-primary)' }}>
                 Choose Challenger Persona
               </h2>
             </div>
@@ -392,7 +389,6 @@ export const PersonaSelectorModal: React.FC<PersonaSelectorModalProps> = ({
             </button>
           </div>
         </div>
-      </div>
-    </div>
+    </Modal>
   );
 };

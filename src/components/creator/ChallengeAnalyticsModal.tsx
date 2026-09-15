@@ -3,6 +3,7 @@ import { X as CloseIcon, RotateCcw } from 'lucide-react';
 import type { Challenge } from '../../types';
 import { challengeService } from '../../services/challengeService';
 import { Button } from '../common/Button';
+import { Modal } from '../common/Modal';
 
 interface ChallengeAnalyticsModalProps {
   challenge: Challenge;
@@ -15,19 +16,16 @@ export const ChallengeAnalyticsModal: React.FC<ChallengeAnalyticsModalProps> = (
   isOpen,
   onClose
 }) => {
-  if (!isOpen) return null;
-
   const analytics = challengeService.getChallengeAnalytics(challenge.id);
 
   return (
-    <div className="modal-overlay" onClick={onClose}>
-      <div className="modal-content" onClick={e => e.stopPropagation()} style={{ maxWidth: '540px' }}>
+    <Modal isOpen={isOpen} onClose={onClose} labelledBy="challenge-analytics-title" contentStyle={{ maxWidth: '540px' }}>
         {/* Header */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--space-4)' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <span style={{ fontSize: '1.4rem' }}>📊</span>
             <div>
-              <h3 className="text-h2">Challenge Analytics</h3>
+              <h3 className="text-h2" id="challenge-analytics-title">Challenge Analytics</h3>
               <p className="text-caption" style={{ color: 'var(--color-text-muted)' }}>
                 Performance & Participant Metrics
               </p>
@@ -146,7 +144,6 @@ export const ChallengeAnalyticsModal: React.FC<ChallengeAnalyticsModalProps> = (
         <Button variant="primary" size="md" fullWidth onClick={onClose}>
           Close Analytics
         </Button>
-      </div>
-    </div>
+    </Modal>
   );
 };

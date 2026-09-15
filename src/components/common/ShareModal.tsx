@@ -7,6 +7,7 @@ import { QRCodeDisplay } from './QRCodeDisplay';
 import { shareService } from '../../services/shareService';
 import { useToast } from '../../context/ToastContext';
 import { useApp } from '../../context/AppContext';
+import { Modal } from './Modal';
 
 interface ShareModalProps {
   challenge: Challenge;
@@ -28,8 +29,6 @@ export const ShareModal: React.FC<ShareModalProps> = ({ challenge, isOpen, onClo
       setActiveTab(initialTab);
     }
   }, [isOpen, initialTab]);
-
-  if (!isOpen) return null;
 
   const isCreator = Boolean(
     user && (challenge.creatorHandle === user.username || challenge.creatorHandle === `@${user.username}`)
@@ -108,24 +107,24 @@ export const ShareModal: React.FC<ShareModalProps> = ({ challenge, isOpen, onClo
   };
 
   return (
-    <div className="modal-overlay" onClick={onClose}>
-      <div
-        className="modal-content"
-        onClick={e => e.stopPropagation()}
-        style={{
-          maxWidth: '520px',
-          padding: '24px',
-          borderRadius: 'var(--radius-2xl)',
-          maxHeight: '90vh',
-          overflowY: 'auto'
-        }}
-      >
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      labelledBy="share-modal-title"
+      contentStyle={{
+        maxWidth: '520px',
+        padding: '24px',
+        borderRadius: 'var(--radius-2xl)',
+        maxHeight: '90vh',
+        overflowY: 'auto'
+      }}
+    >
         {/* Modal Header */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
               <span style={{ fontSize: '1.4rem' }}>🚀</span>
-              <h3 className="text-h2" style={{ margin: 0, fontSize: '1.3rem' }}>
+              <h3 id="share-modal-title" className="text-h2" style={{ margin: 0, fontSize: '1.3rem' }}>
                 {isCreator ? 'Share Your Challenge' : 'Share Challenge'}
               </h3>
             </div>
@@ -552,7 +551,6 @@ export const ShareModal: React.FC<ShareModalProps> = ({ challenge, isOpen, onClo
             </Button>
           </div>
         )}
-      </div>
-    </div>
+    </Modal>
   );
 };

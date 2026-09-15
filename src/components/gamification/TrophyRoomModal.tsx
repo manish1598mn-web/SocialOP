@@ -18,6 +18,7 @@ import { useToast } from '../../context/ToastContext';
 import { useApp } from '../../context/AppContext';
 import { sounds } from '../../utils/soundEffects';
 import type { CosmicTrophy, TrophyRarity } from '../../types';
+import { Modal } from '../common/Modal';
 
 interface TrophyRoomModalProps {
   isOpen: boolean;
@@ -181,35 +182,32 @@ export const TrophyRoomModal: React.FC<TrophyRoomModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div
-      className="modal-overlay"
-      style={{
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      labelledBy="trophy-room-title"
+      contentClassName="card"
+      overlayStyle={{
         zIndex: 'var(--z-modal)',
-        padding: '16px',
-        animation: 'fadeIn 0.2s ease-out'
+        padding: '16px'
       }}
-      onClick={onClose}
+      contentStyle={{
+        width: '100%',
+        maxWidth: selectedTrophy ? '1020px' : '960px',
+        maxHeight: '90vh',
+        padding: 0,
+        backgroundColor: 'var(--color-surface)',
+        backgroundImage: 'radial-gradient(ellipse at 50% -10%, rgba(109, 61, 245, 0.12) 0%, rgba(0, 210, 180, 0.05) 45%, var(--color-surface) 100%)',
+        borderRadius: 'var(--radius-2xl)',
+        border: '1.5px solid var(--color-border)',
+        boxShadow: 'var(--shadow-xl)',
+        display: 'flex',
+        flexDirection: 'column',
+        overflow: 'hidden',
+        position: 'relative',
+        transition: 'max-width 0.3s cubic-bezier(0.16, 1, 0.3, 1)'
+      }}
     >
-      <div
-        className="card"
-        style={{
-          width: '100%',
-          maxWidth: selectedTrophy ? '1020px' : '960px',
-          maxHeight: '90vh',
-          backgroundColor: 'var(--color-surface)',
-          backgroundImage: 'radial-gradient(ellipse at 50% -10%, rgba(109, 61, 245, 0.12) 0%, rgba(0, 210, 180, 0.05) 45%, var(--color-surface) 100%)',
-          borderRadius: 'var(--radius-2xl)',
-          border: '1.5px solid var(--color-border)',
-          boxShadow: 'var(--shadow-xl)',
-          display: 'flex',
-          flexDirection: 'column',
-          overflow: 'hidden',
-          position: 'relative',
-          transition: 'max-width 0.3s cubic-bezier(0.16, 1, 0.3, 1)',
-          animation: 'modalSlideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1)'
-        }}
-        onClick={e => e.stopPropagation()}
-      >
         {/* Ambient Top Glow Line */}
         <div
           style={{
@@ -256,7 +254,7 @@ export const TrophyRoomModal: React.FC<TrophyRoomModalProps> = ({
 
             <div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-                <h2 style={{ fontSize: '1.25rem', fontWeight: 800, margin: 0, color: 'var(--color-text-primary)' }}>
+                <h2 id="trophy-room-title" style={{ fontSize: '1.25rem', fontWeight: 800, margin: 0, color: 'var(--color-text-primary)' }}>
                   Cosmic Trophy Room
                 </h2>
                 <span
@@ -916,7 +914,6 @@ export const TrophyRoomModal: React.FC<TrophyRoomModalProps> = ({
             </div>
           )}
         </div>
-      </div>
-    </div>
+    </Modal>
   );
 };

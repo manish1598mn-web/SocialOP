@@ -18,6 +18,7 @@ import { challengeService } from '../../services/challengeService';
 import { realtimeFeedService } from '../../services/realtimeFeedService';
 import { useToast } from '../../context/ToastContext';
 import { EmptyState } from '../common/EmptyState';
+import { Modal } from '../common/Modal';
 
 interface NotificationDrawerProps {
   isOpen: boolean;
@@ -305,25 +306,27 @@ export const NotificationDrawer: React.FC<NotificationDrawerProps> = ({
   };
 
   return (
-    <div className="modal-overlay" onClick={onClose} style={{ alignItems: 'flex-start', justifyContent: 'flex-end' }}>
-      <div
-        className="modal-content anim-slide-in"
-        onClick={e => e.stopPropagation()}
-        style={{
-          width: '100%',
-          maxWidth: '440px',
-          height: '100vh',
-          maxHeight: '100vh',
-          borderRadius: 'var(--radius-2xl) 0 0 var(--radius-2xl)',
-          padding: 'var(--space-5)',
-          display: 'flex',
-          flexDirection: 'column',
-          justifyContent: 'space-between',
-          margin: 0,
-          background: 'var(--color-surface)',
-          boxShadow: 'var(--shadow-2xl)'
-        }}
-      >
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      labelledBy="notification-drawer-title"
+      contentClassName="anim-slide-in"
+      overlayStyle={{ alignItems: 'flex-start', justifyContent: 'flex-end' }}
+      contentStyle={{
+        width: '100%',
+        maxWidth: '440px',
+        height: '100vh',
+        maxHeight: '100vh',
+        borderRadius: 'var(--radius-2xl) 0 0 var(--radius-2xl)',
+        padding: 'var(--space-5)',
+        display: 'flex',
+        flexDirection: 'column',
+        justifyContent: 'space-between',
+        margin: 0,
+        background: 'var(--color-surface)',
+        boxShadow: 'var(--shadow-2xl)'
+      }}
+    >
         <div style={{ display: 'flex', flexDirection: 'column', minHeight: 0, flex: 1 }}>
           {/* Header */}
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--space-3)' }}>
@@ -344,7 +347,7 @@ export const NotificationDrawer: React.FC<NotificationDrawerProps> = ({
               </div>
               <div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <h3 className="text-h3" style={{ margin: 0, fontSize: '1.25rem' }}>Notifications</h3>
+                  <h3 className="text-h3" id="notification-drawer-title" style={{ margin: 0, fontSize: '1.25rem' }}>Notifications</h3>
                   {unreadCount > 0 && (
                     <span
                       className="anim-badge-pulse"
@@ -587,7 +590,6 @@ export const NotificationDrawer: React.FC<NotificationDrawerProps> = ({
             <span>Notification Preferences</span>
           </button>
         </div>
-      </div>
-    </div>
+    </Modal>
   );
 };

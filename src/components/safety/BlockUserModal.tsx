@@ -4,6 +4,7 @@ import { Button } from '../common/Button';
 import { challengeService } from '../../services/challengeService';
 import { useApp } from '../../context/AppContext';
 import { useToast } from '../../context/ToastContext';
+import { Modal } from '../common/Modal';
 
 interface BlockUserModalProps {
   isOpen: boolean;
@@ -26,8 +27,6 @@ export const BlockUserModal: React.FC<BlockUserModalProps> = ({
   const { refreshData } = useApp();
   const { showToast } = useToast();
 
-  if (!isOpen) return null;
-
   const handleBlock = () => {
     challengeService.blockUser(
       userToBlock.id,
@@ -44,10 +43,12 @@ export const BlockUserModal: React.FC<BlockUserModalProps> = ({
   };
 
   return (
-    <div
-      className="modal-overlay"
-      onClick={onClose}
-      style={{
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      labelledBy="block-user-modal-title"
+      contentClassName="anim-slide-in"
+      overlayStyle={{
         zIndex: 1000,
         display: 'flex',
         alignItems: 'center',
@@ -56,21 +57,17 @@ export const BlockUserModal: React.FC<BlockUserModalProps> = ({
         backdropFilter: 'blur(8px)',
         WebkitBackdropFilter: 'blur(8px)'
       }}
+      contentStyle={{
+        maxWidth: '440px',
+        width: '90%',
+        padding: 'clamp(24px, 5vw, 32px)',
+        borderRadius: 'var(--radius-2xl)',
+        background: 'var(--color-surface)',
+        border: '1.5px solid var(--color-border)',
+        boxShadow: '0 20px 50px rgba(0, 0, 0, 0.25)',
+        position: 'relative'
+      }}
     >
-      <div
-        className="modal-content anim-slide-in"
-        onClick={e => e.stopPropagation()}
-        style={{
-          maxWidth: '440px',
-          width: '90%',
-          padding: 'clamp(24px, 5vw, 32px)',
-          borderRadius: 'var(--radius-2xl)',
-          background: 'var(--color-surface)',
-          border: '1.5px solid var(--color-border)',
-          boxShadow: '0 20px 50px rgba(0, 0, 0, 0.25)',
-          position: 'relative'
-        }}
-      >
         <button
           onClick={onClose}
           className="btn-icon btn-ghost"
@@ -107,6 +104,7 @@ export const BlockUserModal: React.FC<BlockUserModalProps> = ({
         </div>
 
         <h3
+          id="block-user-modal-title"
           className="text-h2"
           style={{
             fontSize: '1.25rem',
@@ -166,7 +164,6 @@ export const BlockUserModal: React.FC<BlockUserModalProps> = ({
             Block User
           </Button>
         </div>
-      </div>
-    </div>
+    </Modal>
   );
 };

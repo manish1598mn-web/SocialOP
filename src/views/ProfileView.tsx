@@ -33,6 +33,7 @@ import { TrophyRoomModal } from '../components/gamification/TrophyRoomModal';
 import { CosmicBadgeCard } from '../components/gamification/CosmicBadgeCard';
 import { PersonaSelectorModal } from '../components/common/PersonaSelectorModal';
 import { ConfirmationDialog } from '../components/common/ConfirmationDialog';
+import { Modal } from '../components/common/Modal';
 import type { AvatarPreset } from '../utils/personaAvatars';
 import type { Achievement, AuthProvider } from '../types';
 import { useToast } from '../context/ToastContext';
@@ -1294,10 +1295,13 @@ export const ProfileView: React.FC = () => {
       />
 
       {/* Add Login Method Modal */}
-      {showAddLoginModal && (
-        <div className="modal-overlay" onClick={() => setShowAddLoginModal(false)}>
-          <div className="modal-content" onClick={e => e.stopPropagation()} style={{ maxWidth: '420px' }}>
-            <h3 className="text-h2" style={{ marginBottom: 'var(--space-4)' }}>Add Login Method</h3>
+      <Modal
+        isOpen={showAddLoginModal}
+        onClose={() => setShowAddLoginModal(false)}
+        labelledBy="add-login-method-modal-title"
+        contentStyle={{ maxWidth: '420px' }}
+      >
+            <h3 id="add-login-method-modal-title" className="text-h2" style={{ marginBottom: 'var(--space-4)' }}>Add Login Method</h3>
 
             <form onSubmit={handleAddLoginSubmit}>
               <div className="input-group" style={{ marginBottom: 'var(--space-3)' }}>
@@ -1338,9 +1342,7 @@ export const ProfileView: React.FC = () => {
                 </Button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
+      </Modal>
 
       {/* Cosmic Trophy Room 3D Chamber Modal */}
       <TrophyRoomModal

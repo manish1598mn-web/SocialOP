@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { AlertTriangle, AlertCircle, HelpCircle, X } from 'lucide-react';
 import { Button } from './Button';
+import { Modal } from './Modal';
 
 export interface ConfirmationDialogProps {
   isOpen: boolean;
@@ -44,18 +45,7 @@ export const ConfirmationDialog: React.FC<ConfirmationDialogProps> = ({
     }
   }, [isOpen]);
 
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (!isOpen) return;
-      if (e.key === 'Escape') {
-        handleCancel();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, handleCancel]);
-
-  if (!isOpen) return null;
+  // Escape handling and focus management are provided by the Modal primitive.
 
   const isTypedMatch = !requiredTyped || typedValue.trim().toUpperCase() === requiredTyped.trim().toUpperCase();
 
@@ -101,33 +91,26 @@ export const ConfirmationDialog: React.FC<ConfirmationDialogProps> = ({
   const vStyles = getVariantStyles();
 
   return (
-    <div
-      className="modal-overlay"
-      onClick={handleCancel}
-      style={{
+    <Modal
+      isOpen={isOpen}
+      onClose={handleCancel}
+      labelledBy="confirmation-dialog-title"
+      contentClassName="anim-slide-in"
+      overlayStyle={{
         zIndex: 1000,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        backgroundColor: 'rgba(0, 0, 0, 0.65)',
-        backdropFilter: 'blur(8px)',
-        WebkitBackdropFilter: 'blur(8px)'
+        backgroundColor: 'rgba(0, 0, 0, 0.65)'
+      }}
+      contentStyle={{
+        maxWidth: '440px',
+        width: '90%',
+        padding: 'clamp(24px, 5vw, 32px)',
+        borderRadius: 'var(--radius-2xl)',
+        background: 'var(--color-surface)',
+        border: '1.5px solid var(--color-border)',
+        boxShadow: '0 20px 50px rgba(0, 0, 0, 0.25)',
+        position: 'relative'
       }}
     >
-      <div
-        className="modal-content anim-slide-in"
-        onClick={e => e.stopPropagation()}
-        style={{
-          maxWidth: '440px',
-          width: '90%',
-          padding: 'clamp(24px, 5vw, 32px)',
-          borderRadius: 'var(--radius-2xl)',
-          background: 'var(--color-surface)',
-          border: '1.5px solid var(--color-border)',
-          boxShadow: '0 20px 50px rgba(0, 0, 0, 0.25)',
-          position: 'relative'
-        }}
-      >
         {/* Close Button */}
         <button
           onClick={handleCancel}
@@ -167,6 +150,7 @@ export const ConfirmationDialog: React.FC<ConfirmationDialogProps> = ({
         {/* Title */}
         <h3
           className="text-h2"
+          id="confirmation-dialog-title"
           style={{
             fontSize: '1.25rem',
             marginBottom: 'var(--space-2)',
@@ -236,7 +220,6 @@ export const ConfirmationDialog: React.FC<ConfirmationDialogProps> = ({
             {confirmLabel}
           </Button>
         </div>
-      </div>
-    </div>
+    </Modal>
   );
 };

@@ -4,6 +4,7 @@ import { PlatformBadge } from '../challenge/PlatformBadge';
 import { Button } from '../common/Button';
 import { Link2, Unlink, Eye, EyeOff, Check, X as CloseIcon } from 'lucide-react';
 import { useToast } from '../../context/ToastContext';
+import { Modal } from '../common/Modal';
 
 interface ConnectedAccountsCardProps {
   accounts: ConnectedSocialAccount[];
@@ -155,13 +156,16 @@ export const ConnectedAccountsCard: React.FC<ConnectedAccountsCardProps> = ({
       </div>
 
       {/* Connect Modal */}
-      {connectingPlatform && (
-        <div className="modal-overlay" onClick={() => setConnectingPlatform(null)}>
-          <div className="modal-content" onClick={e => e.stopPropagation()} style={{ maxWidth: '420px' }}>
+      <Modal
+        isOpen={!!connectingPlatform}
+        onClose={() => setConnectingPlatform(null)}
+        labelledBy="connect-account-modal-title"
+        contentStyle={{ maxWidth: '420px' }}
+      >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--space-4)' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <PlatformBadge platform={connectingPlatform} size="sm" />
-                <h3 className="text-h2">Connect {connectingPlatform.toUpperCase()}</h3>
+                {connectingPlatform && <PlatformBadge platform={connectingPlatform} size="sm" />}
+                <h3 id="connect-account-modal-title" className="text-h2">Connect {connectingPlatform?.toUpperCase()}</h3>
               </div>
               <button onClick={() => setConnectingPlatform(null)} className="btn-icon btn-ghost" style={{ borderRadius: '50%', width: '36px', height: '36px' }}>
                 <CloseIcon size={20} />
@@ -191,9 +195,7 @@ export const ConnectedAccountsCard: React.FC<ConnectedAccountsCardProps> = ({
                 </Button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
+      </Modal>
     </>
   );
 };
