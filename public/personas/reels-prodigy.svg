@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <defs>
+    <linearGradient id="bg_reels" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0F172A"/>
+      <stop offset="60%" stop-color="#1E0B36"/>
+      <stop offset="100%" stop-color="#00182E"/>
+    </linearGradient>
+    <linearGradient id="neon_reels" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#00F0FF"/>
+      <stop offset="50%" stop-color="#FF007A"/>
+      <stop offset="100%" stop-color="#7000FF"/>
+    </linearGradient>
+    <linearGradient id="vis_reels" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#00F0FF"/>
+      <stop offset="100%" stop-color="#FF007A"/>
+    </linearGradient>
+  </defs>
+  <rect width="120" height="120" rx="28" fill="url(#bg_reels)"/>
+  <circle cx="60" cy="58" r="46" fill="none" stroke="url(#neon_reels)" stroke-width="2.5" opacity="0.85"/>
+  <path d="M22 112 C22 92 36 84 48 82 L72 82 C84 84 98 92 98 112 Z" fill="#111827"/>
+  <path d="M48 82 L42 112" stroke="#00F0FF" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M72 82 L78 112" stroke="#FF007A" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M60 82 L60 112" stroke="#374151" stroke-width="3" stroke-linecap="round"/>
+  <rect x="52" y="70" width="16" height="18" rx="4" fill="#FBCFE8"/>
+  <rect x="38" y="36" width="44" height="42" rx="21" fill="#FBD5BD"/>
+  <path d="M36 44 C34 26 48 18 64 20 C78 22 86 32 84 46 C80 34 70 30 58 30 C46 30 38 36 36 44 Z" fill="#18181B"/>
+  <path d="M64 20 C72 21 82 28 80 40 C76 30 70 26 64 24 Z" fill="#FF007A"/>
+  <path d="M44 26 C48 20 54 22 52 28 Z" fill="#00F0FF"/>
+  <rect x="38" y="46" width="44" height="18" rx="8" fill="#090A0F" stroke="url(#vis_reels)" stroke-width="2"/>
+  <line x1="44" y1="55" x2="44" y2="55" stroke="#00F0FF" stroke-width="2.5" stroke-linecap="round"/>
+  <line x1="48" y1="52" x2="48" y2="58" stroke="#00F0FF" stroke-width="2.5" stroke-linecap="round"/>
+  <line x1="52" y1="49" x2="52" y2="61" stroke="#00F0FF" stroke-width="2.5" stroke-linecap="round"/>
+  <line x1="56" y1="53" x2="56" y2="57" stroke="#FF007A" stroke-width="2.5" stroke-linecap="round"/>
+  <line x1="60" y1="50" x2="60" y2="60" stroke="#FF007A" stroke-width="2.5" stroke-linecap="round"/>
+  <line x1="64" y1="52" x2="64" y2="58" stroke="#FF007A" stroke-width="2.5" stroke-linecap="round"/>
+  <line x1="68" y1="49" x2="68" y2="61" stroke="#00F0FF" stroke-width="2.5" stroke-linecap="round"/>
+  <line x1="72" y1="53" x2="72" y2="57" stroke="#00F0FF" stroke-width="2.5" stroke-linecap="round"/>
+  <line x1="76" y1="55" x2="76" y2="55" stroke="#00F0FF" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M53 69 Q60 74 67 69" stroke="#9A3412" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+  <circle cx="37" cy="58" r="3.5" fill="#FFFFFF"/>
+  <path d="M37 60 Q34 68 38 78" stroke="#FFFFFF" stroke-width="1.5" fill="none"/>
+  <circle cx="83" cy="58" r="3.5" fill="#FFFFFF"/>
+  <path d="M83 60 Q86 68 82 78" stroke="#FFFFFF" stroke-width="1.5" fill="none"/>
+  <circle cx="20" cy="24" r="2" fill="#00F0FF"/>
+  <circle cx="100" cy="22" r="2.5" fill="#FF007A"/>
+  <path d="M96 74 L98 70 L100 74 L104 76 L100 78 L98 82 L96 78 L92 76 Z" fill="#FFD700"/>
+</svg>
