@@ -7,7 +7,7 @@ import { Button } from '../components/common/Button';
 import { EmptyState } from '../components/common/EmptyState';
 import { ArrowLeft, CheckCircle2, RotateCcw, Share2, Lock, Flame } from 'lucide-react';
 import { ShareModal } from '../components/common/ShareModal';
-import { ReportModal } from '../components/challenge/ReportModal';
+import { ReportModal } from '../components/safety/ReportModal';
 import { ChallengeProgressPipeline } from '../components/challenge/ChallengeProgressPipeline';
 import { challengeService } from '../services/challengeService';
 

@@ -4,7 +4,7 @@ import { ParticipationStats } from './ParticipationStats';
 import { Button } from '../common/Button';
 import { MoreVertical, Share2, ShieldAlert, Check, RotateCcw } from 'lucide-react';
 import { ShareModal } from '../common/ShareModal';
-import { ReportModal } from './ReportModal';
+import { ReportModal } from '../safety/ReportModal';
 
 interface ChallengeHeroCardProps {
   challenge: Challenge;
