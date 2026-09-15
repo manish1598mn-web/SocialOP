@@ -38,7 +38,7 @@ export const HomeView: React.FC = () => {
   // not a stale closure (A11). Track all pending animation timers so they can be
   // cancelled on unmount (A10).
   const animStateRef = useRef(animState);
-  animStateRef.current = animState;
+  useEffect(() => { animStateRef.current = animState; }, [animState]);
   const timersRef = useRef<Array<ReturnType<typeof setTimeout>>>([]);
   const scheduleTimer = useCallback((fn: () => void, ms: number) => {
     const id = setTimeout(() => {

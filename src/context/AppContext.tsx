@@ -102,7 +102,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   // latest value without listing it as an effect dep (A97) — which previously
   // tore down and re-subscribed on every gated-screen visit.
   const authReturnViewRef = useRef(authReturnView);
-  authReturnViewRef.current = authReturnView;
+  useEffect(() => { authReturnViewRef.current = authReturnView; }, [authReturnView]);
   const [onboardingMeta, setOnboardingMeta] = useState<{ provider: AuthProvider; email?: string }>({ provider: 'google' });
   const [isGenesisMode, setIsGenesisMode] = useState<boolean>(challengeService.isGenesisMode());
   const [challengesCount, setChallengesCount] = useState<number>(challengeService.getChallengesCount());
