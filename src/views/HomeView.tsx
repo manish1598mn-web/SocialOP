@@ -685,7 +685,7 @@ export const HomeView: React.FC = () => {
               </div>
             </div>
             <p style={{ fontSize: '11.5px', color: 'var(--color-text-secondary)', margin: 0, lineHeight: 1.45 }}>
-              Earn Orbit XP, keep streaks alive with Streak Freezes, unlock Cosmic Trophies, and top the leaderboard.
+              Earn Social XP, keep streaks alive with Streak Freezes, unlock Cosmic Trophies, and top the leaderboard.
             </p>
           </div>
         </div>

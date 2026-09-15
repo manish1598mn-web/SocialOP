@@ -223,7 +223,7 @@ export const ActiveChallengeView: React.FC = () => {
               }}
             >
               <Lock size={15} style={{ flexShrink: 0 }} />
-              <span>Complete on your social account and submit your link to claim your +100 Orbit XP reward.</span>
+              <span>Complete on your social account and submit your link to claim your +100 Social XP reward.</span>
             </div>
           )}
 

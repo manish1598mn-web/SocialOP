@@ -118,7 +118,7 @@ class LeaderboardService {
 
     // Determine current user metric based on category & timeframe
     let userMetric = currentUser.xp;
-    let userMetricLabel = 'Orbit XP';
+    let userMetricLabel = 'Social XP';
     let userBadge = `Level ${currentUser.level}`;
 
     if (category === 'creators') {

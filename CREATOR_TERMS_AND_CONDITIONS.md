@@ -1,6 +1,6 @@
-# SocialOP / QuickTask: Creator Terms & Community Safety Guidelines
+# SocialOP: Creator Terms & Community Safety Guidelines
 
-Welcome to the **Creator Lab** of SocialOP (QuickTask). Before publishing any challenge to the community, all creators must agree to adhere to these Terms & Conditions, safety guidelines, and verification feasibility standards.
+Welcome to the **Creator Lab** of SocialOP. Before publishing any challenge to the community, all creators must agree to adhere to these Terms & Conditions, safety guidelines, and verification feasibility standards.
 
 ---
 
@@ -77,4 +77,4 @@ To maintain fair gamification and prevent impossible or unfair tasks:
 
 ---
 
-*Last Updated: September 2026 — QuickTask / SocialOP Governance Team*
+*Last Updated: September 2026 — SocialOP Governance Team*

@@ -275,7 +275,7 @@ export const TrophyRoomModal: React.FC<TrophyRoomModalProps> = ({
                 </span>
               </div>
               <p style={{ fontSize: '12px', color: 'var(--color-text-muted)', margin: '2px 0 0' }}>
-                Showcase of earned badges, orbital mastery, daily streaks, duels & creator milestones.
+                Showcase of earned badges, orbital mastery, daily streaks & creator milestones.
               </p>
             </div>
           </div>
@@ -552,8 +552,6 @@ export const TrophyRoomModal: React.FC<TrophyRoomModalProps> = ({
             <option value="all">All Disciplines</option>
             <option value="challenge">Missions & Velocity</option>
             <option value="streak">Daily Streaks</option>
-            <option value="duel">1v1 Arena Duels</option>
-            <option value="squad">Orbit Squads</option>
             <option value="creator">Creator Prompts</option>
             <option value="social">Social Proof Verification</option>
           </select>

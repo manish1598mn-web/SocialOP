@@ -43,7 +43,7 @@ export const ConnectedAccountsCard: React.FC<ConnectedAccountsCardProps> = ({
 
   const handleDisconnect = (platform: SocialPlatform) => {
     onDisconnect(platform);
-    showToast(`Disconnected ${platform.toUpperCase()}. Your SocialOP account & Orbit XP remain active!`, 'info');
+    showToast(`Disconnected ${platform.toUpperCase()}. Your SocialOP account & Social XP remain active!`, 'info');
   };
 
   return (

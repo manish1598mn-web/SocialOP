@@ -98,7 +98,7 @@ const INITIAL_TROPHIES: CosmicTrophy[] = [
     holographicStyle: 'linear-gradient(135deg, rgba(224, 176, 255, 0.4) 0%, rgba(0, 255, 163, 0.4) 50%, rgba(255, 0, 128, 0.4) 100%)',
     globalUnlockPercent: 1.9,
     isUnlocked: false,
-    criteria: 'Accumulate 5,000+ Total Orbit XP.',
+    criteria: 'Accumulate 5,000+ Total Social XP.',
     xpReward: 1000
   },
   {

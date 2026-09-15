@@ -155,7 +155,7 @@ export const HowItWorksModal: React.FC<HowItWorksModalProps> = ({
                 Unlock Creator Lab & Publish
               </h4>
               <p style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-secondary)', lineHeight: 1.4 }}>
-                Earn Orbit XP, increase your rank, and create and publish your own challenges.
+                Earn Social XP, increase your rank, and create and publish your own challenges.
               </p>
             </div>
           </div>

@@ -241,7 +241,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     try {
       const result = challengeService.acceptChallenge(challengeId);
       refreshData();
-      showToast('Challenge accepted! +10 Orbit XP 🚀', 'xp', { icon: '🔥', xp: 10 });
+      showToast('Challenge accepted! +10 Social XP 🚀', 'xp', { icon: '🔥', xp: 10 });
       return result.success;
     } catch (e) {
       console.error(e);

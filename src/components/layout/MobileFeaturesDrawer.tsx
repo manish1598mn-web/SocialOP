@@ -292,7 +292,7 @@ export const MobileFeaturesDrawer: React.FC<MobileFeaturesDrawerProps> = ({
               <span>Level <strong>{user.level || 1}</strong></span>
             </div>
             <div style={{ color: 'var(--color-text-muted)' }}>
-              <strong>{user.xp?.toLocaleString() || 0}</strong> Orbit XP
+              <strong>{user.xp?.toLocaleString() || 0}</strong> Social XP
             </div>
           </div>
         </div>

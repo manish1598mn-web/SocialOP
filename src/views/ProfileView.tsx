@@ -174,7 +174,7 @@ export const ProfileView: React.FC = () => {
             </h1>
 
             <p className="text-body" style={{ maxWidth: '540px', margin: '0 auto var(--space-6)', color: 'var(--color-text-secondary)' }}>
-              Sign in to save your Orbit XP, keep streaks alive, unlock Cosmic Trophies, connect social accounts for instant proof verification, and launch challenges in Creator Lab.
+              Sign in to save your Social XP, keep streaks alive, unlock Cosmic Trophies, connect social accounts for instant proof verification, and launch challenges in Creator Lab.
             </p>
 
             <div style={{ display: 'flex', justifyContent: 'center', gap: 'var(--space-3)', flexWrap: 'wrap' }}>

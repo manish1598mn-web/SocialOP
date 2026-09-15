@@ -476,7 +476,7 @@ export interface CosmicTrophy {
   id: string;
   title: string;
   lore: string;
-  category: 'challenge' | 'streak' | 'duel' | 'squad' | 'creator' | 'social';
+  category: 'challenge' | 'streak' | 'creator' | 'social';
   rarity: TrophyRarity;
   icon: string;
   accentColor: string;

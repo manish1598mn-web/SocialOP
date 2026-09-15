@@ -124,7 +124,7 @@ export const ActivityView: React.FC = () => {
           </div>
 
           <div>
-            <div className="text-caption">ORBIT XP</div>
+            <div className="text-caption">SOCIAL XP</div>
             <div style={{ fontWeight: 800, fontSize: '1.25rem', color: 'var(--color-primary)', marginTop: '2px' }}>
               ⭐ {user.xp.toLocaleString()}
             </div>

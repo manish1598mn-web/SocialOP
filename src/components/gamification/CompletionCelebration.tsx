@@ -100,7 +100,7 @@ export const CompletionCelebration: React.FC<CompletionCelebrationProps> = ({
   }, []);
 
   const shareUrl = shareService.getCanonicalUrl(challenge.id);
-  const bragText = `ðŸ† I just conquered "${challenge.title}" on @SocialOP! Earned +${xpEarned} Orbit XP ðŸ”¥ Think you can beat it?`;
+  const bragText = `ðŸ† I just conquered "${challenge.title}" on @SocialOP! Earned +${xpEarned} Social XP ðŸ”¥ Think you can beat it?`;
 
   const handleCopyShareText = () => {
     navigator.clipboard.writeText(`${bragText}\n${shareUrl}`);
