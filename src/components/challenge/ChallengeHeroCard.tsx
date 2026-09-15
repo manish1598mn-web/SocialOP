@@ -51,15 +51,15 @@ export const ChallengeHeroCard: React.FC<ChallengeHeroCardProps> = ({
     }
   };
 
-  const handleDumpClick = () => {
+  const handleDumpClick = useCallback(() => {
     onDump(challenge.id);
-  };
+  }, [onDump, challenge.id]);
 
-  const handleAcceptClick = async () => {
+  const handleAcceptClick = useCallback(async () => {
     setAcceptFlash(true);
     setTimeout(() => setAcceptFlash(false), 600);
     await onAccept(challenge.id);
-  };
+  }, [onAccept, challenge.id]);
 
 
   // Touch swipe handlers
@@ -98,7 +98,7 @@ export const ChallengeHeroCard: React.FC<ChallengeHeroCardProps> = ({
     touchStartRef.current = null;
     setSwipeOffset(0);
     setIsSwiping(false);
-  }, [swipeOffset]);
+  }, [swipeOffset, handleDumpClick, handleAcceptClick]);
 
   // Completion rate for progress ring
   const totalInteractions = challenge.completedCount + challenge.dumpedCount;

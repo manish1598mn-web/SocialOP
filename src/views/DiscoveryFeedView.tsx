@@ -44,6 +44,12 @@ export const DiscoveryFeedView: React.FC = () => {
       mode: 'for_you',
       limit: allChallenges.length
     });
+    // `user` is intentionally a dependency: getRankedChallenges('for_you') reads
+    // the user's preference profile internally, so the feed must re-rank when the
+    // profile changes even though `user` isn't referenced directly in the body.
+    // `allChallenges` is now a stable reference (challengeService caches it), so
+    // this memo only recomputes on a real data or profile change (C14).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, allChallenges]);
 
   const personalizedMap = useMemo(() => {

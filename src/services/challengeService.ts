@@ -109,6 +109,13 @@ class ChallengeService {
   private notifications: NotificationItem[] = INITIAL_NOTIFICATIONS;
   private activeChallengeId: string | null = null;
 
+  // Monotonic version bumped on every persisted mutation (see saveToStorage).
+  // Used to invalidate derived-data caches so they can hand back STABLE
+  // references across renders until something actually changes (C14).
+  private dataVersion = 0;
+  private allChallengesCache: Challenge[] | null = null;
+  private allChallengesCacheVersion = -1;
+
   constructor() {
     this.loadFromStorage();
   }
@@ -194,6 +201,8 @@ class ChallengeService {
   }
 
   private saveToStorage() {
+    // Any persisted change invalidates derived-data caches (C14).
+    this.dataVersion++;
     writeJson(STORAGE_KEYS.CHALLENGES, this.challenges);
     writeJson(STORAGE_KEYS.USER, this.user);
     writeJson(STORAGE_KEYS.USER_CHALLENGES, this.userChallenges);
@@ -1190,7 +1199,17 @@ class ChallengeService {
   }
 
   public getAllChallenges(): Challenge[] {
-    return this.challenges.filter(c => !this.isUserBlocked(c.creatorId));
+    // Return a cached, stable array reference until the next persisted mutation
+    // (C14). Without this, every call produced a fresh array, so useMemo hooks
+    // keyed on the result recomputed on every render and `user` had to be added
+    // as a proxy dependency.
+    if (this.allChallengesCache !== null && this.allChallengesCacheVersion === this.dataVersion) {
+      return this.allChallengesCache;
+    }
+    const filtered = this.challenges.filter(c => !this.isUserBlocked(c.creatorId));
+    this.allChallengesCache = filtered;
+    this.allChallengesCacheVersion = this.dataVersion;
+    return filtered;
   }
 
   public getUser(): User {

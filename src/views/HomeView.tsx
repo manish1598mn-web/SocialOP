@@ -63,6 +63,10 @@ export const HomeView: React.FC = () => {
     if (!heroChallenge) return null;
     const ranked = challengeService.getRankedChallenges({ limit: 12 });
     return ranked.find(r => r.challenge.id === heroChallenge.id);
+    // `user` is intentionally a dependency: getRankedChallenges reads the user's
+    // preference profile internally, so the hero's ranking metadata must refresh
+    // when the profile changes even though `user` isn't referenced in the body (C14).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [heroChallenge, user]);
 
   const personalizedRecommendations = React.useMemo(() => {
