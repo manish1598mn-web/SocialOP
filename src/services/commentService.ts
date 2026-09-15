@@ -1,4 +1,5 @@
 import type { CommentItem, User } from '../types';
+import { readJson, writeJson, removeKey, isArrayOf } from './storage';
 
 const STORAGE_KEY = 'socialop_comments_v2';
 
@@ -12,26 +13,33 @@ class CommentService {
   }
 
   private loadFromStorage() {
-    try {
-      localStorage.removeItem('socialop_comments_v1');
-      localStorage.removeItem('chally_comments_v1');
-      const saved = localStorage.getItem(STORAGE_KEY);
-      this.comments = saved ? JSON.parse(saved) : INITIAL_COMMENTS;
-    } catch {
-      this.comments = INITIAL_COMMENTS;
-    }
+    removeKey('socialop_comments_v1');
+    removeKey('chally_comments_v1');
+    this.comments = readJson<CommentItem[]>(STORAGE_KEY, isArrayOf<CommentItem>(), INITIAL_COMMENTS);
   }
 
   private saveToStorage() {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(this.comments));
-    } catch (e) {
-      console.error('Failed to save comments', e);
-    }
+    writeJson(STORAGE_KEY, this.comments);
   }
 
-  public getComments(targetId: string): CommentItem[] {
-    return this.comments.filter(c => c.targetId === targetId);
+  /**
+   * Returns comments for a target, with hasLiked derived for the given viewer
+   * from the per-user likedBy set (A63). Newest first by createdAt.
+   */
+  public getComments(targetId: string, viewerId?: string): CommentItem[] {
+    return this.comments
+      .filter(c => c.targetId === targetId)
+      .map(c => this.withViewerState(c, viewerId))
+      .sort((a, b) => (b.createdAt > a.createdAt ? 1 : -1));
+  }
+
+  private withViewerState(c: CommentItem, viewerId?: string): CommentItem {
+    const likedBy = c.likedBy ?? [];
+    return {
+      ...c,
+      likesCount: likedBy.length,
+      hasLiked: !!viewerId && likedBy.includes(viewerId)
+    };
   }
 
   public addComment(targetId: string, author: User, content: string, isCreator = false): CommentItem {
@@ -39,15 +47,16 @@ class CommentService {
     if (!cleanContent) throw new Error('Comment cannot be empty');
 
     const newComment: CommentItem = {
-      id: `comm_${Date.now()}`,
+      id: crypto.randomUUID(),
       targetId,
       authorId: author.id,
       authorName: author.displayName,
       authorHandle: `@${author.username}`,
       authorAvatar: author.avatar,
       content: cleanContent,
-      createdAt: 'Just now',
+      createdAt: new Date().toISOString(),
       likesCount: 0,
+      likedBy: [],
       hasLiked: false,
       isCreator
     };
@@ -57,20 +66,19 @@ class CommentService {
     return newComment;
   }
 
-  public toggleLike(commentId: string): CommentItem | null {
+  /** Toggles the viewer's like via the per-user likedBy set (A63). */
+  public toggleLike(commentId: string, viewerId: string): CommentItem | null {
     const comm = this.comments.find(c => c.id === commentId);
     if (!comm) return null;
 
-    if (comm.hasLiked) {
-      comm.likesCount = Math.max(0, comm.likesCount - 1);
-      comm.hasLiked = false;
-    } else {
-      comm.likesCount += 1;
-      comm.hasLiked = true;
-    }
+    const likedBy = comm.likedBy ?? [];
+    comm.likedBy = likedBy.includes(viewerId)
+      ? likedBy.filter(id => id !== viewerId)
+      : [...likedBy, viewerId];
+    comm.likesCount = comm.likedBy.length;
 
     this.saveToStorage();
-    return comm;
+    return this.withViewerState(comm, viewerId);
   }
 }
 

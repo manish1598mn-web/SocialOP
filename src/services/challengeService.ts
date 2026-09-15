@@ -253,7 +253,7 @@ class ChallengeService {
     const newNotif: NotificationItem = {
       ...item,
       category,
-      id: `notif_${Date.now()}`,
+      id: `notif_${crypto.randomUUID()}`,
       timestamp: 'Just now',
       read: false
     };
@@ -295,7 +295,7 @@ class ChallengeService {
     if (!existing) {
       if (!this.user.loginMethods) this.user.loginMethods = [];
       this.user.loginMethods.push({
-        id: `auth_${Date.now()}`,
+        id: `auth_${crypto.randomUUID()}`,
         provider,
         emailOrIdentifier: identifier || `${this.user.username}@${provider}.com`,
         linkedAt: new Date().toISOString()
@@ -310,7 +310,7 @@ class ChallengeService {
     const cleanUsername = data.username.toLowerCase().replace(/[^a-z0-9_]/g, '') || 'challenger';
     
     this.user = {
-      id: `usr_${Date.now()}`,
+      id: `usr_${crypto.randomUUID()}`,
       username: cleanUsername,
       displayName: data.displayName || data.username,
       avatar: data.avatar || DEFAULT_PERSONA_AVATAR,
@@ -334,7 +334,7 @@ class ChallengeService {
       authProvider: provider,
       loginMethods: [
         {
-          id: `auth_${Date.now()}`,
+          id: `auth_${crypto.randomUUID()}`,
           provider,
           emailOrIdentifier: `${cleanUsername}@${provider}.com`,
           linkedAt: new Date().toISOString()
@@ -349,7 +349,7 @@ class ChallengeService {
     };
 
     this.addActivity({
-      id: `act_${Date.now()}`,
+      id: `act_${crypto.randomUUID()}`,
       type: 'level_up',
       title: 'Welcome to SocialOP! 🎉',
       description: `Account created via ${provider.toUpperCase()} (+100 XP Welcome Bounty)`,
@@ -377,7 +377,7 @@ class ChallengeService {
     };
 
     this.addActivity({
-      id: `act_${Date.now()}`,
+      id: `act_${crypto.randomUUID()}`,
       type: 'level_up',
       title: `Logged in as @${this.user.username} 👋`,
       description: `Welcome back, Orbiter!`,
@@ -434,7 +434,7 @@ class ChallengeService {
     }
 
     this.addActivity({
-      id: `act_${Date.now()}`,
+      id: `act_${crypto.randomUUID()}`,
       type: 'credit',
       title: `Connected ${platform.toUpperCase()} account`,
       description: `${cleanHandle} connected for faster challenge evidence verification`,
@@ -468,7 +468,7 @@ class ChallengeService {
     const existing = this.user.loginMethods.find(m => m.provider === provider);
     if (!existing) {
       this.user.loginMethods.push({
-        id: `auth_${Date.now()}`,
+        id: `auth_${crypto.randomUUID()}`,
         provider,
         emailOrIdentifier: emailOrId,
         linkedAt: new Date().toISOString()
@@ -581,7 +581,7 @@ class ChallengeService {
     });
 
     const userChallenge: UserChallenge = {
-      id: `uc_${Date.now()}`,
+      id: `uc_${crypto.randomUUID()}`,
       userId: this.user.id,
       challengeId,
       status: 'accepted',
@@ -596,7 +596,7 @@ class ChallengeService {
     this.userChallenges.push(userChallenge);
 
     this.addActivity({
-      id: `act_${Date.now()}`,
+      id: `act_${crypto.randomUUID()}`,
       type: 'accept',
       title: `Accepted: "${challenge.title}"`,
       description: `Target set on ${challenge.platform.toUpperCase()} (+10 XP Bounty)`,
@@ -801,7 +801,7 @@ class ChallengeService {
 
     // Add user's submission to Community Proof Feed!
     const newProof: CommunityProof = {
-      id: `proof_${Date.now()}`,
+      id: `proof_${crypto.randomUUID()}`,
       challengeId,
       challengeTitle: challenge.title,
       platform: proofPlatform,
@@ -825,7 +825,7 @@ class ChallengeService {
     this.communityProofs.unshift(newProof);
 
     this.addActivity({
-      id: `act_${Date.now()}`,
+      id: `act_${crypto.randomUUID()}`,
       type: 'complete',
       title: `Verified & Completed: "${challenge.title.slice(0, 40)}..."`,
       description: `Earned +${xpEarned} Social XP (${multiplier}x Multiplier) and +1 Creator Credit 💎`,
@@ -858,7 +858,7 @@ class ChallengeService {
     if (!uc) {
       if (this.activeChallengeId === challengeId) {
         uc = {
-          id: `uc_${Date.now()}`,
+          id: `uc_${crypto.randomUUID()}`,
           userId: this.user.id,
           challengeId,
           status: stage === 'verified' ? 'verified' : 'in_progress',
@@ -941,7 +941,7 @@ class ChallengeService {
     this.user.createdChallengesCount += 1;
 
     const newChallenge: Challenge = {
-      id: `ch_${Date.now()}`,
+      id: `ch_${crypto.randomUUID()}`,
       title: data.title,
       description: data.description || 'Complete this challenge and share your link to verify!',
       platform: data.platform,
@@ -970,7 +970,7 @@ class ChallengeService {
     this.challenges.unshift(newChallenge);
 
     this.addActivity({
-      id: `act_${Date.now()}`,
+      id: `act_${crypto.randomUUID()}`,
       type: 'create',
       title: `Created new challenge: "${newChallenge.title.slice(0, 40)}..."`,
       description: `Now in orbit on SocialOP for everyone! 🚀`,
@@ -993,7 +993,7 @@ class ChallengeService {
 
   public reportChallenge(challengeId: string, reason: ReportReason, details?: string): { success: boolean } {
     const reportRecord: ReportRecord = {
-      id: `rep_${Date.now()}`,
+      id: `rep_${crypto.randomUUID()}`,
       challengeId,
       userId: this.user.id,
       reason,
@@ -1017,7 +1017,7 @@ class ChallengeService {
 
   public reportUser(reportedUserId: string, reason: UserReportReason, details?: string): { success: boolean } {
     const userReport: UserReportRecord = {
-      id: `urep_${Date.now()}`,
+      id: `urep_${crypto.randomUUID()}`,
       reportedUserId,
       reportedByUserId: this.user.id,
       reason,
@@ -1044,7 +1044,7 @@ class ChallengeService {
     if (existing) return existing;
 
     const record: BlockedUserRecord = {
-      id: `blk_${Date.now()}`,
+      id: `blk_${crypto.randomUUID()}`,
       userId,
       handle: handle ? (handle.startsWith('@') ? handle : `@${handle}`) : `@user_${userId.slice(-4)}`,
       displayName: displayName || handle || 'Blocked User',
@@ -1198,7 +1198,7 @@ class ChallengeService {
     if (levelInfo.level > this.user.level) {
       this.user.level = levelInfo.level;
       this.addActivity({
-        id: `act_${Date.now()}`,
+        id: `act_${crypto.randomUUID()}`,
         type: 'level_up',
         title: `Leveled up to ${levelInfo.title}! 🎉`,
         description: `Social status boosted! Keep going!`,
@@ -1222,7 +1222,7 @@ class ChallengeService {
     if (newlyUnlocked.length > 0) {
       newlyUnlocked.forEach(ach => {
         this.addActivity({
-          id: `act_${Date.now()}`,
+          id: `act_${crypto.randomUUID()}`,
           type: 'milestone',
           title: `Unlocked Achievement: ${ach.title} ${ach.icon}`,
           description: ach.description,

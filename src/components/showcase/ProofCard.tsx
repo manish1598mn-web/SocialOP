@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import type { CommunityProof } from '../../types';
 import { ExternalLink, Flame, ShieldCheck } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import { formatRelativeTime } from '../../utils/formatTime';
 
 interface ProofCardProps {
   proof: CommunityProof;
@@ -149,7 +150,7 @@ export const ProofCard: React.FC<ProofCardProps> = ({
                 {proof.authorName}
               </div>
               <div style={{ fontSize: '11px', color: 'var(--color-text-muted)', fontWeight: 600 }}>
-                {proof.authorHandle} • {proof.timestamp}
+                {proof.authorHandle} • {formatRelativeTime(proof.timestamp)}
               </div>
             </div>
           </div>

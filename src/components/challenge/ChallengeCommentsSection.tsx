@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { commentService } from '../../services/commentService';
 import type { CommentItem, AppView } from '../../types';
+import { formatRelativeTime } from '../../utils/formatTime';
 import { MessageSquare, Heart, Send, Sparkles } from 'lucide-react';
 import { Button } from '../common/Button';
 import { useToast } from '../../context/ToastContext';
@@ -19,7 +20,7 @@ export const ChallengeCommentsSection: React.FC<ChallengeCommentsSectionProps> =
 }) => {
   const { user, isGuest, requireAuth } = useApp();
   const { showToast } = useToast();
-  const [comments, setComments] = useState<CommentItem[]>(() => commentService.getComments(targetId));
+  const [comments, setComments] = useState<CommentItem[]>(() => commentService.getComments(targetId, user.id));
   const [commentText, setCommentText] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
@@ -47,7 +48,7 @@ export const ChallengeCommentsSection: React.FC<ChallengeCommentsSectionProps> =
   };
 
   const handleToggleLike = (commentId: string) => {
-    const updated = commentService.toggleLike(commentId);
+    const updated = commentService.toggleLike(commentId, user.id);
     if (updated) {
       setComments(prev => prev.map(c => c.id === commentId ? { ...updated } : c));
     }
@@ -183,7 +184,7 @@ export const ChallengeCommentsSection: React.FC<ChallengeCommentsSectionProps> =
                     </span>
                   )}
                   <span style={{ fontSize: '10px', color: 'var(--color-text-muted)', marginLeft: 'auto' }}>
-                    {c.createdAt}
+                    {formatRelativeTime(c.createdAt)}
                   </span>
                 </div>
 

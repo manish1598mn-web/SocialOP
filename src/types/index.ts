@@ -433,6 +433,9 @@ export interface CommentItem {
   content: string;
   createdAt: string;
   likesCount: number;
+  /** User ids who liked this comment (source of truth for likesCount/hasLiked). */
+  likedBy?: string[];
+  /** Derived per-viewer at read time; not the stored source of truth. */
   hasLiked?: boolean;
   isCreator?: boolean;
 }

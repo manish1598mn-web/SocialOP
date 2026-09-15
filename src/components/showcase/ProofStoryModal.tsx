@@ -4,6 +4,7 @@ import { useApp } from '../../context/AppContext';
 import { useToast } from '../../context/ToastContext';
 import { sounds } from '../../utils/soundEffects';
 import { challengeService } from '../../services/challengeService';
+import { formatRelativeTime } from '../../utils/formatTime';
 import { 
   X, 
   ChevronLeft, 
@@ -272,7 +273,7 @@ export const ProofStoryModal: React.FC<ProofStoryModalProps> = ({
                 </span>
               </div>
               <span style={{ color: '#00FFA3', fontSize: '10px', fontWeight: 700 }}>
-                Verified Orbit Proof • {currentProof.timestamp}
+                Verified Orbit Proof • {formatRelativeTime(currentProof.timestamp)}
               </span>
             </div>
           </div>

@@ -1,4 +1,5 @@
 import type { ChallengeCategory, SocialPlatform, ChallengeDifficulty } from '../types';
+import { readJson, writeJson, removeKey, isObject } from './storage';
 
 export interface ChallengeDraft {
   title: string;
@@ -14,56 +15,51 @@ export interface ChallengeDraft {
 const DRAFT_STORAGE_KEY = 'socialop_challenge_draft_v1';
 
 class DraftService {
-  public saveDraft(draft: Partial<ChallengeDraft>): void {
-    try {
-      const existing = this.loadDraft() || {
-        title: '',
-        description: '',
-        category: 'creative' as ChallengeCategory,
-        platform: 'universal' as SocialPlatform,
-        difficulty: 'medium' as ChallengeDifficulty,
-        estimatedTime: '15-30 min',
-        instructions: [''],
-        updatedAt: Date.now()
-      };
-
-      const merged: ChallengeDraft = {
-        ...existing,
-        ...draft,
-        updatedAt: Date.now()
-      };
-
-      localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(merged));
-    } catch (e) {
-      console.warn('Failed to save challenge draft:', e);
-    }
+  private defaultDraft(): ChallengeDraft {
+    return {
+      title: '',
+      description: '',
+      category: 'creative' as ChallengeCategory,
+      platform: 'universal' as SocialPlatform,
+      difficulty: 'medium' as ChallengeDifficulty,
+      estimatedTime: '15-30 min',
+      instructions: [''],
+      updatedAt: Date.now()
+    };
   }
 
+  public saveDraft(draft: Partial<ChallengeDraft>): void {
+    const merged: ChallengeDraft = {
+      ...(this.loadDraft() ?? this.defaultDraft()),
+      ...draft,
+      updatedAt: Date.now()
+    };
+    writeJson(DRAFT_STORAGE_KEY, merged);
+  }
+
+  /**
+   * Returns the stored draft whenever a validly-shaped object exists — NOT gated
+   * on title/description (A81), so a draft that only set e.g. a category is still
+   * readable and won't be silently reset to defaults on the next save.
+   */
   public loadDraft(): ChallengeDraft | null {
-    try {
-      const raw = localStorage.getItem(DRAFT_STORAGE_KEY);
-      if (!raw) return null;
-      const parsed = JSON.parse(raw) as ChallengeDraft;
-      if (parsed && (parsed.title || parsed.description)) {
-        return parsed;
-      }
-      return null;
-    } catch {
-      return null;
-    }
+    const parsed = readJson<Partial<ChallengeDraft> | null>(DRAFT_STORAGE_KEY, isObject<Partial<ChallengeDraft>>(), null);
+    if (!parsed) return null;
+    // Coerce to a complete draft with defaults for any missing fields.
+    return { ...this.defaultDraft(), ...parsed };
   }
 
   public deleteDraft(): void {
-    try {
-      localStorage.removeItem(DRAFT_STORAGE_KEY);
-    } catch (e) {
-      console.warn('Failed to delete challenge draft:', e);
-    }
+    removeKey(DRAFT_STORAGE_KEY);
   }
 
   public hasDraft(): boolean {
     const d = this.loadDraft();
-    return !!(d && (d.title.trim() || d.description.trim()));
+    if (!d) return false;
+    // Null-safe against corrupt/non-string fields (A82).
+    const title = typeof d.title === 'string' ? d.title.trim() : '';
+    const description = typeof d.description === 'string' ? d.description.trim() : '';
+    return !!(title || description);
   }
 
   public getDraftAge(): string {
