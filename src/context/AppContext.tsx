@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import type { 
   AppView, 
   Challenge, 
@@ -42,6 +42,8 @@ interface AppContextValue {
   /** Navigate to the full-page auth screen, remembering where the user came from */
   requireAuth: (returnTo?: AppView) => void;
   authReturnView: AppView | null;
+  /** Provider/email carried into the onboarding flow (replaces window globals). */
+  onboardingMeta: { provider: AuthProvider; email?: string };
   login: (provider: AuthProvider, identifier?: string) => void;
   loginWithPersona: (persona: Partial<User>) => void;
   updateUserProfile: (updates: Partial<User>) => void;
@@ -56,7 +58,7 @@ interface AppContextValue {
   isUserBlocked: (userId: string) => boolean;
   deleteAccount: () => void;
   resetAllData: () => void;
-  navigateTo: (view: AppView, challengeId?: string, meta?: Record<string, any>) => void;
+  navigateTo: (view: AppView, challengeId?: string, meta?: { provider?: AuthProvider; email?: string }) => void;
   acceptChallenge: (challengeId: string) => Promise<boolean>;
   updateChallengeProgress: (challengeId: string, stage: ChallengeProgressStage) => void;
   dumpChallenge: (challengeId: string, reason?: DumpFeedbackReason, onUndo?: () => void) => Challenge | undefined;
@@ -96,6 +98,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [selectedCategory, setSelectedCategory] = useState<Challenge['category'] | 'all'>('all');
 
   const [authReturnView, setAuthReturnView] = useState<AppView | null>(null);
+  // Mirror authReturnView in a ref so the auth-state subscription can read the
+  // latest value without listing it as an effect dep (A97) — which previously
+  // tore down and re-subscribed on every gated-screen visit.
+  const authReturnViewRef = useRef(authReturnView);
+  authReturnViewRef.current = authReturnView;
+  const [onboardingMeta, setOnboardingMeta] = useState<{ provider: AuthProvider; email?: string }>({ provider: 'google' });
   const [isGenesisMode, setIsGenesisMode] = useState<boolean>(challengeService.isGenesisMode());
   const [challengesCount, setChallengesCount] = useState<number>(challengeService.getChallengesCount());
 
@@ -133,14 +141,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           isGuest: false
         });
         refreshData();
-        setCurrentView(prev => (prev === 'auth' ? (authReturnView || 'home') : prev));
+        setCurrentView(prev => (prev === 'auth' ? (authReturnViewRef.current || 'home') : prev));
       }
     });
 
     return () => {
       if (unsubscribe) unsubscribe();
     };
-  }, [refreshData, authReturnView]);
+  }, [refreshData]);
 
   /** 
    * Redirect guest users to the full-page auth screen.
@@ -200,17 +208,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     showToast(`Added ${provider.toUpperCase()} as a login method! 🔐`, 'success');
   }, [refreshData, showToast]);
 
-  const navigateTo = useCallback((view: AppView, challengeId?: string, meta?: Record<string, any>) => {
+  const navigateTo = useCallback((view: AppView, challengeId?: string, meta?: { provider?: AuthProvider; email?: string }) => {
     if (challengeId) {
       setSelectedChallengeId(challengeId);
     }
-    // Store onboarding metadata on window for the OnboardingView to pick up
+    // Carry onboarding provider/email through typed context state instead of
+    // window globals (A96).
     if (view === 'onboarding' && meta) {
-      (window as any).__socialopOnboardingProvider = meta.provider || 'google';
-      (window as any).__socialopOnboardingEmail = meta.email;
-      // Backward compatibility for existing references
-      (window as any).__challyOnboardingProvider = meta.provider || 'google';
-      (window as any).__challyOnboardingEmail = meta.email;
+      setOnboardingMeta({ provider: meta.provider || 'google', email: meta.email });
     }
     setCurrentView(view);
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -355,6 +360,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setSelectedCategory,
         requireAuth,
         authReturnView,
+        onboardingMeta,
         login,
         loginWithPersona,
         updateUserProfile,

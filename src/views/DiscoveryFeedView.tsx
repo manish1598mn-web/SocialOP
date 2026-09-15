@@ -33,13 +33,9 @@ const CATEGORY_TABS: { id: TabCategory; label: string; emoji: string }[] = [
 
 type SortOption = 'viral' | 'active' | 'completion' | 'newest';
 
-export interface DiscoveryFeedViewProps {
-  initialMode?: string;
-}
-
-export const DiscoveryFeedView: React.FC<DiscoveryFeedViewProps> = ({ initialMode }) => {
+export const DiscoveryFeedView: React.FC = () => {
   const { navigateTo, acceptChallenge, user } = useApp();
-  const [activeCategory, setActiveCategory] = useState<TabCategory>(initialMode === 'foryou' ? 'foryou' : 'all');
+  const [activeCategory, setActiveCategory] = useState<TabCategory>('all');
   const [sortBy, setSortBy] = useState<SortOption>('viral');
   const [selectedShareChallenge, setSelectedShareChallenge] = useState<Challenge | null>(null);
 

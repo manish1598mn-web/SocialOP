@@ -21,6 +21,9 @@ export const Button: React.FC<ButtonProps> = ({
   fullWidth = false,
   className = '',
   disabled,
+  // Default to "button" so a Button inside a <form> doesn't implicitly submit
+  // it (A108). Callers can still pass type="submit" explicitly.
+  type = 'button',
   ...props
 }) => {
   const variantClass = `btn-${variant}`;
@@ -29,6 +32,7 @@ export const Button: React.FC<ButtonProps> = ({
 
   return (
     <button
+      type={type}
       className={`btn ${variantClass} ${sizeClass} ${widthClass} anim-press ${className}`.trim()}
       disabled={disabled || loading}
       {...props}

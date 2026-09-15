@@ -58,7 +58,7 @@ const DAILY_GOALS = [
 ];
 
 export const OnboardingView: React.FC = () => {
-  const { signup, navigateTo, authReturnView } = useApp();
+  const { signup, navigateTo, authReturnView, onboardingMeta } = useApp();
   const { showToast } = useToast();
 
   // Step state: 1: Identity, 2: Vibes & Goals
@@ -68,10 +68,8 @@ export const OnboardingView: React.FC = () => {
   // Mobile interactive passport preview toggle
   const [showMobilePreview, setShowMobilePreview] = useState(false);
 
-  // Auth provider passed from AuthView
-  const [provider] = useState<AuthProvider>(() => {
-    return (window as any).__socialopOnboardingProvider || (window as any).__challyOnboardingProvider || 'google';
-  });
+  // Auth provider carried from AuthView via typed context state (A96).
+  const provider: AuthProvider = onboardingMeta.provider;
 
   // Step 1: Identity fields
   const [username, setUsername] = useState('');
