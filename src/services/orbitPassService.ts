@@ -1,5 +1,8 @@
 import type { OrbitPassTier, SeasonInfo } from '../types';
 
+// DEAD PENDING PHASE 6 (complete-or-cut): zero importers since OrbitPassModal
+// was deleted in Phase 2. Kept as the tier/season logic reference for the
+// Phase 6 decision on the Orbit Pass feature. Tree-shaken while unused.
 const STORAGE_KEY = 'socialop_orbit_pass_v1';
 
 // A fixed season end date so the countdown is a real, moving value rather than

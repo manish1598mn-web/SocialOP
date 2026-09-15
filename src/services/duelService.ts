@@ -1,4 +1,12 @@
 import type { Duel, User } from '../types';
+/**
+ * DEAD PENDING PHASE 6 (complete-or-cut). As of Phase 2 this service has zero
+ * importers — its UI (DuelsHubView, DuelShowdownCard, DuelInviteModal) was
+ * deleted as unreachable. Kept as the data model / logic reference for the
+ * Phase 6 decision on whether to finish or remove the duels feature. It is a
+ * module singleton with no side effects until imported, and is tree-shaken out
+ * of the bundle while unused.
+ */
 import { challengeService } from './challengeService';
 
 const DUELS_STORAGE_KEY = 'socialop_duels_v2';

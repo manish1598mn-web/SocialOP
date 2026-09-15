@@ -1,5 +1,8 @@
 import type { OrbitSquad, SquadMember, SquadActivity, User } from '../types';
 
+// DEAD PENDING PHASE 6 (complete-or-cut): zero importers since SquadsHubView
+// and CreateSquadModal were deleted in Phase 2. Kept as the squad data model /
+// logic reference for the Phase 6 decision. Tree-shaken while unused.
 const STORAGE_KEY_SQUADS = 'socialop_squads_v2';
 const STORAGE_KEY_USER_SQUAD = 'socialop_user_squad_v2';
 
