@@ -12,13 +12,17 @@ import {
   Sparkles, 
   ChevronRight, 
   LogOut, 
-  LogIn
+  LogIn,
+  Sun,
+  Moon
 } from 'lucide-react';
 import { OrbitLogo } from '../common/OrbitLogo';
 import { HowItWorksModal } from '../common/HowItWorksModal';
-import { challengeService } from '../../services/challengeService';
 import { useToast } from '../../context/ToastContext';
 import type { AppView, ChallengeCategory } from '../../types';
+import { CATEGORY_FILTERS } from '../../utils/challengeCategories';
+import { sounds } from '../../utils/soundEffects';
+import { useTheme } from '../../hooks/useTheme';
 
 interface MobileFeaturesDrawerProps {
   isOpen: boolean;
@@ -33,18 +37,6 @@ interface FeatureItem {
   badge?: string;
   color: string;
 }
-
-const CATEGORIES: { id: ChallengeCategory | 'all'; label: string; emoji: string }[] = [
-  { id: 'all', label: 'All', emoji: '✦' },
-  { id: 'fun', label: 'Fun', emoji: '😂' },
-  { id: 'social', label: 'Social', emoji: '🌟' },
-  { id: 'friends', label: 'Friends', emoji: '👥' },
-  { id: 'conversation', label: 'Banter', emoji: '💬' },
-  { id: 'photo', label: 'Photo', emoji: '📸' },
-  { id: 'video', label: 'Video', emoji: '🎥' },
-  { id: 'creative', label: 'Creative', emoji: '✨' },
-  { id: 'random', label: 'Random', emoji: '🎲' }
-];
 
 export const MobileFeaturesDrawer: React.FC<MobileFeaturesDrawerProps> = ({
   isOpen,
@@ -61,10 +53,20 @@ export const MobileFeaturesDrawer: React.FC<MobileFeaturesDrawerProps> = ({
     logout
   } = useApp();
   const { showToast } = useToast();
+  const { isDark, toggleTheme } = useTheme();
 
   const [showHowItWorks, setShowHowItWorks] = useState(false);
 
-  const unreadNotifCount = challengeService.getUnreadNotificationCount();
+  const handleToggleTheme = () => {
+    sounds.playPop();
+    const nextTheme = toggleTheme();
+    showToast(
+      nextTheme === 'light'
+        ? '☀️ Original Orbit Light mode activated'
+        : '🌌 Deep Space Dark atmosphere activated',
+      'info'
+    );
+  };
 
   // Close on Escape key
   useEffect(() => {
@@ -120,9 +122,12 @@ export const MobileFeaturesDrawer: React.FC<MobileFeaturesDrawerProps> = ({
     {
       view: 'activity',
       label: 'Activity Radar',
-      sublabel: 'Live notifications, cheer reactions & pulses',
+      // No badge. It used to carry the unread-notification count — and the word "LIVE"
+      // when there were none — on a row that navigates to the Activity view, which lists
+      // mission history and the community pulse and shows no notifications at all (§10).
+      // The unread count lives on the header's bell, which is visible at this width.
+      sublabel: 'Your mission history, community pulse & reactions',
       icon: <Bell size={18} />,
-      badge: unreadNotifCount > 0 ? `${unreadNotifCount} NEW` : 'LIVE',
       color: '#00F0FF'
     },
     {
@@ -173,8 +178,9 @@ export const MobileFeaturesDrawer: React.FC<MobileFeaturesDrawerProps> = ({
           bottom: 0,
           width: '86%',
           maxWidth: '350px',
-          backgroundColor: 'var(--color-surface)',
-          boxShadow: '0 0 40px rgba(0, 0, 0, 0.35)',
+          background: 'var(--bg-surface-elevated, #161d2f)',
+          borderRight: '1px solid var(--border-subtle, rgba(255, 255, 255, 0.08))',
+          boxShadow: '0 0 40px rgba(0, 0, 0, 0.65)',
           zIndex: 10000,
           display: 'flex',
           flexDirection: 'column',
@@ -187,14 +193,15 @@ export const MobileFeaturesDrawer: React.FC<MobileFeaturesDrawerProps> = ({
         <div
           style={{
             padding: '16px 18px',
-            borderBottom: '1px solid var(--color-border)',
+            borderBottom: '1px solid var(--border-subtle, rgba(255, 255, 255, 0.08))',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
             position: 'sticky',
             top: 0,
-            backgroundColor: 'rgba(255, 255, 255, 0.95)',
-            backdropFilter: 'blur(8px)',
+            background: 'var(--bg-surface-glass, rgba(22, 29, 47, 0.92))',
+            backdropFilter: 'blur(16px)',
+            WebkitBackdropFilter: 'blur(16px)',
             zIndex: 10
           }}
         >
@@ -205,7 +212,20 @@ export const MobileFeaturesDrawer: React.FC<MobileFeaturesDrawerProps> = ({
           <button
             onClick={onClose}
             className="btn-icon btn-ghost"
-            style={{ width: '32px', height: '32px', borderRadius: '50%', color: 'var(--color-text-secondary)' }}
+            style={{
+              width: '40px',
+              height: '40px',
+              minWidth: '40px',
+              minHeight: '40px',
+              borderRadius: '50%',
+              color: 'var(--text-secondary, #94a3b8)',
+              background: 'rgba(255, 255, 255, 0.05)',
+              border: '1px solid var(--border-subtle, rgba(255, 255, 255, 0.08))',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              cursor: 'pointer'
+            }}
             aria-label="Close menu"
           >
             <X size={18} />
@@ -216,16 +236,16 @@ export const MobileFeaturesDrawer: React.FC<MobileFeaturesDrawerProps> = ({
         <div
           style={{
             padding: '16px 18px',
-            borderBottom: '1px solid var(--color-border)',
-            background: 'linear-gradient(135deg, rgba(109, 61, 245, 0.05) 0%, rgba(255, 77, 141, 0.05) 100%)'
+            borderBottom: '1px solid var(--border-subtle, rgba(255, 255, 255, 0.08))',
+            background: 'linear-gradient(135deg, rgba(109, 61, 245, 0.12) 0%, rgba(255, 77, 141, 0.08) 100%)'
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
               <div
                 style={{
-                  width: '38px',
-                  height: '38px',
+                  width: '40px',
+                  height: '40px',
                   borderRadius: '50%',
                   background: 'var(--color-orbit-gradient)',
                   color: 'white',
@@ -234,7 +254,8 @@ export const MobileFeaturesDrawer: React.FC<MobileFeaturesDrawerProps> = ({
                   justifyContent: 'center',
                   fontWeight: 900,
                   fontSize: '14px',
-                  boxShadow: '0 2px 8px rgba(109, 61, 245, 0.3)'
+                  boxShadow: '0 2px 10px rgba(109, 61, 245, 0.35)',
+                  border: '1.5px solid rgba(255, 255, 255, 0.15)'
                 }}
               >
                 {user.avatar ? (
@@ -249,10 +270,10 @@ export const MobileFeaturesDrawer: React.FC<MobileFeaturesDrawerProps> = ({
               </div>
 
               <div>
-                <div style={{ fontWeight: 800, fontSize: '13px', color: 'var(--color-text-primary)' }}>
+                <div style={{ fontWeight: 800, fontSize: '13px', color: 'var(--text-primary, #f8fafc)' }}>
                   {user.displayName}
                 </div>
-                <div style={{ fontSize: '11px', color: 'var(--color-text-muted)' }}>
+                <div style={{ fontSize: '11px', color: 'var(--text-muted, #64748b)' }}>
                   @{user.username} {isGuest && '(Guest)'}
                 </div>
               </div>
@@ -265,13 +286,14 @@ export const MobileFeaturesDrawer: React.FC<MobileFeaturesDrawerProps> = ({
                 gap: '4px',
                 padding: '4px 8px',
                 borderRadius: 'var(--radius-full)',
-                backgroundColor: 'rgba(255, 138, 61, 0.12)',
-                color: 'var(--color-orange)',
+                backgroundColor: 'rgba(255, 138, 61, 0.14)',
+                color: 'var(--accent-orange, #ff7a00)',
                 fontWeight: 800,
-                fontSize: '11px'
+                fontSize: '11px',
+                border: '1px solid rgba(255, 138, 61, 0.25)'
               }}
             >
-              <Flame size={13} fill="var(--color-orange)" />
+              <Flame size={13} fill="var(--accent-orange, #ff7a00)" />
               <span>{user.streakDays || 1}d</span>
             </div>
           </div>
@@ -283,20 +305,19 @@ export const MobileFeaturesDrawer: React.FC<MobileFeaturesDrawerProps> = ({
               justifyContent: 'space-between',
               marginTop: '12px',
               paddingTop: '10px',
-              borderTop: '1px solid rgba(0, 0, 0, 0.05)',
+              borderTop: '1px solid var(--border-subtle, rgba(255, 255, 255, 0.08))',
               fontSize: '11px'
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '4px', color: 'var(--color-text-secondary)' }}>
-              <Sparkles size={12} color="var(--color-primary)" />
+            <div style={{ display: 'flex', alignItems: 'center', gap: '4px', color: 'var(--text-secondary, #94a3b8)' }}>
+              <Sparkles size={12} color="var(--accent-purple, #6d3df5)" />
               <span>Level <strong>{user.level || 1}</strong></span>
             </div>
-            <div style={{ color: 'var(--color-text-muted)' }}>
+            <div style={{ color: 'var(--text-muted, #64748b)' }}>
               <strong>{user.xp?.toLocaleString() || 0}</strong> Social XP
             </div>
           </div>
         </div>
-
 
         {/* Section: Features Hidden on Mobile View */}
         <div style={{ padding: '10px 14px' }}>
@@ -305,7 +326,7 @@ export const MobileFeaturesDrawer: React.FC<MobileFeaturesDrawerProps> = ({
               fontSize: '10px',
               fontWeight: 800,
               letterSpacing: '0.08em',
-              color: 'var(--color-text-muted)',
+              color: 'var(--text-muted, #64748b)',
               padding: '4px 8px 8px',
               textTransform: 'uppercase'
             }}
@@ -313,7 +334,7 @@ export const MobileFeaturesDrawer: React.FC<MobileFeaturesDrawerProps> = ({
             Full Features Menu
           </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
             {HIDDEN_DESKTOP_FEATURES.map(feat => {
               const isActive = currentView === feat.view;
               return (
@@ -324,10 +345,11 @@ export const MobileFeaturesDrawer: React.FC<MobileFeaturesDrawerProps> = ({
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'space-between',
-                    padding: '10px 12px',
-                    borderRadius: 'var(--radius-lg)',
-                    backgroundColor: isActive ? 'var(--color-primary-bg)' : 'transparent',
-                    border: isActive ? '1px solid var(--color-primary-light)' : '1px solid transparent',
+                    padding: '11px 13px',
+                    minHeight: '48px',
+                    borderRadius: 'var(--radius-lg, 16px)',
+                    backgroundColor: isActive ? 'rgba(109, 61, 245, 0.16)' : 'rgba(255, 255, 255, 0.02)',
+                    border: isActive ? '1px solid var(--accent-purple, #6d3df5)' : '1px solid var(--border-subtle, rgba(255, 255, 255, 0.06))',
                     cursor: 'pointer',
                     width: '100%',
                     textAlign: 'left',
@@ -337,10 +359,10 @@ export const MobileFeaturesDrawer: React.FC<MobileFeaturesDrawerProps> = ({
                   <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                     <div
                       style={{
-                        width: '32px',
-                        height: '32px',
-                        borderRadius: 'var(--radius-md)',
-                        backgroundColor: isActive ? 'var(--color-primary)' : 'var(--color-bg)',
+                        width: '34px',
+                        height: '34px',
+                        borderRadius: 'var(--radius-md, 10px)',
+                        backgroundColor: isActive ? 'var(--accent-purple, #6d3df5)' : 'rgba(255, 255, 255, 0.06)',
                         color: isActive ? '#FFFFFF' : feat.color,
                         display: 'flex',
                         alignItems: 'center',
@@ -355,12 +377,12 @@ export const MobileFeaturesDrawer: React.FC<MobileFeaturesDrawerProps> = ({
                         style={{
                           fontSize: '13px',
                           fontWeight: isActive ? 800 : 700,
-                          color: isActive ? 'var(--color-primary)' : 'var(--color-text-primary)'
+                          color: isActive ? 'var(--accent-purple, #6d3df5)' : 'var(--text-primary, #f8fafc)'
                         }}
                       >
                         {feat.label}
                       </div>
-                      <div style={{ fontSize: '10px', color: 'var(--color-text-muted)' }}>
+                      <div style={{ fontSize: '10px', color: 'var(--text-muted, #64748b)' }}>
                         {feat.sublabel}
                       </div>
                     </div>
@@ -374,15 +396,15 @@ export const MobileFeaturesDrawer: React.FC<MobileFeaturesDrawerProps> = ({
                           fontWeight: 900,
                           padding: '2px 6px',
                           borderRadius: '4px',
-                          backgroundColor: isActive ? 'var(--color-primary)' : 'var(--color-bg)',
-                          color: isActive ? '#FFFFFF' : 'var(--color-text-secondary)',
-                          border: '1px solid var(--color-border)'
+                          backgroundColor: isActive ? 'var(--accent-purple, #6d3df5)' : 'rgba(255, 255, 255, 0.07)',
+                          color: isActive ? '#FFFFFF' : 'var(--text-secondary, #94a3b8)',
+                          border: '1px solid var(--border-subtle, rgba(255, 255, 255, 0.08))'
                         }}
                       >
                         {feat.badge}
                       </span>
                     )}
-                    <ChevronRight size={14} color="var(--color-text-muted)" />
+                    <ChevronRight size={14} color="var(--text-muted, #64748b)" />
                   </div>
                 </button>
               );
@@ -391,13 +413,13 @@ export const MobileFeaturesDrawer: React.FC<MobileFeaturesDrawerProps> = ({
         </div>
 
         {/* Section: Challenge Categories */}
-        <div style={{ padding: '8px 14px', borderTop: '1px solid var(--color-border)' }}>
+        <div style={{ padding: '8px 14px', borderTop: '1px solid var(--border-subtle, rgba(255, 255, 255, 0.08))' }}>
           <div
             style={{
               fontSize: '10px',
               fontWeight: 800,
               letterSpacing: '0.08em',
-              color: 'var(--color-text-muted)',
+              color: 'var(--text-muted, #64748b)',
               padding: '4px 8px 8px',
               textTransform: 'uppercase'
             }}
@@ -406,7 +428,7 @@ export const MobileFeaturesDrawer: React.FC<MobileFeaturesDrawerProps> = ({
           </div>
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px' }}>
-            {CATEGORIES.map(cat => {
+            {CATEGORY_FILTERS.map(cat => {
               const isSelected = selectedCategory === cat.id;
               return (
                 <button
@@ -416,11 +438,12 @@ export const MobileFeaturesDrawer: React.FC<MobileFeaturesDrawerProps> = ({
                     display: 'flex',
                     alignItems: 'center',
                     gap: '8px',
-                    padding: '8px 10px',
-                    borderRadius: 'var(--radius-md)',
-                    backgroundColor: isSelected ? 'var(--color-primary-bg)' : 'var(--color-bg)',
-                    border: isSelected ? '1.5px solid var(--color-primary)' : '1px solid var(--color-border)',
-                    color: isSelected ? 'var(--color-primary)' : 'var(--color-text-secondary)',
+                    minHeight: '44px',
+                    padding: '9px 11px',
+                    borderRadius: 'var(--radius-md, 10px)',
+                    backgroundColor: isSelected ? 'rgba(109, 61, 245, 0.18)' : 'rgba(255, 255, 255, 0.03)',
+                    border: isSelected ? '1.5px solid var(--accent-purple, #6d3df5)' : '1px solid var(--border-subtle, rgba(255, 255, 255, 0.07))',
+                    color: isSelected ? 'var(--accent-purple, #6d3df5)' : 'var(--text-secondary, #94a3b8)',
                     fontSize: '11px',
                     fontWeight: isSelected ? 800 : 600,
                     cursor: 'pointer',
@@ -439,7 +462,7 @@ export const MobileFeaturesDrawer: React.FC<MobileFeaturesDrawerProps> = ({
         </div>
 
         {/* Section: Help & Community */}
-        <div style={{ padding: '12px 14px', marginTop: 'auto', borderTop: '1px solid var(--color-border)', background: 'var(--color-bg)' }}>
+        <div style={{ padding: '12px 14px', marginTop: 'auto', borderTop: '1px solid var(--border-subtle)', background: 'var(--bg-space-deep)' }}>
           <div style={{ display: 'flex', gap: '8px', marginBottom: '8px' }}>
             <button
               onClick={() => setShowHowItWorks(true)}
@@ -449,18 +472,55 @@ export const MobileFeaturesDrawer: React.FC<MobileFeaturesDrawerProps> = ({
                 alignItems: 'center',
                 justifyContent: 'center',
                 gap: '6px',
+                minHeight: '44px',
                 padding: '8px 10px',
-                borderRadius: 'var(--radius-md)',
-                backgroundColor: 'var(--color-surface)',
-                border: '1px solid var(--color-border)',
-                color: 'var(--color-text-secondary)',
+                borderRadius: 'var(--radius-md, 10px)',
+                backgroundColor: 'var(--bg-surface)',
+                border: '1px solid var(--border-subtle)',
+                color: 'var(--text-secondary)',
                 fontSize: '11px',
                 fontWeight: 700,
                 cursor: 'pointer'
               }}
             >
-              <HelpCircle size={14} color="var(--color-primary)" />
+              <HelpCircle size={14} color="var(--accent-purple, #6d3df5)" />
               <span>How It Works</span>
+            </button>
+
+            <button
+              type="button"
+              id="mobile-drawer-theme-toggle"
+              onClick={handleToggleTheme}
+              style={{
+                flex: 1,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '6px',
+                minHeight: '44px',
+                padding: '8px 10px',
+                borderRadius: 'var(--radius-md, 10px)',
+                backgroundColor: 'var(--bg-surface)',
+                border: '1px solid var(--border-subtle)',
+                color: 'var(--text-secondary)',
+                fontSize: '11px',
+                fontWeight: 700,
+                cursor: 'pointer'
+              }}
+              title={isDark ? 'Switch to Original Light Mode' : 'Switch to Deep Space Dark Mode'}
+              aria-label={isDark ? 'Switch to Original Light Mode' : 'Switch to Deep Space Dark Mode'}
+            >
+              {isDark ? (
+                <>
+                  <Sun size={14} color="var(--accent-gold, #ffb800)" />
+                  <span>Light Mode</span>
+                </>
+              ) : (
+                <>
+                  <Moon size={14} color="var(--accent-purple, #6d3df5)" />
+                  <span>Dark Mode</span>
+                </>
+              )}
             </button>
           </div>
 
@@ -477,15 +537,16 @@ export const MobileFeaturesDrawer: React.FC<MobileFeaturesDrawerProps> = ({
                 alignItems: 'center',
                 justifyContent: 'center',
                 gap: '6px',
+                minHeight: '46px',
                 padding: '10px',
-                borderRadius: 'var(--radius-lg)',
-                backgroundColor: 'var(--color-primary)',
+                borderRadius: 'var(--radius-lg, 14px)',
+                background: 'linear-gradient(135deg, var(--accent-purple, #6d3df5) 0%, var(--accent-magenta, #ff4d8d) 100%)',
                 color: '#FFFFFF',
                 border: 'none',
                 fontWeight: 800,
                 fontSize: '12px',
                 cursor: 'pointer',
-                boxShadow: 'var(--shadow-sm)'
+                boxShadow: '0 4px 18px rgba(109, 61, 245, 0.35)'
               }}
             >
               <LogIn size={15} />
@@ -503,11 +564,12 @@ export const MobileFeaturesDrawer: React.FC<MobileFeaturesDrawerProps> = ({
                 alignItems: 'center',
                 justifyContent: 'center',
                 gap: '6px',
+                minHeight: '44px',
                 padding: '8px',
-                borderRadius: 'var(--radius-md)',
-                backgroundColor: 'transparent',
-                color: 'var(--color-danger)',
-                border: '1px solid rgba(239, 68, 68, 0.2)',
+                borderRadius: 'var(--radius-md, 10px)',
+                backgroundColor: 'rgba(239, 68, 68, 0.06)',
+                color: 'var(--accent-red, #ef4444)',
+                border: '1px solid rgba(239, 68, 68, 0.3)',
                 fontWeight: 700,
                 fontSize: '11px',
                 cursor: 'pointer'

@@ -115,9 +115,22 @@ describe('calculateMultiFactorConfidence — honest scoring (Phase 1b fixed A5/D
     expect(linkedWithHandle.totalScore).not.toBe(barebones.totalScore);
   });
 
-  it('tiers are now reachable across the range, not pinned to Exceptional', () => {
+  it('only Low and Moderate are reachable on self-attested signals', () => {
+    // The title used to claim the tiers were "now reachable across the range". They
+    // are not, and cannot be: the maximum of the four factors is 28/30 + 10/25 +
+    // 12/25 + 18/20 = 68, so `High` (>=70) and `Exceptional` (>=85) need signals
+    // this path does not have — it never fetches the post. `Moderate` is the correct
+    // ceiling, and the test now says so rather than implying coverage.
     expect(calculateMultiFactorConfidence('url', 'instagram', true, true).ratingTier).toBe('Moderate'); // 68
     expect(calculateMultiFactorConfidence('url', 'other', false, false).ratingTier).toBe('Moderate'); // 54
+
+    // The best and worst inputs available here, to pin the bound the comment asserts.
+    const max = calculateMultiFactorConfidence('url', 'instagram', true, true).totalScore;
+    const min = calculateMultiFactorConfidence('url', 'other', false, false).totalScore;
+    for (const total of [min, max]) {
+      expect(total).toBeLessThan(70);
+      expect(total).toBeGreaterThanOrEqual(50);
+    }
   });
 
   it('the not-checked factors are labelled honestly as demo-mode', () => {

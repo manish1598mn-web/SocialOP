@@ -199,8 +199,15 @@ const SEED_CHALLENGES: SeedChallenge[] = [
   { title: "Share a Photo of Something You're Proud of — No Explaining Why", constraint: "Post one photo of something that makes you genuinely proud. No caption explaining it. Let the image carry the weight.", category: "Social", contentFormat: "Photo Post", difficulty: "easy", tags: ["#ProudMoment", "#NoExplanation"] },
 ];
 
+/**
+ * The creator id every seeded challenge carries. Exported so the UI can recognise
+ * the official catalog without re-typing the string — ChallengeDetailView uses it
+ * to decide whether its creator badge may say "Official SocialOP".
+ */
+export const SOCIALOP_CREATOR_ID = 'usr_socialop_official';
+
 const SOCIALOP_CREATOR = {
-  id: 'usr_socialop_official',
+  id: SOCIALOP_CREATOR_ID,
   name: 'SocialOP',
   handle: '@socialop',
   avatar: '🌐',
@@ -230,13 +237,21 @@ export function generateSeedChallenges(): Challenge[] {
       dumpedCount: 0,
       createdAt: new Date(Date.now() - (120 - def.num) * 60000).toISOString(),
       isAiGenerated: false,
+      // Index-derived curation, not a measurement, and deliberately left as-is:
+      // the ranking engine reads this flag (qualityScoreService boosts
+      // growthVelocity to 0.92 for it), so changing the rule would move For You
+      // ordering. §4 fixed the UI that *called* these trending instead.
       isTrending: def.num <= 18,
-      featured: def.num <= 8,
       instructions: [
         def.constraint,
         'Core Rule: Record or shoot fresh original content specifically for this challenge (no old reused posts).',
         'Publish on any supported platform (TikTok, Instagram Reels, YouTube Shorts, X).',
-        'Submit your public link: SocialOP verifies URL, platform format, and completion timing relative to acceptance.',
+        // Was "...URL, platform format, and completion timing relative to
+        // acceptance". No timing check exists anywhere — not in
+        // verificationService and not in the verify-proof Edge Function, which
+        // only matches the host against the platform rules. The claim is gone
+        // rather than reworded, because there was nothing behind it.
+        'Submit your public link: SocialOP verifies the URL and the platform format.',
         ...(def.tags.length > 0 ? [`Recommended tags: ${def.tags.join(' ')}`] : [])
       ],
     };
@@ -275,7 +290,6 @@ export function generateSeedChallenges(): Challenge[] {
         createdAt: new Date(Date.now() - (SEED_CHALLENGES.length - index) * 60000).toISOString(),
         isAiGenerated: false,
         isTrending: false,
-        featured: false,
         instructions: [
           seed.constraint,
           'Core Rule: Create original content following the specified constraint.',

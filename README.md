@@ -80,7 +80,7 @@ supabase/          SQL migrations, the verify-proof Edge Function, and DEPLOY.md
 - **Routing** uses the native History API (`history.pushState`) driven by a small `utils/router.ts`, kept in sync with an in-app view switch — no router dependency. Deep links and Back/Forward work, and legacy `?challenge=` / `#challenge=` links are preserved.
 - **Local-first with a cloud upgrade path.** Without Supabase, auth/verification/progression use local implementations. With Supabase configured, sign-in is real, XP is awarded server-side via an RPC, and proof links are checked by the `verify-proof` Edge Function (reachability / oEmbed, not content scraping).
 - **Honesty over vanity.** Metrics, share counts, and verification results reflect only real, tracked data — there are no fabricated baselines or fake confidence scores.
-- **PWA.** A manifest and service worker (`public/`) provide install prompts and offline caching. Bump the service-worker `CACHE_VERSION` on each deploy.
+- **PWA.** A manifest and service worker (`public/`) provide install prompts and offline caching. The worker registers in production builds only; dev sessions unregister any leftover worker so live modules are never served through its offline fallback. Bump the service-worker `CACHE_VERSION` on each deploy.
 
 ## Accessibility & performance
 

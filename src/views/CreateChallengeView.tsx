@@ -1,20 +1,48 @@
 import React, { useState, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
 import { ChallengePreviewCard } from '../components/creator/ChallengePreviewCard';
+import { OriginalityAssistant } from '../components/creator/OriginalityAssistant';
 import { AiChallengeGenerator } from '../components/creator/AiChallengeGenerator';
 import { Button } from '../components/common/Button';
-import type { SocialPlatform, ChallengeCategory, Challenge } from '../types';
-import { Sparkles, Plus, Lock, ShieldCheck, ArrowRight, LogIn, Share2, Scale, Gem, Clock, AlertTriangle, ExternalLink, X } from 'lucide-react';
+import type { SocialPlatform, ChallengeCategory, Challenge, DifficultyLevel } from '../types';
+import { Sparkles, Plus, Lock, ShieldCheck, ArrowRight, LogIn, Share2, Scale, Gem, Clock, Zap } from 'lucide-react';
 import { useToast } from '../context/ToastContext';
 import { ShareModal } from '../components/common/ShareModal';
 import { CreatorTermsModal } from '../components/creator/CreatorTermsModal';
 import { HowItWorksModal } from '../components/common/HowItWorksModal';
 import { draftService, type ChallengeDraft } from '../services/draftService';
-import { challengeService } from '../services/challengeService';
+import { scanSafety } from '../services/aiSuggestionService';
 import { activateOnKey } from '../utils/a11y';
 import { getErrorMessage } from '../utils/errors';
+import { CHALLENGE_CATEGORIES } from '../utils/challengeCategories';
+import { getCategoryColor } from '../utils/colors';
 
-const CATEGORIES: ChallengeCategory[] = ['fun', 'social', 'friends', 'creative', 'photo', 'video', 'conversation', 'random'];
+const CATEGORIES: ChallengeCategory[] = CHALLENGE_CATEGORIES.map(c => c.id);
+
+const PLATFORM_OPTIONS: Array<{ id: SocialPlatform; label: string; icon: string }> = [
+  { id: 'universal', label: 'Any Platform', icon: '🌐' },
+  { id: 'tiktok', label: 'TikTok', icon: '🎵' },
+  { id: 'instagram', label: 'Instagram', icon: '📸' },
+  { id: 'youtube', label: 'YouTube', icon: '▶️' },
+  { id: 'x', label: 'X / Twitter', icon: '🐦' },
+  { id: 'facebook', label: 'Facebook', icon: '👥' },
+];
+
+const DIFFICULTY_OPTIONS: Array<{ id: DifficultyLevel; label: string; xp: number; desc: string }> = [
+  { id: 'easy', label: 'Easy', xp: 50, desc: 'Quick 1-step prompt' },
+  { id: 'medium', label: 'Medium', xp: 100, desc: 'Standard challenge' },
+  { id: 'hard', label: 'Hard', xp: 200, desc: 'Advanced creative effort' },
+];
+
+const ESTIMATED_TIME_OPTIONS = [15, 30, 45, 60];
+
+const CONSTRAINT_SUGGESTIONS = [
+  'Under 30 seconds',
+  'Split screen reaction',
+  'Sound effect only',
+  'Exactly 3 cuts',
+  'No dialogue / silent POV',
+];
 
 export const CreateChallengeView: React.FC = () => {
   const { user, isGuest, createChallenge, navigateTo, requireAuth, isGenesisMode } = useApp();
@@ -22,38 +50,23 @@ export const CreateChallengeView: React.FC = () => {
 
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
-  const platform: SocialPlatform = 'universal';
+  const [platform, setPlatform] = useState<SocialPlatform>('universal');
   const [category, setCategory] = useState<ChallengeCategory>('fun');
+  const [difficulty, setDifficulty] = useState<DifficultyLevel>('medium');
+  const [creativeConstraint, setCreativeConstraint] = useState('');
+  const [estimatedMinutes, setEstimatedMinutes] = useState<number>(30);
+
   const [showAiModal, setShowAiModal] = useState(false);
   const [showTermsModal, setShowTermsModal] = useState(false);
-  const [termsAgreed, setTermsAgreed] = useState(true);
+  const [termsAgreed, setTermsAgreed] = useState(false);
   const [isPublishing, setIsPublishing] = useState(false);
   const [publishedChallenge, setPublishedChallenge] = useState<Challenge | null>(null);
   const [showShareModal, setShowShareModal] = useState(false);
   const [showHowItWorks, setShowHowItWorks] = useState(false);
 
-  // Similar challenge detection (Duplicate Warning UX)
-  const [similarChallenges, setSimilarChallenges] = useState<Array<{ challenge: Challenge; similarity: number }>>([]);
-  const [dismissedDuplicateId, setDismissedDuplicateId] = useState<string | null>(null);
-
   // Draft autosave states
   const [pendingDraft, setPendingDraft] = useState<ChallengeDraft | null>(() => draftService.loadDraft());
   const [draftSavedTime, setDraftSavedTime] = useState<string>(() => draftService.getDraftAge());
-
-  // Debounced duplicate detection
-  useEffect(() => {
-    if (title.trim().length < 5) {
-      setSimilarChallenges([]);
-      return;
-    }
-
-    const timer = setTimeout(() => {
-      const matches = challengeService.findSimilarChallenges(title, 0.48);
-      setSimilarChallenges(matches);
-    }, 300);
-
-    return () => clearTimeout(timer);
-  }, [title]);
 
   // Autosave when typing
   useEffect(() => {
@@ -63,16 +76,24 @@ export const CreateChallengeView: React.FC = () => {
         title,
         description,
         category,
-        platform: 'universal'
+        platform,
+        difficulty,
+        estimatedTime: `${estimatedMinutes} min`,
+        instructions: creativeConstraint ? [creativeConstraint] : []
       });
       setDraftSavedTime(draftService.getDraftAge());
-    }, 1500);
+    }, 1200);
 
     return () => clearTimeout(timer);
-  }, [title, description, category]);
+  }, [title, description, category, platform, difficulty, creativeConstraint, estimatedMinutes]);
 
   const hasCompletedFirst = user.completedChallengesCount >= 1;
   const isLocked = isGuest || (!isGenesisMode && (!hasCompletedFirst || user.creatorCredits < 1));
+
+  const handleApplyConstraint = (constraint: string) => {
+    setCreativeConstraint(constraint);
+    showToast(`Applied creative constraint: "${constraint}" ✨`, 'success');
+  };
 
   const handlePublish = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -101,20 +122,30 @@ export const CreateChallengeView: React.FC = () => {
       return;
     }
 
+    const safety = scanSafety(`${title} ${description} ${creativeConstraint}`);
+    if (!safety.isSafe) {
+      showToast(safety.rejectionReason || 'This challenge was flagged by the safety screen.', 'danger');
+      return;
+    }
+
     setIsPublishing(true);
 
     try {
+      const instructions = [
+        platform === 'universal' ? 'Choose any social platform of your choice' : `Create content on ${platform}`,
+        creativeConstraint ? `Creative Rule: ${creativeConstraint}` : title.trim(),
+        'Post to your public social account',
+        'Return to SocialOP and verify your link'
+      ];
+
       const result = createChallenge({
         title: title.trim(),
         description: description.trim() || 'Record your reaction and post your proof link!',
-        platform: 'universal',
+        platform,
         category,
-        instructions: [
-          'Choose any social platform of your choice',
-          title.trim(),
-          'Post to your public social account',
-          'Return to SocialOP and verify your link'
-        ]
+        difficulty,
+        estimatedTime: `${estimatedMinutes} min`,
+        instructions
       });
 
       setPublishedChallenge(result.challenge);
@@ -435,10 +466,10 @@ export const CreateChallengeView: React.FC = () => {
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
               <span style={{ fontSize: '1.4rem' }}>📝</span>
               <div>
-                <div style={{ fontSize: '13px', fontWeight: 800, color: 'var(--color-text-primary)' }}>
+                <div style={{ fontSize: '13px', fontWeight: 800, color: 'var(--text-primary)' }}>
                   Unfinished Challenge Draft Found
                 </div>
-                <div style={{ fontSize: '11px', color: 'var(--color-text-secondary)' }}>
+                <div style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>
                   "{pendingDraft.title || 'Untitled mission'}" • Saved {draftService.getDraftAge()}
                 </div>
               </div>
@@ -449,9 +480,18 @@ export const CreateChallengeView: React.FC = () => {
                 variant="primary"
                 size="sm"
                 onClick={() => {
-                  setTitle(pendingDraft.title);
-                  setDescription(pendingDraft.description);
+                  setTitle(pendingDraft.title || '');
+                  setDescription(pendingDraft.description || '');
                   if (pendingDraft.category) setCategory(pendingDraft.category);
+                  if (pendingDraft.platform) setPlatform(pendingDraft.platform);
+                  if (pendingDraft.difficulty) setDifficulty(pendingDraft.difficulty);
+                  if (pendingDraft.estimatedTime) {
+                    const mins = parseInt(pendingDraft.estimatedTime, 10);
+                    if (!Number.isNaN(mins)) setEstimatedMinutes(mins);
+                  }
+                  if (pendingDraft.instructions && pendingDraft.instructions[0]) {
+                    setCreativeConstraint(pendingDraft.instructions[0]);
+                  }
                   setPendingDraft(null);
                   showToast('Draft restored! ✨', 'info');
                 }}
@@ -480,146 +520,307 @@ export const CreateChallengeView: React.FC = () => {
         <div
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))',
             gap: 'var(--space-8)',
             alignItems: 'start'
           }}
         >
-          {/* Form Left */}
+          {/* Form Left: Creation Studio */}
           <form
             onSubmit={handlePublish}
-            className="card"
             style={{
               padding: 'clamp(20px, 4vw, 32px)',
               borderRadius: 'var(--radius-2xl)',
-              background: 'var(--color-surface)',
-              border: '1.5px solid var(--color-border)',
+              background: 'var(--bg-surface-elevated)',
+              border: '1.5px solid var(--border-subtle)',
+              boxShadow: 'var(--shadow-md)',
               display: 'flex',
               flexDirection: 'column',
               gap: 'var(--space-5)'
             }}
           >
+            {/* Live Autosave Status Chip */}
+            {(title.trim() || description.trim()) && (
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  padding: '7px 12px',
+                  background: 'rgba(255, 255, 255, 0.03)',
+                  borderRadius: 'var(--radius-md)',
+                  border: '1px solid var(--border-subtle)',
+                  fontSize: '11px',
+                  marginBottom: '2px'
+                }}
+              >
+                <span style={{ color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: '5px' }}>
+                  <span>💾</span>
+                  <span>Draft saved locally {draftSavedTime ? `• ${draftSavedTime}` : ''}</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    draftService.deleteDraft();
+                    setTitle('');
+                    setDescription('');
+                    setCreativeConstraint('');
+                    setPendingDraft(null);
+                    showToast('Draft discarded', 'info');
+                  }}
+                  style={{
+                    background: 'transparent',
+                    border: 'none',
+                    color: 'var(--accent-magenta)',
+                    fontSize: '11px',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    padding: '2px 6px',
+                    borderRadius: '4px'
+                  }}
+                >
+                  Discard Draft
+                </button>
+              </div>
+            )}
+
             {/* Title / Prompt */}
             <div className="input-group">
-              <label className="input-label">
-                Challenge Title <span style={{ color: 'var(--color-danger)' }}>*</span>
-              </label>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+                <label className="input-label" style={{ margin: 0 }}>
+                  Challenge Prompt <span style={{ color: 'var(--accent-red)' }}>*</span>
+                </label>
+                <span style={{ fontSize: '11px', color: title.length > 100 ? 'var(--accent-orange)' : 'var(--text-muted)' }}>
+                  {title.length}/120
+                </span>
+              </div>
               <textarea
                 value={title}
-                onChange={e => {
-                  setTitle(e.target.value);
-                  if (dismissedDuplicateId) setDismissedDuplicateId(null);
-                }}
-                placeholder="What should challengers do?"
+                maxLength={120}
+                onChange={e => setTitle(e.target.value)}
+                placeholder="What should challengers do? (e.g. Cook your comfort food with one hand only)"
                 className="input-field"
                 rows={3}
-                style={{ resize: 'vertical', fontSize: 'var(--text-base)', lineHeight: 1.4 }}
+                style={{
+                  resize: 'vertical',
+                  fontSize: 'var(--text-base)',
+                  lineHeight: 1.4,
+                  backgroundColor: 'var(--bg-surface-glass)',
+                  borderColor: 'var(--border-subtle)'
+                }}
                 required
               />
 
-              {/* Duplicate Warning Hint */}
-              {similarChallenges.length > 0 && dismissedDuplicateId !== similarChallenges[0].challenge.id && (
-                <div
-                  className="anim-slide-in"
-                  style={{
-                    marginTop: '8px',
-                    padding: '12px 14px',
-                    borderRadius: 'var(--radius-lg)',
-                    background: 'linear-gradient(135deg, rgba(245, 158, 11, 0.08) 0%, rgba(236, 72, 153, 0.05) 100%)',
-                    border: '1.5px solid rgba(245, 158, 11, 0.35)',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: '6px'
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: 'var(--text-xs)', fontWeight: 800, color: 'var(--color-warning)' }}>
-                      <AlertTriangle size={15} />
-                      <span>Similar challenge already in orbit ({Math.round(similarChallenges[0].similarity * 100)}% match)</span>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setDismissedDuplicateId(similarChallenges[0].challenge.id)}
-                      style={{
-                        background: 'transparent',
-                        border: 'none',
-                        color: 'var(--color-text-muted)',
-                        cursor: 'pointer',
-                        padding: '2px',
-                        display: 'flex',
-                        alignItems: 'center'
-                      }}
-                      title="Dismiss hint"
-                    >
-                      <X size={13} />
-                    </button>
-                  </div>
-
-                  <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-primary)', fontWeight: 600 }}>
-                    "{similarChallenges[0].challenge.title}"
-                  </div>
-
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px', marginTop: '2px' }}>
-                    <span style={{ fontSize: '11px', color: 'var(--color-text-muted)' }}>
-                      Created by {similarChallenges[0].challenge.creatorHandle} • Make your prompt unique to stand out!
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => navigateTo('challenge-detail', similarChallenges[0].challenge.id)}
-                      className="btn btn-ghost btn-xs"
-                      style={{ 
-                        padding: '3px 8px', 
-                        fontSize: '11px', 
-                        color: 'var(--color-primary)', 
-                        gap: '4px',
-                        borderRadius: 'var(--radius-full)'
-                      }}
-                    >
-                      <span>View Mission</span>
-                      <ExternalLink size={12} />
-                    </button>
-                  </div>
-                </div>
-              )}
+              {/* Originality Assistant (Phase 22 & 23) */}
+              <div style={{ marginTop: '10px' }}>
+                <OriginalityAssistant
+                  title={title}
+                  description={description}
+                  constraint={creativeConstraint}
+                  onApplyConstraint={handleApplyConstraint}
+                  onViewSimilar={id => navigateTo('challenge-detail', id)}
+                />
+              </div>
             </div>
 
             {/* Description / Instructions */}
             <div className="input-group">
-              <label className="input-label">Details (Optional)</label>
+              <label className="input-label">Details & Context (Optional)</label>
               <textarea
                 value={description}
                 onChange={e => setDescription(e.target.value)}
-                placeholder="Optional instructions or context..."
+                placeholder="Add extra guidance, props needed, or filming tips..."
                 className="input-field"
                 rows={2}
-                style={{ resize: 'vertical', fontSize: 'var(--text-sm)' }}
+                style={{
+                  resize: 'vertical',
+                  fontSize: 'var(--text-sm)',
+                  backgroundColor: 'var(--bg-surface-glass)',
+                  borderColor: 'var(--border-subtle)'
+                }}
               />
             </div>
 
             {/* Category Pills */}
             <div className="input-group">
               <label className="input-label">Category</label>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
-                {CATEGORIES.map(cat => (
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                {CATEGORIES.map(cat => {
+                  const catColor = getCategoryColor(cat);
+                  const isSelected = category === cat;
+
+                  return (
+                    <button
+                      key={cat}
+                      type="button"
+                      onClick={() => setCategory(cat)}
+                      style={{
+                        padding: '6px 14px',
+                        borderRadius: 'var(--radius-full)',
+                        border: `1.5px solid ${isSelected ? catColor.color : 'var(--border-subtle)'}`,
+                        backgroundColor: isSelected ? catColor.bg : 'var(--bg-surface-glass)',
+                        color: isSelected ? catColor.color : 'var(--text-secondary)',
+                        fontWeight: isSelected ? 800 : 600,
+                        fontSize: '12px',
+                        textTransform: 'capitalize',
+                        cursor: 'pointer',
+                        boxShadow: isSelected ? `0 0 12px ${catColor.glow}` : 'none',
+                        transition: 'var(--transition-smooth)'
+                      }}
+                    >
+                      #{cat}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Target Platform Selector */}
+            <div className="input-group">
+              <label className="input-label">Social Platform</label>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                {PLATFORM_OPTIONS.map(opt => {
+                  const isSelected = platform === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => setPlatform(opt.id)}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '6px',
+                        padding: '6px 14px',
+                        borderRadius: 'var(--radius-md)',
+                        border: `1.5px solid ${isSelected ? 'var(--accent-purple)' : 'var(--border-subtle)'}`,
+                        backgroundColor: isSelected ? 'rgba(109, 61, 245, 0.15)' : 'var(--bg-surface-glass)',
+                        color: isSelected ? 'var(--accent-purple)' : 'var(--text-secondary)',
+                        fontWeight: isSelected ? 700 : 500,
+                        fontSize: '12px',
+                        cursor: 'pointer',
+                        transition: 'var(--transition-smooth)'
+                      }}
+                    >
+                      <span>{opt.icon}</span>
+                      <span>{opt.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Difficulty Tier */}
+            <div className="input-group">
+              <label className="input-label">Difficulty & XP Bounty</label>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '8px' }}>
+                {DIFFICULTY_OPTIONS.map(opt => {
+                  const isSelected = difficulty === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => setDifficulty(opt.id)}
+                      style={{
+                        padding: '10px 12px',
+                        borderRadius: 'var(--radius-md)',
+                        border: `1.5px solid ${isSelected ? 'var(--accent-gold)' : 'var(--border-subtle)'}`,
+                        backgroundColor: isSelected ? 'rgba(255, 184, 0, 0.12)' : 'var(--bg-surface-glass)',
+                        color: isSelected ? 'var(--accent-gold)' : 'var(--text-secondary)',
+                        cursor: 'pointer',
+                        textAlign: 'center',
+                        transition: 'var(--transition-smooth)'
+                      }}
+                    >
+                      <div style={{ fontWeight: 800, fontSize: '13px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '4px' }}>
+                        <Zap size={13} />
+                        <span>{opt.label}</span>
+                      </div>
+                      <div style={{ fontSize: '11px', marginTop: '2px', opacity: 0.85 }}>
+                        +{opt.xp} XP
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Creative Constraint Input (Phase 23) */}
+            <div className="input-group">
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+                <label className="input-label" style={{ margin: 0, display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <Sparkles size={14} color="var(--accent-purple)" />
+                  <span>Creative Constraint (Make It Unique)</span>
+                </label>
+                {creativeConstraint && (
                   <button
-                    key={cat}
                     type="button"
-                    onClick={() => setCategory(cat)}
+                    onClick={() => setCreativeConstraint('')}
+                    style={{ background: 'transparent', border: 'none', color: 'var(--text-muted)', fontSize: '11px', cursor: 'pointer' }}
+                  >
+                    Clear
+                  </button>
+                )}
+              </div>
+              <input
+                type="text"
+                value={creativeConstraint}
+                onChange={e => setCreativeConstraint(e.target.value)}
+                placeholder="e.g. Under 30 seconds, Split screen reaction, No cuts..."
+                className="input-field"
+                style={{
+                  backgroundColor: 'var(--bg-surface-glass)',
+                  borderColor: creativeConstraint ? 'var(--accent-purple)' : 'var(--border-subtle)',
+                  fontSize: '13px'
+                }}
+              />
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginTop: '8px' }}>
+                {CONSTRAINT_SUGGESTIONS.map((c, i) => (
+                  <button
+                    key={i}
+                    type="button"
+                    onClick={() => handleApplyConstraint(c)}
                     style={{
-                      padding: '6px 12px',
-                      borderRadius: 'var(--radius-md)',
-                      border: `1.5px solid ${category === cat ? 'var(--color-primary)' : 'var(--color-border)'}`,
-                      backgroundColor: category === cat ? 'var(--color-primary-bg)' : 'var(--color-bg)',
-                      color: category === cat ? 'var(--color-primary)' : 'var(--color-text-secondary)',
-                      fontWeight: 600,
-                      fontSize: 'var(--text-xs)',
-                      textTransform: 'capitalize',
+                      padding: '4px 10px',
+                      borderRadius: 'var(--radius-sm)',
+                      background: 'var(--bg-surface-glass)',
+                      border: '1px solid var(--border-subtle)',
+                      color: 'var(--text-secondary)',
+                      fontSize: '11px',
                       cursor: 'pointer'
                     }}
                   >
-                    #{cat}
+                    + {c}
                   </button>
                 ))}
+              </div>
+            </div>
+
+            {/* Estimated Completion Time */}
+            <div className="input-group">
+              <label className="input-label">Estimated Time</label>
+              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                {ESTIMATED_TIME_OPTIONS.map(mins => {
+                  const isSelected = estimatedMinutes === mins;
+                  return (
+                    <button
+                      key={mins}
+                      type="button"
+                      onClick={() => setEstimatedMinutes(mins)}
+                      style={{
+                        padding: '6px 16px',
+                        borderRadius: 'var(--radius-md)',
+                        border: `1.5px solid ${isSelected ? 'var(--accent-blue)' : 'var(--border-subtle)'}`,
+                        backgroundColor: isSelected ? 'rgba(41, 121, 255, 0.15)' : 'var(--bg-surface-glass)',
+                        color: isSelected ? 'var(--accent-blue)' : 'var(--text-secondary)',
+                        fontWeight: isSelected ? 700 : 500,
+                        fontSize: '12px',
+                        cursor: 'pointer'
+                      }}
+                    >
+                      {mins} min
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
@@ -631,12 +832,12 @@ export const CreateChallengeView: React.FC = () => {
                 gap: '10px',
                 cursor: 'pointer',
                 fontSize: 'var(--text-xs)',
-                color: 'var(--color-text-secondary)',
+                color: 'var(--text-secondary)',
                 lineHeight: 1.5,
-                padding: '10px 12px',
+                padding: '12px 14px',
                 borderRadius: 'var(--radius-md)',
-                backgroundColor: 'var(--color-bg)',
-                border: `1px solid ${termsAgreed ? 'var(--color-border)' : 'rgba(239, 68, 68, 0.4)'}`
+                backgroundColor: 'var(--bg-surface-glass)',
+                border: `1px solid ${termsAgreed ? 'var(--border-subtle)' : 'rgba(239, 68, 68, 0.4)'}`
               }}
             >
               <input
@@ -654,7 +855,7 @@ export const CreateChallengeView: React.FC = () => {
                     setShowTermsModal(true);
                   }}
                   style={{
-                    color: 'var(--color-primary)',
+                    color: 'var(--accent-purple)',
                     fontWeight: 700,
                     textDecoration: 'underline',
                     background: 'none',
@@ -676,7 +877,7 @@ export const CreateChallengeView: React.FC = () => {
               size="xl"
               fullWidth
               loading={isPublishing}
-              loadingText="Publishing Challenge..."
+              loadingText="Launching Challenge into Orbit..."
               disabled={!title.trim() || !termsAgreed}
               icon={<Plus size={20} strokeWidth={3} />}
               style={{
@@ -685,12 +886,12 @@ export const CreateChallengeView: React.FC = () => {
                 fontWeight: 800
               }}
             >
-              {isGuest ? 'SIGN IN TO PUBLISH' : 'PUBLISH CHALLENGE'}
+              {isGuest ? 'SIGN IN TO PUBLISH' : 'LAUNCH CHALLENGE INTO ORBIT 🚀'}
             </Button>
 
             {/* Autosave Status Indicator */}
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '-4px' }}>
-              <span style={{ fontSize: '11px', color: 'var(--color-text-muted)', display: 'flex', alignItems: 'center', gap: '5px' }}>
+              <span style={{ fontSize: '11px', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '5px' }}>
                 <Clock size={12} />
                 <span>{draftSavedTime ? `Draft autosaved ${draftSavedTime}` : 'Autosave enabled'}</span>
               </span>
@@ -701,10 +902,11 @@ export const CreateChallengeView: React.FC = () => {
                     draftService.deleteDraft();
                     setTitle('');
                     setDescription('');
+                    setCreativeConstraint('');
                     setDraftSavedTime('');
                     showToast('Draft cleared', 'info');
                   }}
-                  style={{ border: 'none', background: 'transparent', color: 'var(--color-text-muted)', fontSize: '11px', cursor: 'pointer' }}
+                  style={{ border: 'none', background: 'transparent', color: 'var(--text-muted)', fontSize: '11px', cursor: 'pointer' }}
                 >
                   Clear Form
                 </button>
@@ -712,10 +914,18 @@ export const CreateChallengeView: React.FC = () => {
             </div>
           </form>
 
-          {/* Real-time Preview Right */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
+          {/* Right Column: Sticky Live Card Preview */}
+          <div
+            style={{
+              position: 'sticky',
+              top: '90px',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 'var(--space-4)'
+            }}
+          >
             <div>
-              <h3 className="text-h3" style={{ margin: 0 }}>Live Card Preview</h3>
+              <h3 className="text-h3" style={{ margin: 0, fontSize: '1.15rem' }}>Live Card Preview</h3>
             </div>
 
             <ChallengePreviewCard
@@ -723,7 +933,10 @@ export const CreateChallengeView: React.FC = () => {
               description={description}
               platform={platform}
               category={category}
+              difficulty={difficulty}
               creatorHandle={isGuest ? '@you' : `@${user.username}`}
+              constraint={creativeConstraint}
+              estimatedTime={`${estimatedMinutes} min`}
             />
 
             {/* Community Safety Note (Clickable to open Terms Modal) */}
@@ -735,8 +948,8 @@ export const CreateChallengeView: React.FC = () => {
               style={{
                 padding: 'var(--space-4)',
                 borderRadius: 'var(--radius-lg)',
-                backgroundColor: 'var(--color-bg)',
-                border: '1px solid var(--color-border)',
+                backgroundColor: 'var(--bg-surface-elevated)',
+                border: '1px solid var(--border-subtle)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
@@ -746,16 +959,15 @@ export const CreateChallengeView: React.FC = () => {
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <ShieldCheck size={20} color="var(--color-mint)" style={{ flexShrink: 0 }} />
-                <p style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)', margin: 0 }}>
-                  Screened for community safety. No dangerous stunts, harassment, or private requests.
+                <ShieldCheck size={20} color="var(--accent-green)" style={{ flexShrink: 0 }} />
+                <p style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', margin: 0 }}>
+                  Screened for community safety — no dangerous activities allowed.
                 </p>
               </div>
-              <span style={{ fontSize: '11px', color: 'var(--color-primary)', fontWeight: 700, whiteSpace: 'nowrap' }}>
+              <span style={{ fontSize: '11px', color: 'var(--accent-purple)', fontWeight: 700, whiteSpace: 'nowrap' }}>
                 View Rules ↗
               </span>
             </div>
-
           </div>
         </div>
       </div>

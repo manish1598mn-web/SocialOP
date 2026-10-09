@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import type { ConnectedSocialAccount, SocialPlatform } from '../../types';
 import { PlatformBadge } from '../challenge/PlatformBadge';
 import { Button } from '../common/Button';
-import { Link2, Unlink, Eye, EyeOff, Check, X as CloseIcon } from 'lucide-react';
+import { Link2, Unlink, Eye, EyeOff, X as CloseIcon } from 'lucide-react';
 import { useToast } from '../../context/ToastContext';
 import { Modal } from '../common/Modal';
 
@@ -13,12 +13,18 @@ interface ConnectedAccountsCardProps {
   onToggleVisibility: (platform: SocialPlatform) => void;
 }
 
-const ALL_PLATFORMS: { platform: SocialPlatform; placeholder: string; note?: string }[] = [
-  { platform: 'instagram', placeholder: '@instagram_handle' },
-  { platform: 'snapchat', placeholder: '@snapchat_username' },
-  { platform: 'facebook', placeholder: 'facebook.com/profile' },
-  { platform: 'x', placeholder: '@x_handle' },
-  { platform: 'tiktok', placeholder: '@tiktok_handle', note: 'Where legal' }
+/**
+ * The platforms the card offers a Connect button for. The handle string the user
+ * types is stored as-is — this card never contacts a platform, so there is no
+ * placeholder or note per platform to keep in sync; the modal shows one generic
+ * `@username` field.
+ */
+const ALL_PLATFORMS: SocialPlatform[] = [
+  'instagram',
+  'snapchat',
+  'facebook',
+  'x',
+  'tiktok'
 ];
 
 export const ConnectedAccountsCard: React.FC<ConnectedAccountsCardProps> = ({
@@ -35,8 +41,9 @@ export const ConnectedAccountsCard: React.FC<ConnectedAccountsCardProps> = ({
     e.preventDefault();
     if (!connectingPlatform || !handleInput.trim()) return;
 
-    onConnect(connectingPlatform, handleInput.trim());
-    showToast(`Connected ${connectingPlatform.toUpperCase()} account! 🔗`, 'success');
+    const handle = handleInput.trim();
+    onConnect(connectingPlatform, handle);
+    showToast(`Added ${handle} to your profile 🔗`, 'success');
     setConnectingPlatform(null);
     setHandleInput('');
   };
@@ -55,14 +62,16 @@ export const ConnectedAccountsCard: React.FC<ConnectedAccountsCardProps> = ({
               <Link2 size={22} color="var(--color-primary)" /> Connected Social Accounts
             </h3>
             <p className="text-body-sm">
-              Link handles for automatic challenge verification
+              Show the handles you post from on your profile. Handles are stored as you
+              type them and are not verified — SocialOP never contacts the platform to
+              confirm they are yours.
             </p>
           </div>
         </div>
 
         {/* Social Accounts Grid / List */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
-          {ALL_PLATFORMS.map(({ platform }) => {
+          {ALL_PLATFORMS.map((platform) => {
             const connectedInfo = accounts.find(a => a.platform === platform && a.isConnected);
             const isConnected = !!connectedInfo;
 
@@ -91,8 +100,9 @@ export const ConnectedAccountsCard: React.FC<ConnectedAccountsCardProps> = ({
                       <div style={{ fontWeight: 800, fontSize: 'var(--text-sm)', color: 'var(--color-text-primary)' }}>
                         {connectedInfo.username}
                       </div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '10px', color: 'var(--color-success)', fontWeight: 700 }}>
-                        <Check size={12} /> Connected for verification
+                      {/* Deliberately not a green tick: nothing here has been checked. */}
+                      <div style={{ fontSize: '10px', color: 'var(--color-text-muted)', fontWeight: 700 }}>
+                        Added by you · not verified
                       </div>
                     </div>
                   ) : (

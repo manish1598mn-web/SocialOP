@@ -206,18 +206,10 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
                 <span style={{ fontWeight: 800, fontSize: 'var(--text-sm)' }}>
                   Your Current Standing
                 </span>
-                <span
-                  style={{
-                    fontSize: '10px',
-                    fontWeight: 800,
-                    padding: '2px 7px',
-                    borderRadius: 'var(--radius-full)',
-                    background: 'rgba(0, 210, 180, 0.2)',
-                    color: '#00D2B4'
-                  }}
-                >
-                  ▲ +2 spots this week
-                </span>
+                {/* Was a hardcoded "▲ +2 spots this week", shown to every user including
+                    rank #1. No rank movement is recorded anywhere, so render the same
+                    "no change" indicator every other row uses. */}
+                {getDeltaIndicator(currentUserEntry.delta)}
               </div>
               <div style={{ fontSize: '11px', color: 'rgba(255, 255, 255, 0.7)' }}>
                 {currentUserEntry.primaryMetric.toLocaleString()} {currentUserEntry.metricLabel}

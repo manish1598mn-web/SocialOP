@@ -1,11 +1,11 @@
 import React from 'react';
 import { Header } from './Header';
 import { Sidebar } from './Sidebar';
-import { RightPanel } from './RightPanel';
 import { BottomNav } from './BottomNav';
 import { Footer } from './Footer';
 import { ToastContainer } from './ToastContainer';
 import { InstallPromptBanner } from '../pwa/InstallPromptBanner';
+import { SocialOrbitBackground } from './SocialOrbitBackground';
 import { useApp } from '../../context/AppContext';
 
 interface AppShellProps {
@@ -15,12 +15,14 @@ interface AppShellProps {
 export const AppShell: React.FC<AppShellProps> = ({ children }) => {
   const { currentView } = useApp();
   
-  // Auth & onboarding screens are full-bleed — no shell chrome
-  const isFullscreenView = currentView === 'auth' || currentView === 'onboarding';
+  // Auth, onboarding and password-recovery screens are full-bleed — no shell chrome
+  const isFullscreenView =
+    currentView === 'auth' || currentView === 'onboarding' || currentView === 'reset-password';
 
   if (isFullscreenView) {
     return (
       <div className="app-shell">
+        <SocialOrbitBackground />
         <ToastContainer />
         {children}
       </div>
@@ -29,6 +31,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
 
   return (
     <div className="app-shell">
+      <SocialOrbitBackground />
       <ToastContainer />
       <Header />
       
@@ -41,8 +44,6 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
             <Footer />
           </div>
         </main>
-        
-        <RightPanel />
       </div>
 
       <BottomNav />

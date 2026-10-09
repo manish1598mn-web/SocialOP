@@ -4,7 +4,6 @@ import { Target, Sparkles, Send, ShieldCheck, Trophy, Check, ArrowRight } from '
 import { activateOnKey } from '../../utils/a11y';
 
 interface ChallengeProgressPipelineProps {
-  challengeId: string;
   currentStage?: ChallengeProgressStage;
   timestamps?: Record<string, string | undefined>;
   onAdvanceStage?: (stage: ChallengeProgressStage) => void;
@@ -28,23 +27,37 @@ const STAGES: StageConfig[] = [
 
 const STAGE_ORDER: ChallengeProgressStage[] = ['accepted', 'creating', 'posted', 'verifying', 'verified'];
 
+/**
+ * The stages the participant is allowed to move the pipeline into themselves.
+ *
+ * `creating` and `posted` describe what the user is doing — they are the only two
+ * stages the app cannot observe on its own, so self-reporting them is the point.
+ * `verifying` and `verified` are system states: `VerificationView` writes them after
+ * a real check. Letting a click set them meant four clicks from `accepted` marked a
+ * challenge complete with no proof submitted — and `status === 'verified'` is read by
+ * achievement `ach_06`, the trophy stats, `creatorAnalyticsService`, and the ranking
+ * engine's completed-challenge signal. The advance stops at `posted`; from there the
+ * pipeline points at the Verify flow instead of offering the next node as a button.
+ */
+const SELF_REPORTABLE: ChallengeProgressStage[] = ['creating', 'posted'];
+
 function formatRelativeTime(isoString?: string): string | null {
   if (!isoString) return null;
-  try {
-    const diffMs = Date.now() - new Date(isoString).getTime();
-    const diffMins = Math.floor(diffMs / 60000);
-    if (diffMins < 1) return 'Just now';
-    if (diffMins < 60) return `${diffMins}m ago`;
-    const diffHours = Math.floor(diffMins / 60);
-    if (diffHours < 24) return `${diffHours}h ago`;
-    return `${Math.floor(diffHours / 24)}d ago`;
-  } catch {
-    return null;
-  }
+  // `new Date(x).getTime()` returns NaN for an unparseable string rather than
+  // throwing, so the `try` that used to wrap this could never fire — and every
+  // comparison against NaN is false, which fell through to the last line and
+  // rendered "NaNd ago". Checked explicitly instead.
+  const diffMs = Date.now() - new Date(isoString).getTime();
+  if (Number.isNaN(diffMs)) return null;
+  const diffMins = Math.floor(diffMs / 60000);
+  if (diffMins < 1) return 'Just now';
+  if (diffMins < 60) return `${diffMins}m ago`;
+  const diffHours = Math.floor(diffMins / 60);
+  if (diffHours < 24) return `${diffHours}h ago`;
+  return `${Math.floor(diffHours / 24)}d ago`;
 }
 
 export const ChallengeProgressPipeline: React.FC<ChallengeProgressPipelineProps> = ({
-  challengeId: _challengeId,
   currentStage = 'accepted',
   timestamps = {},
   onAdvanceStage,
@@ -128,9 +141,30 @@ export const ChallengeProgressPipeline: React.FC<ChallengeProgressPipelineProps>
           const isCurrent = index === currentIndex;
           const time = timestamps[item.stage] ? formatRelativeTime(timestamps[item.stage]) : null;
 
+          // The only node that responds to input is the next self-reportable one.
+          // The interaction props are spread in rather than always present, because a
+          // div carrying `role="button"` and `tabIndex={0}` with nothing behind it is
+          // a tab stop a keyboard user has to walk through: this pipeline used to
+          // contribute up to five, four of which did nothing.
+          const canAdvance =
+            !!onAdvanceStage && index === currentIndex + 1 && SELF_REPORTABLE.includes(item.stage);
+          // Annotated rather than left to inference: without a target type the
+          // `role` literal widens to `string`, and the keyboard handler's element
+          // type has nothing to infer from.
+          const advanceProps: React.HTMLAttributes<HTMLDivElement> = canAdvance
+            ? {
+                role: 'button',
+                tabIndex: 0,
+                onClick: () => onAdvanceStage?.(item.stage),
+                onKeyDown: activateOnKey(() => onAdvanceStage?.(item.stage))
+              }
+            : {};
+
           return (
             <div
               key={item.stage}
+              {...advanceProps}
+              title={`Stage: ${item.label}`}
               style={{
                 display: 'flex',
                 flexDirection: 'column',
@@ -138,21 +172,8 @@ export const ChallengeProgressPipeline: React.FC<ChallengeProgressPipelineProps>
                 textAlign: 'center',
                 position: 'relative',
                 zIndex: 1,
-                cursor: onAdvanceStage && index <= currentIndex + 1 ? 'pointer' : 'default'
+                cursor: canAdvance ? 'pointer' : 'default'
               }}
-              role="button"
-              tabIndex={0}
-              onClick={() => {
-                if (onAdvanceStage && index === currentIndex + 1) {
-                  onAdvanceStage(item.stage);
-                }
-              }}
-              onKeyDown={activateOnKey(() => {
-                if (onAdvanceStage && index === currentIndex + 1) {
-                  onAdvanceStage(item.stage);
-                }
-              })}
-              title={`Stage: ${item.label}`}
             >
               {/* Node Icon Circle */}
               <div
@@ -260,8 +281,12 @@ export const ChallengeProgressPipeline: React.FC<ChallengeProgressPipelineProps>
           {currentStage === 'verifying' && (
             <>
               <span>🔍</span>
+              {/* Kept word-for-word with `VerificationProgress`'s in-progress line,
+                  which renders on the same screen during the same attempt. Both used
+                  to describe a battery of automated checks; in the local path nothing
+                  is fetched, so neither claims otherwise now. */}
               <span style={{ color: 'var(--color-text-secondary)', fontWeight: 600 }}>
-                Automated multi-factor checks are evaluating your submission.
+                Checking your submission...
               </span>
             </>
           )}

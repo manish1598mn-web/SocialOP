@@ -1,7 +1,7 @@
 import React from 'react';
 
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: 'primary' | 'orbit' | 'secondary' | 'dump' | 'accent-pink' | 'ghost' | 'danger';
+  variant?: 'primary' | 'orbit' | 'secondary' | 'glass' | 'dump' | 'accent-pink' | 'ghost' | 'danger';
   size?: 'sm' | 'md' | 'lg' | 'xl';
   icon?: React.ReactNode;
   iconPosition?: 'left' | 'right';

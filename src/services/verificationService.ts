@@ -28,9 +28,20 @@ export interface UrlCheckResult {
   isDuplicate?: boolean;
 }
 
+/**
+ * Structure-only analysis of a submitted link.
+ *
+ * `options.acceptedAt` was a parameter here until §6, and was never read: no age or
+ * freshness logic exists in this module — `isPrivateLikely` and `isTemporaryLikely`
+ * both derive from URL path substrings. The callers passed the *challenge record's*
+ * `createdAt`, which is its publication time, not the user's acceptance time. A dead
+ * input by that name holding that value is an invitation for the next feature to use
+ * it, so it is deleted rather than corrected. If freshness is ever implemented, the
+ * right source is `getUserChallenge(challengeId)?.acceptedAt`.
+ */
 export function analyzeSocialUrl(
   rawUrl: string,
-  options?: { existingSubmissions?: string[]; acceptedAt?: string }
+  options?: { existingSubmissions?: string[] }
 ): UrlCheckResult {
   const url = rawUrl.trim();
   
@@ -270,9 +281,12 @@ export function calculateMultiFactorConfidence(
         score: identityScore,
         max: 20,
         label: 'Account Ownership',
+        // The stronger branch must not read as "confirmed": the handle it refers to
+        // was typed by the user into their own profile and is never checked against
+        // the platform. It is a self-attested signal, weighted higher than none.
         details: hasConnectedAccount
-          ? 'Submitter has linked this platform account in their profile'
-          : 'No matching linked account — ownership is self-attested'
+          ? 'Submitter typed a matching handle on their own profile (self-reported — not verified with the platform)'
+          : 'No matching handle on the profile — ownership is entirely self-attested'
       }
     }
   };
@@ -286,7 +300,7 @@ export async function simulateVerificationPipeline(
   url: string,
   onStepUpdate: (stepIndex: number, step: VerificationStep) => void,
   hasConnectedAccount = false,
-  options?: { existingSubmissions?: string[]; acceptedAt?: string }
+  options?: { existingSubmissions?: string[] }
 ): Promise<VerificationResult> {
   const analysis = analyzeSocialUrl(url, options);
 
@@ -384,7 +398,13 @@ export async function simulateVerificationPipeline(
     url,
     platform: analysis.platform,
     status: 'verified',
-    confidenceScore: confidenceBreakdown.totalScore / 100,
+    // 0–100, matching the scale every other producer of this field uses: the edge
+    // function emits 60–90 (`verify-proof/index.ts:144-146`),
+    // `cloudVerificationService` documents `0-100`, the failure paths in this file
+    // use 0 for "nothing was verified", and `ConfidenceBreakdownCard` renders
+    // `{totalScore}/100`. This site was the only one that divided, which is how the
+    // same field came to mean three different things at once.
+    confidenceScore: confidenceBreakdown.totalScore,
     confidenceBreakdown,
     timestamp: new Date().toISOString(),
     message: 'Proof accepted. Note: SocialOP does not fetch your post — submissions are self-attested in this build.',

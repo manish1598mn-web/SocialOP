@@ -1,79 +1,91 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Target, Flame, Trophy, ShieldCheck, Sparkles } from 'lucide-react';
 import { platformStatsService } from '../../services/platformStatsService';
+import { challengeService } from '../../services/challengeService';
 
+/**
+ * A rotating strip of platform statistics.
+ *
+ * It was written as a live activity feed and read as one — a pulsing neon dot, the
+ * word LIVE, and a trailing recency tag ("Live", "Online", "Today") on every item —
+ * but there is no feed behind it. The items are computed from
+ * `platformStatsService.getSnapshot()`, which aggregates the user's own local data.
+ *
+ * Those recency tags and the LIVE framing were the fabrication, not the numbers, so
+ * the framing is gone and the strip stays: it is the only surface that shows
+ * accepted/completed totals and the current streak, all of which the stat row below
+ * it omits.
+ *
+ * It reads `getDataVersion()` rather than snapshotting once on mount, which is what
+ * it used to do — `useMemo(..., [])` captured the stats object at mount and never
+ * re-read it, so the strip would keep announcing stale totals, and could be seen
+ * disagreeing with the stat row further down the same page.
+ */
 interface PulseItem {
   id: string;
-  avatarIcon: string;
   handle: string;
   actionText: string;
   badge: string;
   icon: React.ReactNode;
-  timeAgo: string;
 }
 
 export const OrbitPulseTicker: React.FC = () => {
   const [activeIndex, setActiveIndex] = useState(0);
 
+  // Depends on the service's mutation counter, so the snapshot is rebuilt whenever
+  // the underlying data actually changes.
+  const dataVersion = challengeService.getDataVersion();
+
   const pulseEvents = useMemo<PulseItem[]>(() => {
+    void dataVersion;
     const stats = platformStatsService.getSnapshot();
     const items: PulseItem[] = [
       {
         id: 'stat_challenges',
-        avatarIcon: '🎯',
         handle: 'Challenges',
-        actionText: `${stats.totalChallenges} community missions available`,
+        actionText: `${stats.totalChallenges} missions available`,
         badge: 'Explore',
-        icon: <Target size={12} color="var(--color-primary)" />,
-        timeAgo: 'Live'
+        icon: <Target size={12} color="var(--color-primary)" />
       },
       {
         id: 'stat_accepted',
-        avatarIcon: '⚡',
         handle: 'Activity',
-        actionText: stats.totalAccepted > 0 
-          ? `${stats.totalAccepted} total challenges accepted across platforms`
-          : 'Social challenge verification engine active',
+        actionText: stats.totalAccepted > 0
+          ? `${stats.totalAccepted} challenges accepted so far`
+          : 'No challenges accepted yet — pick one to start',
         badge: stats.totalAccepted > 0 ? 'Active' : 'Ready',
-        icon: <Flame size={12} color="var(--color-orange)" />,
-        timeAgo: 'Live'
+        icon: <Flame size={12} color="var(--color-orange)" />
       },
       {
         id: 'stat_completions',
-        avatarIcon: '🏆',
         handle: 'Completions',
         actionText: stats.totalCompletions > 0
           ? `${stats.totalCompletions} verified completions recorded`
-          : 'Complete missions & submit links for instant verification',
+          : 'Complete missions & submit links for verification',
         badge: stats.totalCompletions > 0 ? 'Proof' : 'New',
-        icon: <Trophy size={12} color="var(--color-mint)" />,
-        timeAgo: 'Live'
+        icon: <Trophy size={12} color="var(--color-mint)" />
       },
       {
         id: 'stat_verification',
-        avatarIcon: '🛡️',
         handle: 'Verification',
-        actionText: 'AI link & media proof validation ready',
-        badge: 'Secure',
-        icon: <ShieldCheck size={12} color="var(--color-primary)" />,
-        timeAgo: 'Online'
+        actionText: 'Public link verification ready for supported platforms',
+        badge: 'Ready',
+        icon: <ShieldCheck size={12} color="var(--color-primary)" />
       }
     ];
 
     if (stats.userStreak > 0) {
       items.unshift({
         id: 'stat_streak',
-        avatarIcon: '🔥',
         handle: 'Streak',
         actionText: `${stats.userStreak}-day active streak — keep it rolling`,
         badge: 'Streak',
-        icon: <Sparkles size={12} color="var(--color-orange)" />,
-        timeAgo: 'Today'
+        icon: <Sparkles size={12} color="var(--color-orange)" />
       });
     }
 
     return items;
-  }, []);
+  }, [dataVersion]);
 
   useEffect(() => {
     if (pulseEvents.length <= 1) return;
@@ -83,7 +95,10 @@ export const OrbitPulseTicker: React.FC = () => {
     return () => clearInterval(timer);
   }, [pulseEvents.length]);
 
-  const currentEvent = pulseEvents[activeIndex] || pulseEvents[0];
+  // Modulo rather than a bounds check: the streak item makes the list variable in
+  // length, so an index that was valid a moment ago can now be past the end, and
+  // `|| pulseEvents[0]` would snap the rotation backwards instead of continuing it.
+  const currentEvent = pulseEvents[activeIndex % pulseEvents.length];
   if (!currentEvent) return null;
 
   return (
@@ -102,36 +117,23 @@ export const OrbitPulseTicker: React.FC = () => {
         overflow: 'hidden'
       }}
     >
-      {/* Live Event Item */}
+      {/* Rotating Stat Item */}
       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', overflow: 'hidden', flex: 1 }}>
-        <div style={{ position: 'relative', flexShrink: 0 }}>
-          <div
-            style={{
-              width: '24px',
-              height: '24px',
-              borderRadius: '50%',
-              backgroundColor: 'var(--color-primary-bg)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              fontSize: '12px',
-              border: '1px solid var(--color-border)'
-            }}
-          >
-            {currentEvent.avatarIcon}
-          </div>
-          <span
-            style={{
-              position: 'absolute',
-              bottom: '-2px',
-              right: '-2px',
-              width: '8px',
-              height: '8px',
-              borderRadius: '50%',
-              backgroundColor: 'var(--color-accent-neon)',
-              border: '1.5px solid var(--color-surface)'
-            }}
-          />
+        <div
+          style={{
+            width: '24px',
+            height: '24px',
+            borderRadius: '50%',
+            backgroundColor: 'var(--color-primary-bg)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            fontSize: '12px',
+            border: '1px solid var(--color-border)',
+            flexShrink: 0
+          }}
+        >
+          {currentEvent.icon}
         </div>
 
         <div
@@ -145,28 +147,25 @@ export const OrbitPulseTicker: React.FC = () => {
           }}
         >
           <span style={{ fontWeight: 800, color: 'var(--color-text-primary)' }}>{currentEvent.handle}</span>{' '}
-          <span style={{ color: 'var(--color-text-secondary)' }}>{currentEvent.actionText}</span>{' '}
-          <span style={{ fontSize: '10px', color: 'var(--color-text-muted)' }}>• {currentEvent.timeAgo}</span>
+          <span style={{ color: 'var(--color-text-secondary)' }}>{currentEvent.actionText}</span>
         </div>
       </div>
 
-      {/* Live Pulse Indicator */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
-        <span
-          style={{
-            width: '6px',
-            height: '6px',
-            borderRadius: '50%',
-            backgroundColor: 'var(--color-accent-neon)',
-            boxShadow: '0 0 8px var(--color-accent-neon)',
-            animation: 'pulse 1.5s infinite'
-          }}
-        />
-        <span style={{ fontSize: '10px', fontWeight: 800, color: 'var(--color-text-muted)', letterSpacing: '0.05em' }}>
-          LIVE
-        </span>
-      </div>
+      <span
+        className="badge"
+        style={{
+          flexShrink: 0,
+          fontSize: '10px',
+          fontWeight: 800,
+          padding: '2px 8px',
+          borderRadius: 'var(--radius-full)',
+          background: 'var(--color-bg)',
+          color: 'var(--color-text-secondary)',
+          border: '1px solid var(--color-border)'
+        }}
+      >
+        {currentEvent.badge}
+      </span>
     </div>
   );
 };
-

@@ -8,8 +8,9 @@ import type {
   UserReportRecord,
   SocialPlatform, 
   User, 
-  UserChallenge, 
+  UserChallenge,
   ChallengeProgressStage,
+  ChallengeCreationStatus,
   Achievement, 
   ActivityEvent,
   AuthProvider,
@@ -17,10 +18,10 @@ import type {
   NotificationItem,
   ContentType
 } from '../types';
-import { 
-  INITIAL_CHALLENGES, 
-  INITIAL_USER, 
-  INITIAL_ACHIEVEMENTS, 
+import {
+  INITIAL_CHALLENGES,
+  freshGuestUser,
+  INITIAL_ACHIEVEMENTS,
   INITIAL_ACTIVITIES,
   INITIAL_COMMUNITY_PROOFS,
   INITIAL_NOTIFICATIONS
@@ -32,6 +33,11 @@ import { challengeRankingEngine } from './rankingEngine/challengeRankingEngine';
 import { preferenceProfileService } from './rankingEngine/preferenceProfileService';
 import type { RankingPipelineOptions, RankedChallenge } from './rankingEngine/types';
 import { readJson, writeJson, removeKey, isArrayOf, isObject, isString } from './storage';
+import { cloudVerificationService } from './cloudVerificationService';
+import type { XpGrantReason } from './cloudVerificationService';
+import { computeCreatorScore } from './creatorScore';
+import { getPreference } from '../utils/preferences';
+import { isSameLocalDay } from '../utils/localDay';
 
 export interface ChallengeAnalytics {
   challengeId: string;
@@ -100,6 +106,18 @@ const VALID_CONTENT_TYPES: readonly ContentType[] = [
   'story', 'post', 'reel', 'video', 'tweet', 'short', 'photo', 'other'
 ];
 
+/**
+ * The completion counts a published challenge is worth telling its creator about.
+ *
+ * The Settings row this backs promised 100 / 500 / 1,000, over a trigger that did not
+ * exist at all. A challenge's `completedCount` is advanced only by `completeChallenge`,
+ * and only for the user doing the completing, so the honest reading is that each rung
+ * costs one completion from an account signed in on this device — which is what the row's
+ * description now says. The first rung is the one a single user reaches alone; the rest
+ * are reachable rather than decorative, but they need more than one account here.
+ */
+const CREATOR_MILESTONES: readonly number[] = [1, 10, 50];
+
 /** Narrow a free-form analyzed content-type string to a valid ContentType,
  *  falling back to the challenge's declared type when it isn't recognized. */
 const toContentType = (raw: string | undefined, fallback: ContentType): ContentType => {
@@ -111,7 +129,9 @@ const toContentType = (raw: string | undefined, fallback: ContentType): ContentT
 
 class ChallengeService {
   private challenges: Challenge[] = [];
-  private user: User = INITIAL_USER;
+  // freshGuestUser(), not INITIAL_USER: this object is mutated in place, and the
+  // constant's arrays are shared.
+  private user: User = freshGuestUser();
   private userChallenges: UserChallenge[] = [];
   private dumpHistory: DumpRecord[] = [];
   private reports: ReportRecord[] = [];
@@ -129,6 +149,9 @@ class ChallengeService {
   private dataVersion = 0;
   private allChallengesCache: Challenge[] | null = null;
   private allChallengesCacheVersion = -1;
+
+  // Woken by saveToStorage, once per persisted mutation. See subscribeToChanges().
+  private changeListeners = new Set<() => void>();
 
   constructor() {
     this.loadFromStorage();
@@ -175,14 +198,10 @@ class ChallengeService {
       this.migrateLegacyKeys();
       this.loadChallenges();
 
-      // A corrupt/mis-shaped stored user falls back to INITIAL_USER via the
+      // A corrupt/mis-shaped stored user falls back to a fresh guest via the
       // object validator. (Removed the legacy name-based "Jordan/Kim" purge
       // that deleted real users' accounts — A30.)
-      this.user = readJson<User>(STORAGE_KEYS.USER, isObject<User>(), INITIAL_USER);
-
-      if (this.user.isGuest && this.user.createdChallengesCount === 0 && this.user.creatorScore > 0) {
-        this.user.creatorScore = 0;
-      }
+      this.user = readJson<User>(STORAGE_KEYS.USER, isObject<User>(), freshGuestUser());
 
       this.userChallenges = readJson<UserChallenge[]>(STORAGE_KEYS.USER_CHALLENGES, isArrayOf<UserChallenge>(), []);
       this.dumpHistory = readJson<DumpRecord[]>(STORAGE_KEYS.DUMPS, isArrayOf<DumpRecord>(), []);
@@ -204,7 +223,7 @@ class ChallengeService {
     } catch (e) {
       console.error('Failed to load from storage, resetting to initial defaults', e);
       this.challenges = INITIAL_CHALLENGES;
-      this.user = INITIAL_USER;
+      this.user = freshGuestUser();
       this.achievements = INITIAL_ACHIEVEMENTS;
       this.activities = INITIAL_ACTIVITIES;
       this.communityProofs = INITIAL_COMMUNITY_PROOFS;
@@ -212,9 +231,69 @@ class ChallengeService {
       this.blockedUsers = [];
       this.userReports = [];
     }
+
+    // Deliberately outside the try above. This is the one thing on the load path that
+    // produces a notification rather than reading one, and the catch above is a
+    // destructive reset — a throw from here would discard the user's challenges to
+    // report a streak. Nothing in it should throw, which is exactly why it must not be
+    // in a position where throwing is catastrophic.
+    this.checkStreakRisk();
+  }
+
+  /**
+   * A streak-risk alert, if today has earned one. Defaults to one per day.
+   *
+   * The Settings toggle "Streak alerts" promised a warning before a streak lapsed and
+   * gated nothing, because nothing ever generated the notification it promised (§9). The
+   * warning it described — "4 hours before midnight" — needs a scheduler that runs while
+   * the app is closed, which a client-only build cannot have. This is the honest
+   * equivalent: it fires when the app is opened, which is the only moment the client can
+   * observe that a day is going by without a completion.
+   *
+   * At most one per calendar day, and the dedupe reads the notification list itself
+   * rather than keeping a "last alerted" key: the list is already persisted, already
+   * pruned to 30, and already cleared by the drawer's own controls, so clearing the
+   * drawer and reopening is a way to ask for the warning again rather than a second
+   * storage key to keep in sync.
+   *
+   * Silence in four cases, each of which would make the alert a lie:
+   *  - no live streak to lose (`streakDays < 1`);
+   *  - the streak is frozen, which is precisely what a freeze is for;
+   *  - something was already completed today, in which case there is no risk;
+   *  - the user has turned the alert off.
+   */
+  private checkStreakRisk(): void {
+    // `addNotification` enforces this preference too, so this check is not the rule —
+    // it is what keeps the "already alerted today" test below from being the reason a
+    // disabled alert does not appear.
+    if (!getPreference('streakAlerts')) return;
+    if (this.user.streakDays < 1 || this.user.streakFrozen) return;
+    if (this.userChallenges.some(uc => isSameLocalDay(uc.completedAt))) return;
+    if (this.notifications.some(n => n.type === 'streak_risk' && isSameLocalDay(n.timestamp))) return;
+
+    const days = this.user.streakDays;
+    this.addNotification({
+      type: 'streak_risk',
+      // Passed rather than left to `addNotification`'s title-keyword inference, so this
+      // alert is gated by the streak toggle by construction rather than by whether the
+      // title happens to contain the word "streak".
+      category: 'streak',
+      title: 'Streak at risk ⚡',
+      message: `You have not completed a challenge today. ${days} ${days === 1 ? 'day' : 'days'} on the line.`,
+      icon: '⚡',
+      actionView: 'home',
+      actionLabel: 'Save Streak'
+    });
   }
 
   private saveToStorage() {
+    // The Creator Score is a function of everything persisted below it, so it is brought
+    // up to date here rather than at each call site (register §8.1). The single recompute
+    // this replaced lived in `completeChallenge`, which is exactly why the score went
+    // stale everywhere else: accepting, creating, dumping and reporting all move its
+    // inputs, and none of them moved the number.
+    this.recalculateCreatorScore();
+
     // Any persisted change invalidates derived-data caches (C14).
     this.dataVersion++;
     writeJson(STORAGE_KEYS.CHALLENGES, this.challenges);
@@ -233,6 +312,38 @@ class ChallengeService {
     } else {
       removeKey(STORAGE_KEYS.ACTIVE_CHALLENGE_ID);
     }
+
+    // Announced last, so a listener that re-reads inside its callback — the notification
+    // bell does exactly that — sees the write above rather than the state before it.
+    this.changeListeners.forEach(l => l());
+  }
+
+  /**
+   * Brought up to date by `saveToStorage`, which is why it does not save: calling back
+   * into the save path from here would recurse. Everything it reads is already loaded by
+   * the time any save happens, including the one at the end of `loadFromStorage`.
+   */
+  private recalculateCreatorScore(): void {
+    this.user.creatorScore = computeCreatorScore({
+      completedChallengesCount: this.user.completedChallengesCount,
+      streakDays: this.user.streakDays,
+      ownChallenges: this.getMyChallenges(),
+      reportsAgainstMyChallenges: this.getReportsAgainstMyChallenges(),
+      // Reports against the account itself. Locally this is always 0 — the app cannot
+      // report you to yourself — but it is the same expression a server-populated
+      // `user_reports` list would satisfy, so it costs nothing to be correct here.
+      reportsAgainstMe: this.userReports.filter(r => r.reportedUserId === this.user.id).length
+    });
+  }
+
+  /**
+   * Reports filed against challenges this user created — one of the two safety signals
+   * the Creator Terms promise will penalize the score, and the figure the dashboard's
+   * "flagged" tile reports. One join, so the two cannot drift (§8.1, §8.2).
+   */
+  public getReportsAgainstMyChallenges(): number {
+    const ownIds = new Set(this.getMyChallenges().map(c => c.id));
+    return this.reports.filter(r => ownIds.has(r.challengeId)).length;
   }
 
   // --- NOTIFICATIONS SYSTEM ---
@@ -281,6 +392,15 @@ class ChallengeService {
         category = 'challenge';
       }
     }
+
+    // The two Settings alert toggles are enforced here, at the single point every
+    // notification is created, rather than at each emitter (§9). A trigger added later
+    // cannot forget its own gate, and the two cannot disagree about what "delivered"
+    // means. A toggle stops *future* notifications only: anything already in the drawer
+    // was really sent, and a preferences screen that retroactively emptied the inbox
+    // would be destroying records rather than honouring a setting.
+    if (category === 'streak' && !getPreference('streakAlerts')) return;
+    if (category === 'creator' && !getPreference('creatorAlerts')) return;
 
     const newNotif: NotificationItem = {
       ...item,
@@ -356,7 +476,11 @@ class ChallengeService {
       streakFrozen: false,
       streakFreezeCount: 1,
       creatorCredits: 0,
-      creatorScore: 80,
+      // The SQL column's own default (`20260916_progression.sql:13`), the same value the
+      // cloud mapper and `INITIAL_USER` produce. The first `saveToStorage` derives the
+      // real figure from state, so a brand-new account sits at the bottom of the scale
+      // rather than at 80 — a number nothing had earned (§8.1).
+      creatorScore: 0,
       creatorUnlocked: false,
       completedChallengesCount: 0,
       createdChallengesCount: 0,
@@ -448,7 +572,7 @@ class ChallengeService {
   }
 
   public logout() {
-    this.user = { ...INITIAL_USER };
+    this.user = freshGuestUser();
     this.saveToStorage();
   }
 
@@ -485,8 +609,8 @@ class ChallengeService {
     this.addActivity({
       id: `act_${crypto.randomUUID()}`,
       type: 'credit',
-      title: `Connected ${platform.toUpperCase()} account`,
-      description: `${cleanHandle} connected for faster challenge evidence verification`,
+      title: `Added ${platform.toUpperCase()} handle`,
+      description: `${cleanHandle} now shows on your profile (self-reported, not verified)`,
       timestamp: 'Just now',
       icon: '🔗'
     });
@@ -512,27 +636,62 @@ class ChallengeService {
     }
   }
 
-  public addLoginMethod(provider: AuthProvider, emailOrId: string) {
-    if (!this.user.loginMethods) this.user.loginMethods = [];
-    const existing = this.user.loginMethods.find(m => m.provider === provider);
-    if (!existing) {
-      this.user.loginMethods.push({
-        id: `auth_${crypto.randomUUID()}`,
-        provider,
-        emailOrIdentifier: emailOrId,
-        linkedAt: new Date().toISOString()
-      });
-      this.saveToStorage();
-    }
-  }
+  // addLoginMethod was removed: it stored whatever string the user typed and the
+  // Profile screen then rendered it as `Active ✓`, implying a link that had never
+  // been made. The list now comes from the auth server's own identity records
+  // (cloudAuthService.identitiesToLoginMethods).
 
   // --- COMMUNITY EVIDENCE & PROOF GALLERY ---
+  /**
+   * Whether a proof in the feed is one this user submitted.
+   *
+   * `userId` is the identifier and is written on every proof created from here on. The
+   * handle is the fallback for proofs already stored without it — this device is the only
+   * source of the feed, so those are this user's too, and matching on the name would stop
+   * working the moment they changed it. Neither test is used to attribute anything to
+   * anyone else: it only ever decides whether to withhold the row.
+   */
+  private isOwnProof(proof: CommunityProof): boolean {
+    if (proof.userId) return proof.userId === this.user.id;
+    return proof.authorHandle === `@${this.user.username}`;
+  }
+
+  /**
+   * The community proof feed.
+   *
+   * When the Settings "Community Showcase" preference is off, the current user's own
+   * proofs are withheld from it. This accessor *is* the public feed — it backs
+   * `ShowcaseView`, the Home strip, the per-challenge proof panels and the proof count in
+   * `platformStatsService` — so one filter here is the whole feature, and the setting's
+   * description says plainly what it costs: this build's feed contains only your own
+   * submissions, so turning it off empties your own Showcase.
+   *
+   * The preference is read at call time, not captured, so toggling it takes effect on the
+   * next render rather than the next reload.
+   */
   public getCommunityProofs(challengeId?: string): CommunityProof[] {
-    const proofs = this.communityProofs.filter(p => !this.isUserBlocked(p.authorHandle) && !this.isUserBlocked(p.authorName));
+    const includeOwnProofs = getPreference('publicShowcase');
+    const proofs = this.communityProofs.filter(p =>
+      (includeOwnProofs || !this.isOwnProof(p))
+      && !this.isUserBlocked(p.authorHandle)
+      && !this.isUserBlocked(p.authorName)
+    );
     if (challengeId) {
       return proofs.filter(p => p.challengeId === challengeId);
     }
     return proofs;
+  }
+
+  /**
+   * How many proofs this user has submitted, whether or not the Showcase preference is
+   * currently hiding them.
+   *
+   * Exists so the Showcase can tell "you have not submitted anything yet" apart from
+   * "your submissions are withheld" — two empty states with different causes and
+   * different copy (§9).
+   */
+  public getOwnProofCount(): number {
+    return this.communityProofs.filter(p => this.isOwnProof(p)).length;
   }
 
   public toggleProofReaction(proofId: string, type: 'like' | 'fire'): CommunityProof | null {
@@ -611,6 +770,43 @@ class ChallengeService {
     const challenge = this.getChallengeById(challengeId);
     if (!challenge) throw new Error('Challenge not found');
 
+    // Accepting the same challenge twice is a no-op that succeeds (D20). The server
+    // agrees and is the reason this is safe to do locally: `grant_xp` is
+    // UNIQUE (user_id, reason, ref), so a second accept for the same challenge pays 0
+    // (20260923_grant_xp.sql:55). Paying locally anyway would inflate the displayed
+    // total only until the next server read took it back — and would leave behind the
+    // duplicate `UserChallenge` row and the double-counted `acceptedCount`, neither of
+    // which the server can correct.
+    const existing = this.getUserChallenge(challengeId);
+    if (existing) {
+      // A finished challenge has nothing left to accept. No counters move and no XP is
+      // paid; `success` is still true so callers navigate as they normally would.
+      if (existing.status !== 'verified') {
+        // Becoming (or staying) the active challenge is not a second acceptance, so the
+        // row and the XP are still skipped — but `activeCount` is a number the UI shows
+        // ("N active"), and `dumpChallenge` decrements it. Without this, dumping and
+        // re-accepting would leave an active challenge that the counter says is not.
+        const wasActive = this.activeChallengeId === challengeId;
+        this.activeChallengeId = challengeId;
+        if (!wasActive) {
+          challenge.activeCount += 1;
+          // A genuine re-accept: the challenge was not the active one, so this is a
+          // fresh commitment rather than a stray double-click on the same button. The
+          // row is reused instead of duplicated, but `acceptedAt` is exactly what §5's
+          // mission timer reads, and leaving it on the walked-away-from acceptance would
+          // show a timer running since a mission the user had abandoned. §5 pinned the
+          // duplicate-row behaviour here and delegated this to §7; see the note in
+          // `challengeService.missionLifecycle.test.ts`.
+          existing.acceptedAt = new Date().toISOString();
+          if (existing.progressTimestamps) {
+            existing.progressTimestamps.accepted = existing.acceptedAt;
+          }
+        }
+      }
+      this.saveToStorage();
+      return { success: true, challenge, xpAwarded: 0 };
+    }
+
     this.activeChallengeId = challengeId;
     challenge.acceptedCount += 1;
     challenge.activeCount += 1;
@@ -618,7 +814,7 @@ class ChallengeService {
     const baseAward = 10;
     const multiplier = this.getStreakMultiplier();
     const xpAwarded = Math.round(baseAward * multiplier);
-    this.addXp(xpAwarded);
+    this.addXp(xpAwarded, { reason: 'accept', ref: challengeId });
 
     // Record interaction signal in Recommendation Profile Service
     preferenceProfileService.recordEvent(this.user, {
@@ -660,9 +856,10 @@ class ChallengeService {
 
   public dumpChallenge(challengeId: string, reason?: DumpFeedbackReason): { nextChallenge?: Challenge } {
     const challenge = this.getChallengeById(challengeId);
+    const wasActive = this.activeChallengeId === challengeId;
     if (challenge) {
       challenge.dumpedCount += 1;
-      if (this.activeChallengeId === challengeId) {
+      if (wasActive) {
         this.activeChallengeId = null;
         if (challenge.activeCount > 0) challenge.activeCount -= 1;
       }
@@ -672,7 +869,10 @@ class ChallengeService {
       userId: this.user.id,
       challengeId,
       timestamp: new Date().toISOString(),
-      reason
+      reason,
+      // Recorded so the inverse can restore exactly what this changed. See
+      // `DumpRecord.wasActive`.
+      wasActive
     };
     this.dumpHistory.push(dumpRecord);
 
@@ -701,8 +901,25 @@ class ChallengeService {
 
     // Remove the most recent dump history record for this challenge
     const dumpIndex = this.dumpHistory.map(d => d.challengeId).lastIndexOf(challengeId);
+    const dumpRecord = dumpIndex !== -1 ? this.dumpHistory[dumpIndex] : undefined;
     if (dumpIndex !== -1) {
       this.dumpHistory.splice(dumpIndex, 1);
+    }
+
+    // The half that was missing. `dumpChallenge` clears `activeChallengeId` and
+    // decrements `activeCount`, but only when the dumped challenge was the active
+    // one — so the inverse restores both, and only for a dump that actually did it.
+    //
+    // Two guards, each load-bearing. `wasActive` cannot be inferred: without it an
+    // undo would turn a never-active challenge into the active one and inflate its
+    // activeCount, which is reachable whenever two dumps are undone out of order.
+    // And the slot must still be free — the undo toast lives for six seconds, and a
+    // user who accepts a different challenge inside that window must not have it
+    // taken away by an undo of the previous one. That silent replacement is exactly
+    // what `useAcceptChallenge` exists to confirm.
+    if (dumpRecord?.wasActive && !this.activeChallengeId) {
+      this.activeChallengeId = challengeId;
+      challenge.activeCount += 1;
     }
 
     this.saveToStorage();
@@ -784,19 +1001,74 @@ class ChallengeService {
       .slice(0, 3);
   }
 
-  public completeChallenge(challengeId: string, submittedUrl: string): { 
-    success: boolean; 
-    xpEarned: number; 
+  public completeChallenge(
+    challengeId: string,
+    submittedUrl: string,
+    /**
+     * What actually happened to this submission, when a caller knows.
+     *
+     * Optional, and last, so every caller that has no outcome to report keeps the
+     * old behaviour: a proof with `isVerified: false` and no score. That default is
+     * not a placeholder — it is the correct value for a submission nothing verified,
+     * and it is what the self-attested local pipeline produces. Only the cloud path,
+     * where the edge function genuinely fetched the post, passes `true`.
+     */
+    proofOutcome?: { confidenceScore: number; isVerified: boolean }
+  ): {
+    success: boolean;
+    xpEarned: number;
     creatorCreditEarned: number;
     creatorModeUnlocked: boolean;
+    /** Whether the completion award itself crossed a level boundary (D22). */
+    leveledUp: boolean;
   } {
     const challenge = this.getChallengeById(challengeId);
     if (!challenge) throw new Error('Challenge not found');
+
+    // A second completion of the same challenge pays nothing (D21). As with
+    // `acceptChallenge`, the server is already the half that refuses — `award_completion`
+    // returns `alreadyAwarded: true` when a completed row exists
+    // (20260917_award_xp.sql:73-86) — so this is the client catching up, not a new rule.
+    //
+    // Everything past this point is a grant or a counter: the XP, the creator credit,
+    // `completedCount`, `completedChallengesCount` and a whole new proof. Without the
+    // guard a repeat submit adds all of them a second time and only the XP is
+    // reconcilable from the server, so the counters and the duplicate proof survive.
+    const alreadyCompleted = this.userChallenges.find(
+      uc => uc.challengeId === challengeId && uc.status === 'verified'
+    );
+    if (alreadyCompleted) {
+      return {
+        success: false,
+        xpEarned: 0,
+        creatorCreditEarned: 0,
+        creatorModeUnlocked: false,
+        // Nothing was granted, so nothing levelled the user up.
+        leveledUp: false
+      };
+    }
 
     if (challenge.activeCount > 0) {
       challenge.activeCount -= 1;
     }
     challenge.completedCount += 1;
+
+    // The Creator Lab alert the Settings toggle promises (§9). Emitted here because this
+    // assignment is the only thing that moves the counter, and gated by `category` in
+    // `addNotification` rather than by a check of its own, so the toggle and the trigger
+    // cannot drift apart.
+    if (challenge.creatorId === this.user.id && CREATOR_MILESTONES.includes(challenge.completedCount)) {
+      const count = challenge.completedCount;
+      this.addNotification({
+        type: 'milestone',
+        category: 'creator',
+        title: `🚀 Milestone: ${count} ${count === 1 ? 'completion' : 'completions'}`,
+        message: `Your challenge "${challenge.title.slice(0, 40)}" has been completed ${count} ${count === 1 ? 'time' : 'times'}.`,
+        icon: '🚀',
+        actionView: 'creator-dashboard',
+        actionLabel: 'View Creator Lab'
+      });
+    }
 
     if (this.activeChallengeId === challengeId) {
       this.activeChallengeId = null;
@@ -820,14 +1092,13 @@ class ChallengeService {
     this.user.creatorCredits += creatorCreditEarned;
     this.user.creatorUnlocked = true;
 
-    // Recalculate creator score (boosted upon successful completion)
-    this.user.creatorScore = Math.min(100, Math.max(80, Math.round(
-      (this.user.completedChallengesCount * 0.4) + 
-      (this.user.createdChallengesCount * 1.8) + 
-      (this.user.streakDays * 2)
-    )));
+    // The Creator Score is not recomputed here any more: `saveToStorage` derives it from
+    // the counters above, so it stays correct on every write path rather than only this
+    // one (§8.1).
 
-    this.addXp(xpEarned);
+    // The completion award's level-up outcome is reported to the caller rather than
+    // recomputed at the celebration screen (D22).
+    const leveledUp = this.addXp(xpEarned);
 
     const existingUc = this.userChallenges.find(uc => uc.challengeId === challengeId && uc.status !== 'verified');
     if (existingUc) {
@@ -840,6 +1111,23 @@ class ChallengeService {
         existingUc.progressTimestamps = { accepted: existingUc.acceptedAt };
       }
       existingUc.progressTimestamps.verified = new Date().toISOString();
+    } else {
+      const now = new Date().toISOString();
+      this.userChallenges.push({
+        id: `uc_${crypto.randomUUID()}`,
+        userId: this.user.id,
+        challengeId,
+        status: 'verified',
+        acceptedAt: now,
+        completedAt: now,
+        submittedUrl,
+        verificationStatus: 'verified',
+        progressStage: 'verified',
+        progressTimestamps: {
+          accepted: now,
+          verified: now
+        }
+      });
     }
 
     // Determine proof platform from URL if challenge is universal
@@ -858,6 +1146,10 @@ class ChallengeService {
       authorHandle: `@${this.user.username}`,
       authorName: this.user.displayName,
       authorAvatar: this.user.avatar,
+      // Written so the Community Showcase preference can identify this user's own
+      // submissions (§9). The field existed on `CommunityProof` and was never set, which
+      // left the feed with no stable way to tell the reader's proofs from anyone else's.
+      userId: this.user.id,
       submittedUrl,
       // No media is fetched, so there is no real preview image to show (D19).
       mediaPreviewUrl: undefined,
@@ -865,9 +1157,12 @@ class ChallengeService {
       timestamp: new Date().toISOString(),
       likesCount: 0,
       fireCount: 0,
-      // Self-attested in this build: the link was accepted, not independently verified.
-      isVerified: false,
-      confidenceScore: 0,
+      // Threaded from the caller rather than hardcoded. `false`/0 means "nothing
+      // verified this", which is what the self-attested local pipeline produces and
+      // what every caller without an outcome gets. `true` is set only by the cloud
+      // path, where `verify-proof` fetched the post and returned a 60–90 score.
+      isVerified: proofOutcome?.isVerified ?? false,
+      confidenceScore: proofOutcome?.confidenceScore ?? 0,
       hasLiked: false,
       hasFired: false
     };
@@ -898,7 +1193,8 @@ class ChallengeService {
       success: true,
       xpEarned,
       creatorCreditEarned,
-      creatorModeUnlocked: true
+      creatorModeUnlocked: true,
+      leveledUp
     };
   }
 
@@ -1040,6 +1336,32 @@ class ChallengeService {
     return { success: true, challenge: newChallenge };
   }
 
+  /**
+   * The write path behind Pause and Resume (§8.3).
+   *
+   * `Challenge.status` already existed and was already read in exactly one place — the
+   * ranking engine, which drops `'paused'` from discovery (`challengeRankingEngine.ts:109`)
+   * — but nothing could write it after creation. So the state that rule tests for was
+   * unreachable, and the Pause button changed a component's local `useState` while its
+   * toast reported a change to the challenge.
+   *
+   * Only the creator may change their own challenge. A refusal returns null rather than
+   * throwing: the caller's job is to say what happened, and an offer the UI should not
+   * have made is not an exceptional condition.
+   */
+  public setChallengeStatus(challengeId: string, status: ChallengeCreationStatus): Challenge | null {
+    const challenge = this.getChallengeById(challengeId);
+    if (!challenge || challenge.creatorId !== this.user.id) return null;
+
+    // No-op writes are dropped so a caller cannot bump the data version (and every memo
+    // keyed to it) by requesting the status a challenge is already in.
+    if (challenge.status === status) return challenge;
+
+    challenge.status = status;
+    this.saveToStorage();
+    return challenge;
+  }
+
   public reportChallenge(challengeId: string, reason: ReportReason, details?: string): { success: boolean } {
     const reportRecord: ReportRecord = {
       id: `rep_${crypto.randomUUID()}`,
@@ -1054,8 +1376,12 @@ class ChallengeService {
 
     this.addNotification({
       type: 'milestone',
-      title: 'Report Received 🛡️',
-      message: 'Thank you for keeping SocialOP safe. Our moderation team will review this challenge within 24 hours.',
+      title: 'Report Saved 🛡️',
+      // The words here are literal about what happened, because this notification
+      // outlives the modal that wrote it and used to promise a review that no one
+      // performs (§10). "Report" stays in the title so `addNotification`'s keyword
+      // inference still files it under system.
+      message: 'Saved on this device. This build has no moderation team — nothing was sent and no one reviews it.',
       icon: '🛡️',
       actionView: 'home'
     });
@@ -1078,8 +1404,8 @@ class ChallengeService {
 
     this.addNotification({
       type: 'milestone',
-      title: 'User Report Received 🛡️',
-      message: 'Thank you for reporting. Our safety team is investigating the reported account.',
+      title: 'Report Saved 🛡️',
+      message: 'Saved on this device. This build has no moderation team — no account is being investigated.',
       icon: '🛡️',
       actionView: 'home'
     });
@@ -1134,7 +1460,7 @@ class ChallengeService {
 
   public deleteAccount(): void {
     Object.values(STORAGE_KEYS).forEach(k => removeKey(k));
-    this.user = { ...INITIAL_USER, isGuest: true };
+    this.user = { ...freshGuestUser(), isGuest: true };
     this.challenges = [...INITIAL_CHALLENGES];
     this.userChallenges = [];
     this.dumpHistory = [];
@@ -1226,6 +1552,51 @@ class ChallengeService {
     return filtered;
   }
 
+  /**
+   * The current data version. Bumped by every persisted mutation (see
+   * `saveToStorage`), so a change in this number means the inputs to any
+   * derived-data computation have changed.
+   *
+   * Exposed so render-layer memos can depend on *data* changing rather than on
+   * the identity of the `user` object that `refreshData()` rebuilds on every
+   * call. That identity changes on refreshes with no data change, which made the
+   * dependency list a lie — it fired constantly for the wrong reason and would
+   * not have fired for a data change that skipped `refreshData()`.
+   *
+   * Read during render, never written to; it does not itself trigger a render.
+   *
+   * `useChallengeDataVersion()` wraps this pair for components: the version alone
+   * tells them nothing has changed, but makes a poor render signal on its own.
+   */
+  public getDataVersion(): number {
+    return this.dataVersion;
+  }
+
+  /**
+   * Subscribes to every persisted mutation of this service; returns the unsubscribe.
+   *
+   * There was no way for a component to hear about a change: `AppContext.refreshData()`
+   * was the only signal, and it reaches nothing that does not already re-render off it.
+   * The notification bell was the clearest casualty — `checkStreakRisk` writes an alert
+   * on load, and `reportChallenge` / `reportUser` write one from a modal, and none of
+   * those three call `refreshData()`. The badge read `getUnreadNotificationCount()` in
+   * the render body, so it kept showing its old number until something unrelated
+   * re-rendered the header, and a real unread alert sat behind a badge saying 0 (§10).
+   *
+   * Fired from `saveToStorage`, the single point every mutation already passes through,
+   * rather than from each mutator: `resetAllData` replaces the notification list from
+   * 1,400 lines away, and a list of five mutators to bump is a list a sixth can miss.
+   *
+   * The cost is that a subscriber re-renders for writes it does not read. That is two
+   * small components — the bell and the drawer — for mutations already gated on a click.
+   *
+   * Notified after the writes, so a listener that re-reads sees committed state.
+   */
+  public subscribeToChanges(listener: () => void): () => void {
+    this.changeListeners.add(listener);
+    return () => { this.changeListeners.delete(listener); };
+  }
+
   public getUser(): User {
     return this.user;
   }
@@ -1240,7 +1611,7 @@ class ChallengeService {
 
   public resetDatabase(): void {
     localStorage.clear();
-    this.user = { ...INITIAL_USER };
+    this.user = freshGuestUser();
     this.challenges = [...INITIAL_CHALLENGES];
     this.userChallenges = [];
     this.activities = [...INITIAL_ACTIVITIES];
@@ -1310,11 +1681,44 @@ class ChallengeService {
     };
   }
 
-  public addXp(amount: number) {
+  /**
+   * Add XP locally and, when the reason is one the server also tracks, record the
+   * grant server-side.
+   *
+   * Accept / quest / trophy XP used to be local-only, so `profiles.xp` under-counted
+   * every user who earned them — which the leaderboard, ranked on that column, would
+   * have displayed as a wrong rank (H11). The local write stays as the optimistic
+   * display; the server remains authoritative for the persisted total, and its
+   * ledger makes a repeated grant a no-op.
+   *
+   * Returns whether this award crossed a level boundary, so callers can celebrate
+   * without re-deriving it (D22).
+   */
+  public addXp(amount: number, cloudGrant?: { reason: XpGrantReason; ref: string }): boolean {
+    // `checkAchievements` further down reads `user.creatorScore` — `ach_05`, "Top
+    // creator" — and the counters that score derives from have already moved by the time
+    // an award is granted. Without this the achievement would be evaluated against the
+    // score from before the save that follows, showing it a stale figure (§8.1).
+    this.recalculateCreatorScore();
+
+    if (cloudGrant && cloudVerificationService.isAvailable()) {
+      // Fire-and-forget: a failed grant must not block the local UX, and the next
+      // server read reconciles the displayed total.
+      void cloudVerificationService.grantXp(cloudGrant.reason, cloudGrant.ref);
+    }
+
     this.user.xp += amount;
     const levelInfo = calculateLevel(this.user.xp);
-    
-    if (levelInfo.level > this.user.level) {
+
+    // This comparison is the only place in the app that can answer "did that award
+    // level the user up", so it is returned rather than left to be re-derived.
+    // `CompletionCelebration` used to subtract the award from the new total and call
+    // `calculateLevel` on the difference, which is wrong in both directions: the total
+    // may have come from the server, and a single completion can grant trophy XP
+    // through a separate `addXp` call that the subtraction never accounted for (D22).
+    const didLevelUp = levelInfo.level > this.user.level;
+
+    if (didLevelUp) {
       this.user.level = levelInfo.level;
       this.addActivity({
         id: `act_${crypto.randomUUID()}`,
@@ -1360,6 +1764,7 @@ class ChallengeService {
     }
 
     this.saveToStorage();
+    return didLevelUp;
   }
 
   public addActivity(event: ActivityEvent) {
@@ -1374,7 +1779,7 @@ class ChallengeService {
 
   public resetAllData() {
     this.challenges = INITIAL_CHALLENGES;
-    this.user = { ...INITIAL_USER };
+    this.user = freshGuestUser();
     this.achievements = INITIAL_ACHIEVEMENTS;
     this.activities = INITIAL_ACTIVITIES;
     this.communityProofs = INITIAL_COMMUNITY_PROOFS;

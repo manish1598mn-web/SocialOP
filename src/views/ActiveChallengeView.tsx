@@ -1,33 +1,42 @@
-import React, { useState, useMemo, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
+import { useAcceptChallenge } from '../hooks/useAcceptChallenge';
 import { ParticipationStats } from '../components/challenge/ParticipationStats';
 import { MissionTimer } from '../components/challenge/MissionTimer';
 import { ProofCard } from '../components/showcase/ProofCard';
 import { Button } from '../components/common/Button';
 import { EmptyState } from '../components/common/EmptyState';
-import { ArrowLeft, CheckCircle2, RotateCcw, Share2, Lock, Flame } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, RotateCcw, Share2, ShieldAlert, Lock } from 'lucide-react';
 import { ShareModal } from '../components/common/ShareModal';
 import { ReportModal } from '../components/safety/ReportModal';
 import { ChallengeProgressPipeline } from '../components/challenge/ChallengeProgressPipeline';
 import { challengeService } from '../services/challengeService';
 
 export const ActiveChallengeView: React.FC = () => {
-  const { 
-    activeChallenge, 
+  const {
+    activeChallenge,
     activeUserChallenge,
     updateChallengeProgress,
-    isGuest, 
-    navigateTo, 
-    dumpChallenge, 
-    requireAuth, 
-    acceptChallenge 
+    isGuest,
+    navigateTo,
+    dumpChallenge,
+    requireAuth,
+    refreshData
   } = useApp();
+  const { requestAccept, replaceDialog } = useAcceptChallenge();
   const [showShare, setShowShare] = useState(false);
   const [showReport, setShowReport] = useState(false);
   const [ctaPressed, setCtaPressed] = useState(false);
 
-  // Accepted time calculation (memoized to avoid impure re-evaluations during render)
-  const acceptedAt = useMemo(() => new Date(Date.now() - 1000 * 60 * 5).toISOString(), []);
+  // The timer's baseline is the acceptance the service actually recorded — not a
+  // value invented at mount. It previously read `Date.now() - 5 minutes`, frozen on
+  // first render, so the stopwatch showed 05:00 on every visit and counted up from a
+  // start time that had nothing to do with when the user accepted. `MissionTimer`
+  // itself was always a real ticking timer; only its input was fabricated.
+  //
+  // `acceptedAt` is written by `acceptChallenge` and survives a reload (it is part of
+  // the persisted user_challenge), so the elapsed time is continuous across visits.
+  const acceptedAt = activeUserChallenge?.acceptedAt;
 
   // Track the CTA nav delay timer so it is cancelled on unmount (A14).
   // Declared above the early return below to keep hook order stable.
@@ -37,6 +46,13 @@ export const ActiveChallengeView: React.FC = () => {
       if (navTimerRef.current) clearTimeout(navTimerRef.current);
     };
   }, []);
+
+  // Land on the new challenge's title when the mission changes. Keyed on the id
+  // rather than run inside the switch handler, so it fires only once the switch has
+  // actually happened — a cancelled replacement must not move the page.
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [activeChallenge?.id]);
 
   const currentStage = activeUserChallenge?.progressStage || 'accepted';
   const stageCtaLabel = currentStage === 'posted'
@@ -60,10 +76,19 @@ export const ActiveChallengeView: React.FC = () => {
   // Top showcase proofs for this particular task
   const proofs = challengeService.getCommunityProofs(activeChallenge.id);
 
-  // Fallback trending proofs for inspiration if this task has no proofs yet
-  const trendingProofs = challengeService.getCommunityProofs()
-    .filter(p => p.challengeId !== activeChallenge.id)
-    .slice(0, 2);
+  // The fire button on each `ProofCard` calls this. It was not passed here, so the
+  // button moved its own local state and nothing else — a reaction taken on the
+  // mission screen was gone on navigation. Three of `ProofCard`'s five call sites
+  // already wired it; this screen and `ChallengeDetailView` were the two that did not.
+  //
+  // The count shown on the card still needs §21: `ProofCard` initialises its display
+  // from props at mount and never re-syncs, so this makes the reaction *persist*
+  // without making the number move. `refreshData` re-reads the parent's proof list,
+  // which is the half that is in reach here.
+  const handleProofReact = (proofId: string, type: 'like' | 'fire') => {
+    challengeService.toggleProofReaction(proofId, type);
+    refreshData();
+  };
 
   // Other tasks to explore
   const otherChallenges = challengeService.getAllChallenges()
@@ -72,12 +97,15 @@ export const ActiveChallengeView: React.FC = () => {
 
   const handleDump = () => {
     const dumpedId = activeChallenge.id;
-    dumpChallenge(dumpedId, undefined, async () => {
-      // Await the re-accept before navigating so 'active' doesn't render before
-      // the challenge is restored (A13).
-      await acceptChallenge(dumpedId);
-      navigateTo('active');
-    });
+    // The undo callback returns to the mission; it no longer re-accepts.
+    // `undoDumpChallenge` is now the exact inverse of the dump, so re-accepting here
+    // awarded the +10 XP a second time and pushed a second user_challenge row — this
+    // line existed only to work around the inverse's missing half.
+    //
+    // `navigateTo('home')` below is the skip itself and runs first deliberately: the
+    // toast outlives the navigation, so the UNDO affordance is still there once the
+    // user is back on Home.
+    dumpChallenge(dumpedId, undefined, () => navigateTo('active'));
     navigateTo('home');
   };
 
@@ -92,9 +120,13 @@ export const ActiveChallengeView: React.FC = () => {
     }
   };
 
-  const handleSwitchMission = async (challengeId: string) => {
-    await acceptChallenge(challengeId);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+  const handleSwitchMission = (challengeId: string) => {
+    // Routed through the shared hook rather than calling `acceptChallenge` directly.
+    // Switching missions from here is a replacement like any other — it silently
+    // discarded the in-progress challenge, which is the defect §4 fixed for
+    // ChallengeDetailView. The hook owns the guest gate, the replace confirmation and
+    // the navigation, so the discarded boolean goes away with it.
+    requestAccept(challengeId);
   };
 
   return (
@@ -116,14 +148,15 @@ export const ActiveChallengeView: React.FC = () => {
           </span>
         </div>
 
-        {/* Mission Timer */}
-        <MissionTimer
-          acceptedAt={acceptedAt}
-        />
+        {/* Mission Timer. Rendered only when the acceptance time is known:
+            `getUserChallenge` can legitimately return null for an active id restored
+            from older storage, and there is no honest stand-in. `createdAt` on the
+            challenge is the seed-index publication time, which would report an
+            elapsed time measured in days. No known start, no stopwatch. */}
+        {acceptedAt && <MissionTimer acceptedAt={acceptedAt} />}
 
         {/* Challenge Progress Pipeline */}
         <ChallengeProgressPipeline
-          challengeId={activeChallenge.id}
           currentStage={activeUserChallenge?.progressStage || 'accepted'}
           timestamps={activeUserChallenge?.progressTimestamps}
           onAdvanceStage={(stage) => updateChallengeProgress(activeChallenge.id, stage)}
@@ -149,14 +182,28 @@ export const ActiveChallengeView: React.FC = () => {
               </span>
             </div>
 
-            <button
-              onClick={() => setShowShare(true)}
-              className="btn-icon btn-ghost"
-              style={{ borderRadius: '50%', width: '38px', height: '38px' }}
-              title="Share"
-            >
-              <Share2 size={18} />
-            </button>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+              <button
+                onClick={() => setShowShare(true)}
+                className="btn-icon btn-ghost"
+                style={{ borderRadius: '50%', width: '38px', height: '38px' }}
+                title="Share"
+              >
+                <Share2 size={18} />
+              </button>
+
+              {/* Reporting was wired but unreachable: `showReport` had no setter
+                  that passed true, so this view's ReportModal could never open —
+                  and this is the screen where abuse would actually be seen. */}
+              <button
+                onClick={() => setShowReport(true)}
+                className="btn-icon btn-ghost"
+                style={{ borderRadius: '50%', width: '38px', height: '38px' }}
+                title="Report Challenge"
+              >
+                <ShieldAlert size={18} />
+              </button>
+            </div>
           </div>
 
           <h1 className="text-h1" style={{ color: 'var(--color-text-primary)', marginBottom: 'var(--space-3)' }}>
@@ -261,18 +308,23 @@ export const ActiveChallengeView: React.FC = () => {
           </div>
         </div>
 
-        {/* SECTION 1: TOP SHOWCASE OF THIS PARTICULAR TASK */}
+        {/* SECTION 1: YOUR SHOWCASE FOR THIS TASK.
+            The heading and sub-line used to claim these were other people's verified
+            submissions ("Top Showcase", "from orbiters who completed …"). They are the
+            user's own: `getCommunityProofs` reads local proofs, and every proof the app
+            holds for this challenge was created by the person looking at the screen.
+            Reworded to match §4's fix for the same section on ChallengeDetailView. */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)', marginTop: 'var(--space-2)' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
             <div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <span style={{ fontSize: '1.25rem' }}>📸</span>
                 <h3 className="text-h2" style={{ margin: 0, fontSize: '1.2rem', fontWeight: 800 }}>
-                  Top Showcase for this Task
+                  Your Showcase for this Task
                 </h3>
               </div>
               <p className="text-body-sm" style={{ margin: '2px 0 0 0', color: 'var(--color-text-secondary)', fontSize: '12px' }}>
-                Verified proof submissions from orbiters who completed "{activeChallenge.title}"
+                Your submissions for this challenge
               </p>
             </div>
 
@@ -299,6 +351,7 @@ export const ActiveChallengeView: React.FC = () => {
                   key={proof.id}
                   proof={proof}
                   showChallengeLink={false}
+                  onReact={handleProofReact}
                 />
               ))}
             </div>
@@ -339,30 +392,6 @@ export const ActiveChallengeView: React.FC = () => {
                   Complete this prompt on social media, paste your link, and get verified recognition right here.
                 </p>
               </div>
-
-              {/* Trending community inspiration proofs */}
-              {trendingProofs.length > 0 && (
-                <div style={{ width: '100%', marginTop: 'var(--space-2)', textAlign: 'left' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '11px', fontWeight: 800, textTransform: 'uppercase', color: 'var(--color-text-muted)', marginBottom: '8px', letterSpacing: '0.06em' }}>
-                    <Flame size={13} color="#FF79B0" /> Trending Proofs from the Community
-                  </div>
-                  <div
-                    style={{
-                      display: 'grid',
-                      gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
-                      gap: 'var(--space-3)'
-                    }}
-                  >
-                    {trendingProofs.map(proof => (
-                      <ProofCard
-                        key={proof.id}
-                        proof={proof}
-                        showChallengeLink={true}
-                      />
-                    ))}
-                  </div>
-                </div>
-              )}
             </div>
           )}
         </div>
@@ -377,7 +406,7 @@ export const ActiveChallengeView: React.FC = () => {
                   Other Tasks to Explore
                 </h3>
                 <p className="text-body-sm" style={{ margin: '2px 0 0 0', color: 'var(--color-text-secondary)', fontSize: '12px' }}>
-                  Looking for a different vibe? Switch to other trending tasks in your orbit
+                  Other challenges you could take on instead
                 </p>
               </div>
             </div>
@@ -426,11 +455,14 @@ export const ActiveChallengeView: React.FC = () => {
                   </p>
                 </div>
 
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: '10px', borderTop: '1px solid var(--color-border)' }}>
-                  <span style={{ fontSize: '11px', color: 'var(--color-text-muted)', fontWeight: 600 }}>
-                    👥 {c.acceptedCount.toLocaleString()} orbiters
-                  </span>
-
+                {/* The `👥 N orbiters` line that sat here is gone. It read
+                    `c.acceptedCount`, which is 0 on every seed challenge until a real
+                    person accepts one, so it printed "0 orbiters" on every card — the
+                    same empty-social-proof call §4 made on the share card. The count
+                    is real on the card for the challenge you are actually doing
+                    (`ParticipationStats` above), where your own accept is what makes
+                    it non-zero; on a recommendation list it was decoration. */}
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', paddingTop: '10px', borderTop: '1px solid var(--color-border)' }}>
                   <Button
                     variant="secondary"
                     size="sm"
@@ -499,6 +531,11 @@ export const ActiveChallengeView: React.FC = () => {
       <ShareModal challenge={activeChallenge} isOpen={showShare} onClose={() => setShowShare(false)} />
       <ReportModal challenge={activeChallenge} isOpen={showReport} onClose={() => setShowReport(false)} />
 
+      {/* "Switch to This" goes through `useAcceptChallenge`, which confirms before
+          replacing an in-progress challenge — so the hook's dialog has to be rendered
+          by the caller, here. */}
+      {replaceDialog}
+
       <style>{`
         @media (max-width: 768px) {
           .mobile-floating-bar {
@@ -506,9 +543,6 @@ export const ActiveChallengeView: React.FC = () => {
           }
           .desktop-actions {
             display: none !important;
-          }
-          .swipe-hint {
-            display: flex !important;
           }
         }
       `}</style>

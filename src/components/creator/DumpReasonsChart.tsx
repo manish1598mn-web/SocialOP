@@ -1,4 +1,4 @@
-import { AlertCircle, Lightbulb } from 'lucide-react';
+import { AlertCircle } from 'lucide-react';
 
 interface DumpReasonsChartProps {
   reasons: Record<string, number>;
@@ -14,8 +14,15 @@ const REASON_COLORS: Record<string, string> = {
 };
 
 export const DumpReasonsChart: React.FC<DumpReasonsChartProps> = ({ reasons }) => {
-  const totalDumps = Object.values(reasons).reduce((a, b) => a + b, 0) || 1;
-  const sortedEntries = Object.entries(reasons).sort(([, a], [, b]) => b - a);
+  // The `|| 1` this used to carry was a divide-by-zero guard that leaked into the display:
+  // the same variable fed the badge below, so every creator with no skips was told
+  // "1 total skips" (§8.2). The total is now the real total, and the division is guarded
+  // where it happens.
+  const totalDumps = Object.values(reasons).reduce((a, b) => a + b, 0);
+  // Reasons nobody picked are omitted rather than drawn as 0% bars.
+  const sortedEntries = Object.entries(reasons)
+    .filter(([, count]) => count > 0)
+    .sort(([, a], [, b]) => b - a);
 
   return (
     <div
@@ -23,8 +30,10 @@ export const DumpReasonsChart: React.FC<DumpReasonsChartProps> = ({ reasons }) =
       style={{
         padding: 'clamp(18px, 3vw, 24px)',
         borderRadius: 'var(--radius-xl)',
-        background: 'var(--color-surface)',
-        border: '1.5px solid var(--color-border)',
+        background: 'var(--bg-surface-elevated)',
+        border: '1.5px solid var(--border-subtle)',
+        boxShadow: 'var(--shadow-md)',
+        backdropFilter: 'blur(16px)',
         display: 'flex',
         flexDirection: 'column',
         gap: '16px',
@@ -32,15 +41,15 @@ export const DumpReasonsChart: React.FC<DumpReasonsChartProps> = ({ reasons }) =
       }}
     >
       {/* Header */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <AlertCircle size={18} color="var(--color-orange)" />
-            <h3 className="text-h3" style={{ margin: 0, fontSize: '1.1rem' }}>
+            <AlertCircle size={18} color="var(--accent-orange)" />
+            <h3 className="text-h3" style={{ margin: 0, fontSize: '1.1rem', color: 'var(--text-primary)' }}>
               Why Challengers Dumped
             </h3>
           </div>
-          <div style={{ fontSize: '11px', color: 'var(--color-text-secondary)', marginTop: '2px' }}>
+          <div style={{ fontSize: '11px', color: 'var(--text-secondary)', marginTop: '2px' }}>
             Aggregated feedback from challengers who skipped your missions
           </div>
         </div>
@@ -49,77 +58,68 @@ export const DumpReasonsChart: React.FC<DumpReasonsChartProps> = ({ reasons }) =
           style={{
             fontSize: '11px',
             fontWeight: 800,
-            padding: '3px 8px',
+            padding: '3px 10px',
             borderRadius: '999px',
-            background: 'var(--color-bg)',
-            color: 'var(--color-text-secondary)',
-            border: '1px solid var(--color-border)'
+            background: 'var(--bg-surface-glass)',
+            color: 'var(--text-secondary)',
+            border: '1px solid var(--border-subtle)'
           }}
         >
-          {totalDumps} total skips
+          {totalDumps} total {totalDumps === 1 ? 'skip' : 'skips'}
         </span>
       </div>
 
       {/* Horizontal Bar Breakdown */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-        {sortedEntries.map(([reason, count]) => {
-          const percent = Math.round((count / totalDumps) * 100);
-          const color = REASON_COLORS[reason] || '#6D3DF5';
+      {totalDumps === 0 ? (
+        <div style={{ fontSize: '12px', color: 'var(--text-muted)', lineHeight: 1.5 }}>
+          No skips recorded yet. When challengers dump your missions and pick a reason, the
+          reasons appear here.
+        </div>
+      ) : (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+          {sortedEntries.map(([reason, count]) => {
+            const percent = Math.round((count / totalDumps) * 100);
+            const color = REASON_COLORS[reason] || 'var(--accent-purple)';
 
-          return (
-            <div key={reason} style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', fontWeight: 600 }}>
-                <span style={{ color: 'var(--color-text-primary)' }}>{reason}</span>
-                <span style={{ color: 'var(--color-text-secondary)', fontWeight: 700 }}>
-                  {count} ({percent}%)
-                </span>
-              </div>
+            return (
+              <div key={reason} style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', fontWeight: 600 }}>
+                  <span style={{ color: 'var(--text-primary)' }}>{reason}</span>
+                  <span style={{ color: 'var(--text-secondary)', fontWeight: 700 }}>
+                    {count} ({percent}%)
+                  </span>
+                </div>
 
-              <div
-                style={{
-                  width: '100%',
-                  height: '8px',
-                  borderRadius: '999px',
-                  background: 'var(--color-bg)',
-                  border: '1px solid var(--color-border)',
-                  overflow: 'hidden'
-                }}
-              >
                 <div
                   style={{
-                    width: `${Math.max(4, percent)}%`,
-                    height: '100%',
-                    background: color,
+                    width: '100%',
+                    height: '8px',
                     borderRadius: '999px',
-                    transition: 'width 0.4s ease'
+                    background: 'var(--bg-surface-glass)',
+                    border: '1px solid var(--border-subtle)',
+                    overflow: 'hidden'
                   }}
-                />
+                >
+                  <div
+                    style={{
+                      width: `${Math.max(4, percent)}%`,
+                      height: '100%',
+                      background: color,
+                      borderRadius: '999px',
+                      transition: 'width 0.4s ease'
+                    }}
+                  />
+                </div>
               </div>
-            </div>
-          );
-        })}
-      </div>
-
-      {/* Actionable Creator Retention Tip */}
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'flex-start',
-          gap: '10px',
-          padding: '12px 14px',
-          borderRadius: 'var(--radius-lg)',
-          background: 'rgba(109, 61, 245, 0.08)',
-          border: '1px solid rgba(109, 61, 245, 0.2)',
-          fontSize: '12px',
-          color: 'var(--color-text-secondary)',
-          lineHeight: 1.4
-        }}
-      >
-        <Lightbulb size={16} color="var(--color-primary)" style={{ flexShrink: 0, marginTop: '2px' }} />
-        <div>
-          Challenges under <strong>5 min</strong> with <strong>3 or fewer steps</strong> have a <strong>38% higher completion rate</strong>.
+            );
+          })}
         </div>
-      </div>
+      )}
+
+      {/* A "38% higher completion rate for challenges under 5 min with 3 or fewer
+          steps" tip used to sit here. No such analysis exists anywhere in this
+          codebase — no step count, no duration bucket, no correlation is measured —
+          and the numbers were asserted as fact under a lightbulb icon (§8.2). */}
     </div>
   );
 };

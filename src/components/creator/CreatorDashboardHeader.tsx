@@ -2,11 +2,19 @@ import React from 'react';
 import type { User, CreatorTierInfo } from '../../types';
 import { Plus, Share2, Sparkles, TrendingUp, Eye } from 'lucide-react';
 import { Button } from '../common/Button';
+import { DEFAULT_PERSONA_AVATAR } from '../../utils/personaAvatars';
 
 interface CreatorDashboardHeaderProps {
   user: User;
   tierInfo: CreatorTierInfo;
   totalReach: number;
+  /**
+   * Title of the challenge the Share button will share. Required for the button to
+   * appear at all: the handler used to run with `myChallenges[0]` and an empty list
+   * meant `undefined`, so the button either shared something the user had not chosen or
+   * navigated away from the page under a "Share Profile" label (§8.3).
+   */
+  shareTargetTitle?: string;
   onCreateClick: () => void;
   onShareClick: () => void;
 }
@@ -15,9 +23,22 @@ export const CreatorDashboardHeader: React.FC<CreatorDashboardHeaderProps> = ({
   user,
   tierInfo,
   totalReach,
+  shareTargetTitle,
   onCreateClick,
   onShareClick
 }) => {
+  // "Creator since Aug 2026" was a hardcoded string — the same month for every account,
+  // including one created this minute (§8.2). The earliest real `linkedAt` is a timestamp
+  // written when the account was created, so dating the account from it is honest. A guest
+  // has `loginMethods: []`, so the clause is omitted rather than invented.
+  const firstLinkedAt = (user.loginMethods ?? [])
+    .map(method => Date.parse(method.linkedAt))
+    .filter(timestamp => Number.isFinite(timestamp))
+    .sort((a, b) => a - b)[0];
+  const creatorSince = firstLinkedAt === undefined
+    ? null
+    : new Date(firstLinkedAt).toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+
   return (
     <div
       className="card"
@@ -64,7 +85,7 @@ export const CreatorDashboardHeader: React.FC<CreatorDashboardHeaderProps> = ({
         <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
           <div style={{ position: 'relative' }}>
             <img
-              src={user.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=160'}
+              src={user.avatar || DEFAULT_PERSONA_AVATAR}
               alt={user.displayName}
               style={{
                 width: '76px',
@@ -132,26 +153,31 @@ export const CreatorDashboardHeader: React.FC<CreatorDashboardHeaderProps> = ({
             </div>
 
             <div style={{ fontSize: '13px', color: 'rgba(255, 255, 255, 0.7)', marginTop: '4px' }}>
-              @{user.username} • Creator since Aug 2026
+              @{user.username}{creatorSince ? ` • Creator since ${creatorSince}` : ''}
             </div>
           </div>
         </div>
 
         {/* Right: Quick Action Buttons */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-          <Button
-            variant="ghost"
-            size="md"
-            onClick={onShareClick}
-            icon={<Share2 size={16} />}
-            style={{
-              color: 'white',
-              border: '1px solid rgba(255, 255, 255, 0.2)',
-              background: 'rgba(255, 255, 255, 0.08)'
-            }}
-          >
-            Share Profile
-          </Button>
+          {/* Label said "Share Profile"; the handler shared a challenge. It now says which
+              one, and is absent entirely when the creator has nothing to share. */}
+          {shareTargetTitle && (
+            <Button
+              variant="ghost"
+              size="md"
+              onClick={onShareClick}
+              icon={<Share2 size={16} />}
+              title={`Share "${shareTargetTitle}"`}
+              style={{
+                color: 'white',
+                border: '1px solid rgba(255, 255, 255, 0.2)',
+                background: 'rgba(255, 255, 255, 0.08)'
+              }}
+            >
+              Share Latest Challenge
+            </Button>
+          )}
 
           <Button
             variant="accent-pink"

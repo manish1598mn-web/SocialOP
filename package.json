@@ -1,7 +1,7 @@
 {
   "name": "socialop",
   "private": true,
-  "version": "0.0.0",
+  "version": "2.5.0",
   "type": "module",
   "engines": {
     "node": ">=20.19.0"
@@ -16,12 +16,11 @@
     "test:coverage": "vitest run --coverage",
     "db:push": "supabase db push",
     "db:types": "supabase gen types typescript --linked > src/types/supabase.ts",
-    "fn:deploy": "supabase functions deploy verify-proof",
+    "fn:deploy": "supabase functions deploy verify-proof && supabase functions deploy delete-account",
     "preview": "vite preview"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.115.0",
-    "@types/qrcode": "^1.5.6",
     "canvas-confetti": "^1.9.4",
     "lucide-react": "^1.37.0",
     "qrcode": "^1.5.4",
@@ -34,6 +33,7 @@
     "@testing-library/user-event": "14.5.2",
     "@types/canvas-confetti": "^1.9.0",
     "@types/node": "^24.13.3",
+    "@types/qrcode": "^1.5.6",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.4",
     "@vitejs/plugin-react": "^6.1.1",

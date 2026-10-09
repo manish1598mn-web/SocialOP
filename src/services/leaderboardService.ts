@@ -7,20 +7,126 @@ import type {
 } from '../types';
 import { challengeService } from './challengeService';
 import { readJson, writeJson, removeKey, isObject } from './storage';
+import { localDayKey, isSameLocalDay } from '../utils/localDay';
+import { getPreference } from '../utils/preferences';
 
 const STORAGE_KEY_QUESTS = 'socialop_daily_quests_v3';
 
-/** Local calendar day key (YYYY-MM-DD) for daily quest reset. */
-function todayKey(): string {
-  const d = new Date();
-  return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+/**
+ * The fields a leaderboard row needs, from any source — a local `User` or a cloud
+ * `profiles` row. Both the offline and cloud paths build these and then share
+ * `rankEntries`, so the two cannot label or order the same user differently.
+ */
+export interface LeaderboardCandidate {
+  userId: string;
+  displayName: string;
+  username: string;
+  avatar: string;
+  level: number;
+  xp: number;
+  streakDays: number;
+  creatorScore: number;
 }
 
-const MOCK_CHALLENGERS: Omit<LeaderboardEntry, 'rank' | 'isCurrentUser'>[] = [];
+/**
+ * Which metric ranks a category, and how its row is labelled. Single source of
+ * truth shared by leaderboardService (offline) and cloudLeaderboardService.
+ */
+export function metricFor(
+  category: LeaderboardCategory,
+  c: LeaderboardCandidate
+): { value: number; label: string; badge: string } {
+  if (category === 'creators') {
+    return {
+      value: c.creatorScore,
+      label: 'Creator Score',
+      badge: c.creatorScore >= 90 ? '💎 Diamond Tier' : c.creatorScore >= 75 ? '⭐ Gold Tier' : '🥈 Silver Tier',
+    };
+  }
+  if (category === 'streaks') {
+    return {
+      value: c.streakDays,
+      label: 'Day Streak',
+      badge: c.streakDays >= 14 ? '🔥 2.0x Multiplier' : c.streakDays >= 7 ? '🔥 1.5x Multiplier' : '⚡ Active Streak',
+    };
+  }
+  return { value: c.xp, label: 'Social XP', badge: `Level ${c.level}` };
+}
 
-const MOCK_CREATORS: Omit<LeaderboardEntry, 'rank' | 'isCurrentUser'>[] = [];
+/**
+ * Rank candidates into 1-indexed leaderboard entries.
+ *
+ * `delta` is deliberately left undefined: no rank-movement history is recorded
+ * anywhere, and the table renders "—" for it rather than inventing a change.
+ */
+export function rankEntries(
+  candidates: LeaderboardCandidate[],
+  category: LeaderboardCategory,
+  currentUserId: string | null
+): LeaderboardEntry[] {
+  return candidates
+    .map((c) => {
+      const { value, label, badge } = metricFor(category, c);
+      return {
+        rank: 0,
+        userId: c.userId,
+        displayName: c.displayName,
+        username: c.username,
+        avatar: c.avatar,
+        level: c.level,
+        primaryMetric: value,
+        metricLabel: label,
+        badge,
+        isCurrentUser: currentUserId !== null && c.userId === currentUserId,
+      };
+    })
+    .sort((a, b) => b.primaryMetric - a.primaryMetric)
+    .map((entry, idx) => ({ ...entry, rank: idx + 1 }));
+}
 
-const MOCK_STREAKS: Omit<LeaderboardEntry, 'rank' | 'isCurrentUser'>[] = [];
+/**
+ * Whether the Settings "Stealth mode" preference hides this row from the board.
+ *
+ * Stealth mode's copy used to promise concealment from *other people's* leaderboards,
+ * which this client cannot deliver: `profiles` is world-readable, the board other users
+ * load is assembled server-side from it, and nothing here writes a visibility flag —
+ * adding one would need a migration plus a column-level `GRANT`, since 20260922's grant
+ * list is an allowlist. What it can do is hide your own row from the board you look at,
+ * and the description now says that instead (§9).
+ *
+ * Exported and used by both the offline path below and `cloudLeaderboardService`, so the
+ * two boards cannot disagree about whether you are on them. Only the current user's own
+ * row can be hidden: this is a view setting about yourself, not moderation of others.
+ */
+export function isHiddenByStealth(candidateId: string, currentUserId: string | null): boolean {
+  if (currentUserId === null || candidateId !== currentUserId) return false;
+  return getPreference('stealthMode');
+}
+
+/** Map the local User onto a candidate. */
+function toCandidate(u: User): LeaderboardCandidate {
+  return {
+    userId: u.id,
+    displayName: u.displayName,
+    username: u.username,
+    avatar: u.avatar,
+    level: u.level,
+    xp: u.xp,
+    streakDays: u.streakDays,
+    creatorScore: u.creatorScore,
+  };
+}
+
+/**
+ * Offline demo pool. Deliberately empty: without a backend query there is no
+ * source of other users, so offline the leaderboard shows only your own standing.
+ * Filling these with invented people would be fabricating a ranking.
+ */
+const MOCK_CHALLENGERS: LeaderboardCandidate[] = [];
+
+const MOCK_CREATORS: LeaderboardCandidate[] = [];
+
+const MOCK_STREAKS: LeaderboardCandidate[] = [];
 
 const INITIAL_QUESTS: DailyQuest[] = [
   {
@@ -66,7 +172,9 @@ interface QuestState {
 }
 
 class LeaderboardService {
-  private state: QuestState = { day: todayKey(), claimed: [], counters: {} };
+  private state: QuestState = { day: localDayKey(), claimed: [], counters: {} };
+  /** Bumped by `persist()`; see `getDataVersion()`. */
+  private dataVersion = 0;
 
   constructor() {
     removeKey('socialop_daily_quests_v1');
@@ -74,7 +182,7 @@ class LeaderboardService {
     removeKey('socialop_daily_quests_v2'); // superseded shape (claimed-array only)
     const loaded = readJson<Partial<QuestState>>(STORAGE_KEY_QUESTS, isObject<Partial<QuestState>>(), {});
     this.state = {
-      day: typeof loaded.day === 'string' ? loaded.day : todayKey(),
+      day: typeof loaded.day === 'string' ? loaded.day : localDayKey(),
       claimed: Array.isArray(loaded.claimed) ? loaded.claimed : [],
       counters: (loaded.counters && typeof loaded.counters === 'object') ? loaded.counters as Record<string, number> : {},
     };
@@ -83,7 +191,7 @@ class LeaderboardService {
 
   /** Reset claims/counters when the calendar day changes (A37). */
   private rolloverIfNeeded() {
-    const today = todayKey();
+    const today = localDayKey();
     if (this.state.day !== today) {
       this.state = { day: today, claimed: [], counters: {} };
       this.persist();
@@ -91,7 +199,23 @@ class LeaderboardService {
   }
 
   private persist() {
+    // Every persisted change bumps this, which is what makes it usable as a memo
+    // dependency (D27). It mirrors `challengeService.getDataVersion()`, and it has to
+    // exist separately: quest progress lives in this service's own storage key, so
+    // `recordQuestSignal` never reaches `challengeService.saveToStorage()` and the
+    // challenge service's version does not move when a quest advances.
+    this.dataVersion++;
     writeJson(STORAGE_KEY_QUESTS, this.state);
+  }
+
+  /**
+   * Monotonic counter, incremented on every persisted quest change.
+   *
+   * Consumers call it in the render body and use it as a `useMemo`/`useEffect`
+   * dependency — the pattern §3 established for `challengeService.getDataVersion()`.
+   */
+  public getDataVersion(): number {
+    return this.dataVersion;
   }
 
   /** Increment a manual quest counter (share / reaction signals). */
@@ -101,74 +225,36 @@ class LeaderboardService {
     this.persist();
   }
 
+  /**
+   * Offline leaderboard: the demo pool (empty by design) plus the current user.
+   *
+   * `_timeframe` is unused and always has been — no per-period XP is recorded
+   * anywhere, so weekly and all-time cannot differ. The view disables the toggle
+   * rather than offering two tabs that silently return identical data.
+   */
   public getLeaderboard(
     category: LeaderboardCategory,
     _timeframe: LeaderboardTimeframe,
     currentUser: User
   ): LeaderboardEntry[] {
-    let pool: Omit<LeaderboardEntry, 'rank' | 'isCurrentUser'>[];
+    const pool =
+      category === 'creators' ? MOCK_CREATORS
+      : category === 'streaks' ? MOCK_STREAKS
+      : MOCK_CHALLENGERS;
 
-    if (category === 'creators') {
-      pool = [...MOCK_CREATORS];
-    } else if (category === 'streaks') {
-      pool = [...MOCK_STREAKS];
-    } else {
-      pool = [...MOCK_CHALLENGERS];
-    }
-
-    // Determine current user metric based on category & timeframe
-    let userMetric = currentUser.xp;
-    let userMetricLabel = 'Social XP';
-    let userBadge = `Level ${currentUser.level}`;
-
-    if (category === 'creators') {
-      userMetric = currentUser.creatorScore;
-      userMetricLabel = 'Creator Score';
-      userBadge = currentUser.creatorScore >= 90 ? '💎 Diamond Tier' : currentUser.creatorScore >= 75 ? '⭐ Gold Tier' : '🥈 Silver Tier';
-    } else if (category === 'streaks') {
-      userMetric = currentUser.streakDays;
-      userMetricLabel = 'Day Streak';
-      userBadge = currentUser.streakDays >= 14 ? '🔥 2.0x Multiplier' : currentUser.streakDays >= 7 ? '🔥 1.5x Multiplier' : '⚡ Active Streak';
-    } else {
-      userMetric = currentUser.xp;
-    }
-
-    const currentUserEntry: Omit<LeaderboardEntry, 'rank'> = {
-      userId: currentUser.id,
-      displayName: currentUser.displayName,
-      username: currentUser.username,
-      avatar: currentUser.avatar,
-      level: currentUser.level,
-      primaryMetric: userMetric,
-      metricLabel: userMetricLabel,
-      badge: userBadge,
-      delta: 0,
-      isCurrentUser: true
-    };
-
-    // Merge and sort
-    const all = [...pool, currentUserEntry].sort((a, b) => b.primaryMetric - a.primaryMetric);
-
-    // Assign 1-indexed ranks
-    return all.map((entry, idx) => ({
-      ...entry,
-      rank: idx + 1
-    }));
+    return rankEntries([...pool, toCandidate(currentUser)], category, currentUser.id)
+      .filter(entry => !isHiddenByStealth(entry.userId, currentUser.id));
   }
 
   /** Real progress for a quest, derived from actual user activity (A35). */
   private progressFor(quest: DailyQuest): number {
     this.rolloverIfNeeded();
     if (quest.id === 'quest_01') {
-      // Challenges accepted or completed today.
-      const today = todayKey();
-      const sameDay = (iso?: string) => {
-        if (!iso) return false;
-        const d = new Date(iso);
-        return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}` === today;
-      };
+      // Challenges accepted or completed today. Both timestamps go through the shared
+      // day comparison rather than an inline copy of it, so this and the streak-risk
+      // alert cannot disagree about which completions count as today's (§9).
       const count = challengeService.getUserChallenges()
-        .filter(uc => sameDay(uc.acceptedAt) || sameDay(uc.completedAt))
+        .filter(uc => isSameLocalDay(uc.acceptedAt) || isSameLocalDay(uc.completedAt))
         .length;
       return Math.min(count, quest.maxProgress);
     }
@@ -202,8 +288,10 @@ class LeaderboardService {
     this.state.claimed.push(questId);
     this.persist();
 
-    // Add XP directly to user through challengeService
-    challengeService.addXp(quest.rewardXp);
+    // Add XP directly to user through challengeService. The server re-derives the
+    // amount from the quest id and is idempotent per (user, reason, ref), so a
+    // re-claim cannot pay twice (H11).
+    challengeService.addXp(quest.rewardXp, { reason: 'quest', ref: quest.id });
 
     // Add notification
     challengeService.addNotification({

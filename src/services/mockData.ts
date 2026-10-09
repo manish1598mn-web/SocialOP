@@ -58,6 +58,21 @@ export const INITIAL_USER: User = {
   ]
 };
 
+/**
+ * A deep-enough copy of the guest user to be safe to mutate.
+ *
+ * `INITIAL_USER` holds two arrays — `loginMethods` and `connectedAccounts` — so
+ * `{ ...INITIAL_USER }` shares them. A handle connected during one guest session
+ * was mutating that shared object, which meant it survived into the module
+ * constant and reappeared in the *next* guest session. Every reset path (logout,
+ * account deletion, database reset, full data reset) goes through here instead.
+ */
+export const freshGuestUser = (): User => ({
+  ...INITIAL_USER,
+  loginMethods: [...(INITIAL_USER.loginMethods ?? [])],
+  connectedAccounts: (INITIAL_USER.connectedAccounts ?? []).map((account) => ({ ...account })),
+});
+
 export const INITIAL_NOTIFICATIONS: NotificationItem[] = [
   {
     id: 'notif_seed_1',
@@ -227,8 +242,8 @@ export const PLATFORM_CONFIGS = {
     name: 'X (Twitter)',
     platform: 'x' as const,
     icon: 'Twitter',
-    color: '#b8c2c8ff',
-    bgColor: 'rgba(29, 161, 242, 0.12)',
+    color: '#1DA1F2',
+    bgColor: 'rgba(29, 161, 242, 0.15)',
     domainPatterns: [/x\.com/i, /twitter\.com/i],
     placeholderUrl: 'https://x.com/username/status/...'
   },
@@ -236,8 +251,8 @@ export const PLATFORM_CONFIGS = {
     name: 'TikTok (Where Legal)',
     platform: 'tiktok' as const,
     icon: 'Video',
-    color: '#6e1eb9ff',
-    bgColor: 'rgba(0, 242, 254, 0.12)',
+    color: '#00F2FE',
+    bgColor: 'rgba(0, 242, 254, 0.15)',
     domainPatterns: [/tiktok\.com/i, /vm\.tiktok\.com/i],
     placeholderUrl: 'https://tiktok.com/@user/video/...',
     isRestrictedRegion: true,
@@ -265,8 +280,8 @@ export const PLATFORM_CONFIGS = {
     name: 'Threads',
     platform: 'threads' as const,
     icon: 'AtSign',
-    color: '#101010',
-    bgColor: 'rgba(16, 16, 16, 0.12)',
+    color: '#F8FAFC',
+    bgColor: 'rgba(255, 255, 255, 0.12)',
     domainPatterns: [/threads\.net/i],
     placeholderUrl: 'https://threads.net/@user/post/...'
   },

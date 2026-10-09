@@ -4,6 +4,10 @@ import { useToast } from '../context/ToastContext';
 import { challengeService } from '../services/challengeService';
 import { trophyService } from '../services/trophyService';
 import { sounds } from '../utils/soundEffects';
+import { getReducedMotionPreference, setReducedMotionPreference } from '../utils/confetti';
+import { getPreference, setPreference } from '../utils/preferences';
+import { pulseHaptics } from '../utils/haptics';
+import { readLocalStorageUsage, STORAGE_REFERENCE_KB } from '../utils/storageUsage';
 import { ModerationCenterModal } from '../components/safety/ModerationCenterModal';
 import { Button } from '../components/common/Button';
 import { usePwaInstall } from '../hooks/usePwaInstall';
@@ -12,6 +16,8 @@ import { ConfirmationDialog } from '../components/common/ConfirmationDialog';
 import type { AvatarPreset } from '../utils/personaAvatars';
 import { analyticsService } from '../services/analyticsService';
 import { activateOnKey } from '../utils/a11y';
+import { type ThemeMode } from '../utils/theme';
+import { useTheme } from '../hooks/useTheme';
 import {
   ArrowLeft,
   Volume2,
@@ -34,7 +40,10 @@ import {
   Sparkles,
   UserX,
   Key,
-  AlertTriangle
+  AlertTriangle,
+  Sun,
+  Moon,
+  Palette
 } from 'lucide-react';
 
 interface ToggleSwitchProps {
@@ -131,54 +140,43 @@ export const SettingsView: React.FC = () => {
 
   // Sensory & App Experience
   const [soundEnabled, setSoundEnabled] = useState(!sounds.getIsMuted());
-  const [hapticsEnabled, setHapticsEnabled] = useState(() => {
-    return localStorage.getItem('socialop_haptics') !== 'false';
-  });
-  const [reducedMotion, setReducedMotion] = useState(() => {
-    return localStorage.getItem('socialop_reduced_motion') === 'true';
-  });
+  // The five preferences below are read and written through `utils/preferences`, which
+  // owns their storage keys (§9). Each used to be a `localStorage.getItem(...)` here and a
+  // hand-typed `localStorage.setItem(...)` in its handler, with nothing else in the repo
+  // mentioning the key — so the switch drew itself from a value only it ever read.
+  const [hapticsEnabled, setHapticsEnabled] = useState(() => getPreference('haptics'));
+  const [reducedMotion, setReducedMotion] = useState(getReducedMotionPreference);
+  const { theme: currentTheme, setTheme } = useTheme();
 
   // Notifications Radar
-  const [streakAlerts, setStreakAlerts] = useState(() => {
-    return localStorage.getItem('socialop_alert_streak') !== 'false';
-  });
-  const [creatorAlerts, setCreatorAlerts] = useState(() => {
-    return localStorage.getItem('socialop_alert_creator') !== 'false';
-  });
+  const [streakAlerts, setStreakAlerts] = useState(() => getPreference('streakAlerts'));
+  const [creatorAlerts, setCreatorAlerts] = useState(() => getPreference('creatorAlerts'));
 
   // Privacy & Proof Visibility
-  const [stealthMode, setStealthMode] = useState(() => {
-    return localStorage.getItem('socialop_stealth_mode') === 'true';
-  });
-  const [publicShowcase, setPublicShowcase] = useState(() => {
-    return localStorage.getItem('socialop_public_showcase') !== 'false';
-  });
+  const [stealthMode, setStealthMode] = useState(() => getPreference('stealthMode'));
+  const [publicShowcase, setPublicShowcase] = useState(() => getPreference('publicShowcase'));
 
   const [showModerationModal, setShowModerationModal] = useState(false);
   const [storageUsage, setStorageUsage] = useState({ kb: 0, items: 0 });
 
-  // Calculate local storage telemetry
+  // Whether the browser reports a network connection. Measured, not assumed, and kept
+  // current by the two events the platform fires for it.
+  const [isOnline, setIsOnline] = useState(() => navigator.onLine);
+
+  useEffect(() => {
+    const goOnline = () => setIsOnline(true);
+    const goOffline = () => setIsOnline(false);
+    window.addEventListener('online', goOnline);
+    window.addEventListener('offline', goOffline);
+    return () => {
+      window.removeEventListener('online', goOnline);
+      window.removeEventListener('offline', goOffline);
+    };
+  }, []);
+
+  /** Refresh the storage figures from the real store (no estimate, no floor). */
   const calculateStorage = () => {
-    try {
-      let totalBytes = 0;
-      let itemCount = 0;
-      for (let i = 0; i < localStorage.length; i++) {
-        const key = localStorage.key(i);
-        if (key && (key.startsWith('socialop_') || key.startsWith('chally_'))) {
-          const val = localStorage.getItem(key) || '';
-          totalBytes += (key.length + val.length) * 2;
-          itemCount++;
-        }
-      }
-      setStorageUsage({
-        kb: Math.max(1, Math.round(totalBytes / 1024)),
-        items: itemCount
-      });
-    } catch {
-      // If localStorage is inaccessible (private mode / quota), report unknown
-      // rather than a confident fake figure (register A93/D16).
-      setStorageUsage({ kb: 0, items: 0 });
-    }
+    setStorageUsage(readLocalStorageUsage());
   };
 
   useEffect(() => {
@@ -199,41 +197,79 @@ export const SettingsView: React.FC = () => {
 
   const handleToggleHaptics = (enabled: boolean) => {
     setHapticsEnabled(enabled);
-    localStorage.setItem('socialop_haptics', String(enabled));
-    if (enabled && 'vibrate' in navigator) {
-      navigator.vibrate?.(30);
-    }
+    setPreference('haptics', enabled);
+    // The same pulse path the three real actions use, so the preview is honest about
+    // what the setting does — including being a no-op on a device with no vibration
+    // support, which is the majority of desktop browsers.
+    if (enabled) pulseHaptics(30);
     showToast(enabled ? 'Tactile haptic pulses active 📳' : 'Haptics disabled', 'info');
   };
 
   const handleToggleReducedMotion = (enabled: boolean) => {
     setReducedMotion(enabled);
-    localStorage.setItem('socialop_reduced_motion', String(enabled));
-    showToast(enabled ? 'Reduced motion active (tilt animations disabled)' : 'Full motion active ✨', 'info');
+    // Routed through the shared writer so the key it stores and the key
+    // `prefersReducedMotion()` reads are the same string (D26). Before §7 this wrote
+    // the value and no caller of `prefersReducedMotion()` ever saw it, so the toggle
+    // changed nothing.
+    setReducedMotionPreference(enabled);
+    if (typeof document !== 'undefined') {
+      if (enabled) {
+        document.documentElement.setAttribute('data-reduced-motion', 'true');
+      } else {
+        document.documentElement.removeAttribute('data-reduced-motion');
+      }
+    }
+    showToast(
+      enabled
+        ? 'Reduced motion active — confetti and particle effects disabled'
+        : 'Full motion active ✨',
+      'info'
+    );
+  };
+
+  const handleSelectTheme = (theme: ThemeMode) => {
+    sounds.playPop();
+    setTheme(theme);
+    showToast(
+      theme === 'dark'
+        ? 'Deep Space Dark atmosphere activated 🌌'
+        : 'Original Orbit Light mode activated ☀️',
+      'info'
+    );
   };
 
   const handleToggleStreakAlerts = (enabled: boolean) => {
     setStreakAlerts(enabled);
-    localStorage.setItem('socialop_alert_streak', String(enabled));
+    setPreference('streakAlerts', enabled);
     showToast(enabled ? 'Streak risk defense active 🔥' : 'Streak alerts muted', 'info');
   };
 
   const handleToggleCreatorAlerts = (enabled: boolean) => {
     setCreatorAlerts(enabled);
-    localStorage.setItem('socialop_alert_creator', String(enabled));
+    setPreference('creatorAlerts', enabled);
     showToast(enabled ? 'Creator Lab milestone updates active 🧬' : 'Creator alerts muted', 'info');
   };
 
   const handleToggleStealthMode = (enabled: boolean) => {
     setStealthMode(enabled);
-    localStorage.setItem('socialop_stealth_mode', String(enabled));
-    showToast(enabled ? 'Stealth Orbiter mode enabled 🕵️ (Hidden from rankings)' : 'Public orbiter profile active', 'info');
+    setPreference('stealthMode', enabled);
+    showToast(
+      enabled
+        ? 'Stealth mode on — your row is hidden from the leaderboard you see 🕵️'
+        : 'Your leaderboard row is visible again',
+      'info'
+    );
   };
 
   const handleTogglePublicShowcase = (enabled: boolean) => {
     setPublicShowcase(enabled);
-    localStorage.setItem('socialop_public_showcase', String(enabled));
-    showToast(enabled ? 'Verified proof links published to Community Showcase 📸' : 'Showcase submissions kept private', 'info');
+    setPreference('publicShowcase', enabled);
+    showToast(
+      enabled
+        ? 'Your proofs appear in the community proof feed 📸'
+        : 'Your proofs are kept out of the proof feed',
+      'info'
+    );
   };
 
   const handleClearActivityCache = () => {
@@ -253,7 +289,11 @@ export const SettingsView: React.FC = () => {
       sounds.playHoloShine();
       const exportPayload = {
         exportedAt: new Date().toISOString(),
-        version: '2.5.0-coldlaunch',
+        // One source for the release identity: the same build-time constant the Footer
+        // badge renders, itself read from `package.json` at build time (§9 row 8). This
+        // field used to hard-code `2.5.0-coldlaunch` while the Footer said `-orbit` and
+        // the package said `0.0.0`.
+        version: __APP_VERSION__,
         user: {
           id: user.id,
           username: user.username,
@@ -320,12 +360,20 @@ export const SettingsView: React.FC = () => {
     navigateTo('home');
   };
 
-  const handleConfirmDeleteAccount = () => {
-    deleteAccount();
-    calculateStorage();
-    sounds.playPop();
-    showToast('Account permanently erased.', 'info');
-    navigateTo('home');
+  /**
+   * Deletion is irreversible, so this reports what actually happened rather than
+   * assuming success. `deleteAccount` awaits the server-side delete and only then
+   * signs out; it already toasts the real outcome, so the only thing left here is
+   * to close the dialog (closing it in both cases keeps that toast visible instead
+   * of hiding it behind the overlay) and re-measure storage.
+   */
+  const handleConfirmDeleteAccount = async () => {
+    setShowDeleteAccountDialog(false);
+    const result = await deleteAccount();
+    if (result.success) {
+      calculateStorage();
+      sounds.playPop();
+    }
   };
 
   const handleInstallClick = async () => {
@@ -381,7 +429,11 @@ export const SettingsView: React.FC = () => {
           </div>
         </div>
 
-        {/* Live Telemetry Pill */}
+        {/* Connection status — measured, not asserted.
+            This read "SYSTEMS OPERATIONAL" in green with no input of any kind: the app
+            was reporting a fleet's health from a single browser tab. What a client can
+            actually observe is whether the browser says it has a network, so that is
+            what it reports, and the colour follows the measurement. */}
         <div
           style={{
             display: 'inline-flex',
@@ -389,23 +441,28 @@ export const SettingsView: React.FC = () => {
             gap: '8px',
             padding: '6px 14px',
             borderRadius: '999px',
-            backgroundColor: 'rgba(16, 185, 129, 0.1)',
-            border: '1px solid rgba(16, 185, 129, 0.3)',
+            backgroundColor: isOnline ? 'rgba(16, 185, 129, 0.1)' : 'rgba(239, 68, 68, 0.1)',
+            border: `1px solid ${isOnline ? 'rgba(16, 185, 129, 0.3)' : 'rgba(239, 68, 68, 0.3)'}`,
             fontSize: '11px',
             fontWeight: 800,
-            color: 'var(--color-success)'
+            color: isOnline ? 'var(--color-success)' : 'var(--color-danger)'
           }}
+          title={
+            isOnline
+              ? 'Your browser reports a network connection. Everything on this screen is stored locally either way.'
+              : 'Your browser reports no network connection. Local data still works; cloud sync and proof verification will resume when it returns.'
+          }
         >
           <span
             style={{
               width: '8px',
               height: '8px',
               borderRadius: '50%',
-              backgroundColor: 'var(--color-success)',
-              boxShadow: '0 0 8px var(--color-success)'
+              backgroundColor: isOnline ? 'var(--color-success)' : 'var(--color-danger)',
+              boxShadow: `0 0 8px ${isOnline ? 'var(--color-success)' : 'var(--color-danger)'}`
             }}
           />
-          SYSTEMS OPERATIONAL
+          {isOnline ? 'ONLINE' : 'OFFLINE'}
         </div>
       </div>
 
@@ -581,9 +638,152 @@ export const SettingsView: React.FC = () => {
       {/* =================================================================== */}
       {/* 4. DOMAIN 1: SENSORY & APP EXPERIENCE */}
       {/* =================================================================== */}
+      {/* Visual Theme & Atmosphere (Phase 45) */}
       {shouldShowSection('experience') && (
         <div
-          className="card anim-slide-in"
+          className="card anim-slide-in hover-lift"
+          style={{
+            padding: '22px 24px',
+            borderRadius: 'var(--radius-2xl)',
+            background: 'var(--color-surface)',
+            border: '1.5px solid var(--color-border)',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '16px',
+            boxShadow: 'var(--shadow-sm)'
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+              <div
+                style={{
+                  width: '36px',
+                  height: '36px',
+                  borderRadius: '10px',
+                  backgroundColor: 'var(--color-primary-bg)',
+                  color: 'var(--color-primary)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center'
+                }}
+              >
+                <Palette size={18} />
+              </div>
+              <div>
+                <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 800, color: 'var(--color-text-primary)' }}>
+                  Cosmic Visual Atmosphere
+                </h3>
+                <div style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>
+                  Switch between Deep Space Dark and authentic Original Orbit Light modes
+                </div>
+              </div>
+            </div>
+
+            <span
+              style={{
+                fontSize: '11px',
+                fontWeight: 800,
+                padding: '4px 10px',
+                borderRadius: 'var(--radius-full)',
+                backgroundColor: currentTheme === 'dark' ? 'rgba(109, 61, 245, 0.15)' : 'rgba(255, 184, 0, 0.15)',
+                color: currentTheme === 'dark' ? 'var(--accent-purple)' : 'var(--accent-gold)',
+                border: '1px solid var(--border-subtle)'
+              }}
+            >
+              {currentTheme === 'dark' ? '🌌 Deep Space' : '☀️ Original Light'}
+            </span>
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px' }}>
+            <button
+              type="button"
+              id="theme-dark-btn"
+              onClick={() => handleSelectTheme('dark')}
+              className="active-press"
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '12px',
+                padding: '14px 16px',
+                borderRadius: 'var(--radius-lg)',
+                backgroundColor: currentTheme === 'dark' ? 'var(--color-primary-bg)' : 'var(--bg-space-deep, #07090e)',
+                border: currentTheme === 'dark' ? '2px solid var(--accent-purple)' : '1px solid var(--color-border)',
+                color: currentTheme === 'dark' ? 'var(--color-text-primary)' : 'var(--color-text-secondary)',
+                cursor: 'pointer',
+                textAlign: 'left',
+                boxShadow: currentTheme === 'dark' ? '0 0 16px var(--accent-purple-glow)' : 'none',
+                transition: 'all 0.2s ease'
+              }}
+            >
+              <div
+                style={{
+                  width: '32px',
+                  height: '32px',
+                  borderRadius: '50%',
+                  backgroundColor: currentTheme === 'dark' ? 'var(--accent-purple)' : 'rgba(255, 255, 255, 0.08)',
+                  color: '#ffffff',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  flexShrink: 0
+                }}
+              >
+                <Moon size={16} />
+              </div>
+              <div>
+                <div style={{ fontWeight: 800, fontSize: '13px' }}>Deep Space Dark</div>
+                <div style={{ fontSize: '11px', color: 'var(--color-text-muted)' }}>Deep cosmic dark with nebula glows</div>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              id="theme-light-btn"
+              onClick={() => handleSelectTheme('light')}
+              className="active-press"
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '12px',
+                padding: '14px 16px',
+                borderRadius: 'var(--radius-lg)',
+                backgroundColor: currentTheme === 'light' ? 'var(--color-primary-bg)' : 'var(--bg-space-deep, #EDEEF8)',
+                border: currentTheme === 'light' ? '2px solid var(--accent-purple)' : '1px solid var(--color-border)',
+                color: currentTheme === 'light' ? 'var(--color-text-primary)' : 'var(--color-text-secondary)',
+                cursor: 'pointer',
+                textAlign: 'left',
+                boxShadow: currentTheme === 'light' ? '0 0 16px var(--accent-purple-glow)' : 'none',
+                transition: 'all 0.2s ease'
+              }}
+            >
+              <div
+                style={{
+                  width: '32px',
+                  height: '32px',
+                  borderRadius: '50%',
+                  backgroundColor: currentTheme === 'light' ? 'var(--accent-gold)' : 'rgba(255, 255, 255, 0.08)',
+                  color: '#ffffff',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  flexShrink: 0
+                }}
+              >
+                <Sun size={16} />
+              </div>
+              <div>
+                <div style={{ fontWeight: 800, fontSize: '13px' }}>Original Orbit Light</div>
+                <div style={{ fontSize: '11px', color: 'var(--color-text-muted)' }}>Authentic violet & crisp daylight canvas</div>
+              </div>
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Tactile & Sensory Feedback */}
+      {shouldShowSection('experience') && (
+        <div
+          className="card anim-slide-in hover-lift"
           style={{
             padding: '22px 24px',
             borderRadius: 'var(--radius-2xl)',
@@ -660,7 +860,12 @@ export const SettingsView: React.FC = () => {
                 Tactile Haptic Micro-Pulses
               </div>
               <div style={{ fontSize: '12px', color: 'var(--color-text-muted)', marginTop: '2px' }}>
-                Subtle vibration feedback on mobile device taps, link verification, and dump actions
+                {/* Named the three actions it actually pulses on, and the two cases where
+                    nothing happens. It read "on mobile device taps, link verification,
+                    and dump actions" — a tap is not an event this app can hook, and the
+                    rest named effects the toggle never reached (§9). */}
+                Short pulses when you accept a challenge, submit a proof, or skip a
+                mission. Devices without vibration support ignore it.
               </div>
             </div>
             <ToggleSwitch
@@ -677,7 +882,13 @@ export const SettingsView: React.FC = () => {
                 Reduced Motion Mode
               </div>
               <div style={{ fontSize: '12px', color: 'var(--color-text-muted)', marginTop: '2px' }}>
-                Disable 3D badge tilts and float animations for accessibility and battery conservation
+                {/* Described what the toggle gates, not what it sounded like it should.
+                    It read "Disable 3D badge tilts and float animations", and it has
+                    never gated either: the only consumers of the preference are the
+                    confetti burst and the level-up particle loop. Naming what it does is
+                    the same fix as making it do anything at all. */}
+                Skip confetti bursts and level-up particle effects. Your device's own
+                reduce-motion setting is honoured as well.
               </div>
             </div>
             <ToggleSwitch
@@ -739,7 +950,13 @@ export const SettingsView: React.FC = () => {
                 Streak Risk Protection Alerts
               </div>
               <div style={{ fontSize: '12px', color: 'var(--color-text-muted)', marginTop: '2px' }}>
-                Receive a warning 4 hours before daily midnight reset if no challenge was completed today
+                {/* Was "a warning 4 hours before daily midnight reset" — a scheduler the
+                    client cannot run while it is closed, which is why nothing ever
+                    generated the notification. This is the trigger that exists: the alert
+                    is checked when the app opens, which is the only moment it can tell
+                    that a day is passing without a completion (§9). */}
+                Adds a one-a-day streak-risk alert to your Activity Radar when you open the
+                app on a day you have not completed a challenge yet
               </div>
             </div>
             <ToggleSwitch
@@ -758,7 +975,12 @@ export const SettingsView: React.FC = () => {
                 Creator Lab Milestone Achievements
               </div>
               <div style={{ fontSize: '12px', color: 'var(--color-text-muted)', marginTop: '2px' }}>
-                Updates when challenges you published cross 100, 500, or 1,000 orbiter completions
+                {/* 100 / 500 / 1,000 was a threshold ladder over a trigger that did not
+                    exist. The trigger does now, over the counts it compares against —
+                    and the second sentence is the honest limit, because a challenge's
+                    completion count is local to this device (§9). */}
+                Alerts you when a challenge you published reaches 1, 10, or 50 completions.
+                Counting is local, so only completions made on this device advance it.
               </div>
             </div>
             <ToggleSwitch
@@ -821,7 +1043,13 @@ export const SettingsView: React.FC = () => {
                 Stealth Orbiter Profile
               </div>
               <div style={{ fontSize: '12px', color: 'var(--color-text-muted)', marginTop: '2px' }}>
-                Hide your profile avatar, username, and level ranking from global leaderboard podiums
+                {/* Said "hide your profile avatar, username, and level ranking from global
+                    leaderboard podiums" — which this build cannot do for anyone else.
+                    `profiles` is world-readable and the board others load is built from it
+                    server-side, so the honest version is the view it does change (§9). */}
+                Hides your row from the leaderboard you see here. This is a local view
+                setting — the shared leaderboard other people load is served from the
+                database and is not affected.
               </div>
             </div>
             <ToggleSwitch
@@ -840,7 +1068,13 @@ export const SettingsView: React.FC = () => {
                 Community Showcase Proof Visibility
               </div>
               <div style={{ fontSize: '12px', color: 'var(--color-text-muted)', marginTop: '2px' }}>
-                When enabled, your verified video/post links (TikTok, IG, X, YouTube) appear in the public proof feed
+                {/* The cost is stated rather than discovered. This build's feed contains
+                    only your own submissions — there is no server side publishing proofs
+                    yet — so turning this off empties your own Showcase, which is the whole
+                    effect and also the whole catch (§9). */}
+                When on, proofs you submit appear in the community proof feed. This build's
+                feed contains only your own submissions, so turning this off empties your
+                Showcase.
               </div>
             </div>
             <ToggleSwitch
@@ -1001,7 +1235,10 @@ export const SettingsView: React.FC = () => {
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
               <Key size={16} color="var(--color-primary)" />
               <span style={{ fontSize: '13px', fontWeight: 800, color: 'var(--color-text-primary)' }}>
-                Account Security & Session Telemetry
+                {/* "Session Telemetry" was the old name for two tiles that reported a
+                    deprecated browser string and an activity nothing measured. What is
+                    left is the account and the browser, both labelled as what they are. */}
+                Account Security & Device
               </span>
             </div>
 
@@ -1013,15 +1250,23 @@ export const SettingsView: React.FC = () => {
               }}
             >
               <div style={{ padding: '10px 12px', borderRadius: 'var(--radius-md)', background: 'var(--color-surface)', border: '1px solid var(--color-border)' }}>
-                <div style={{ fontSize: '10px', color: 'var(--color-text-muted)', fontWeight: 800 }}>ACTIVE DEVICE</div>
+                <div style={{ fontSize: '10px', color: 'var(--color-text-muted)', fontWeight: 800 }}>BROWSER PLATFORM</div>
                 <div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--color-text-primary)', marginTop: '2px' }}>
-                  {navigator.platform || 'Desktop Browser'} • Active Session
+                  {/* `navigator.platform` is deprecated, reports the browser's own
+                      user-agent platform rather than the device, and is empty in some
+                      browsers — so it is labelled as the browser's report, and the
+                      "• Active Session" that followed it is gone: nothing in this app
+                      tracks a session, and there was nothing to report but a string the
+                      browser had already handed over. */}
+                  {navigator.platform || 'Not reported by this browser'}
                 </div>
               </div>
               <div style={{ padding: '10px 12px', borderRadius: 'var(--radius-md)', background: 'var(--color-surface)', border: '1px solid var(--color-border)' }}>
-                <div style={{ fontSize: '10px', color: 'var(--color-text-muted)', fontWeight: 800 }}>ACCOUNT STATUS</div>
+                <div style={{ fontSize: '10px', color: 'var(--color-text-muted)', fontWeight: 800 }}>ACCOUNT</div>
                 <div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--color-text-primary)', marginTop: '2px' }}>
-                  {isGuest ? 'Guest Session' : `Active Orbiter (@${user.username})`}
+                  {/* Was "Active Orbiter (@name)" — an activity nothing measures. The
+                      account is either signed in or it is a guest, and that is the fact. */}
+                  {isGuest ? 'Guest — not signed in' : `Signed in as @${user.username}`}
                 </div>
               </div>
             </div>
@@ -1101,7 +1346,12 @@ export const SettingsView: React.FC = () => {
             >
               <div
                 style={{
-                  width: `${Math.min(100, Math.max(3, (storageUsage.kb / 5000) * 100))}%`,
+                  // No floor. This read `Math.max(3, …)`, so an empty store drew a bar
+                  // filled to 3% — the same "never show zero" instinct as the `Math.max(1,
+                  // …)` that used to inflate the figure above it, one line away from the
+                  // number it contradicted. The denominator is the reference scale in
+                  // `storageUsage.ts`, not a quota the app can read.
+                  width: `${Math.min(100, (storageUsage.kb / STORAGE_REFERENCE_KB) * 100)}%`,
                   height: '100%',
                   background: 'linear-gradient(90deg, var(--color-primary), var(--color-mint))',
                   borderRadius: '999px'
@@ -1109,7 +1359,16 @@ export const SettingsView: React.FC = () => {
               />
             </div>
             <div style={{ fontSize: '11px', color: 'var(--color-text-muted)', marginTop: '6px' }}>
-              High-speed local caching active • Instant offline challenge loading enabled
+              {storageUsage.items === 0
+                ? 'Nothing cached yet — challenges, proofs and activity are stored on this device'
+                : `Measured across ${storageUsage.items} local datasets`}
+              {' • '}
+              {/* The bar's scale, stated so it is not read as a percentage of a known
+                  limit: no browser API reports the real per-origin quota. The service
+                  worker behind the offline shell is described as the mechanism it is,
+                  since its registration can fail and is caught in `main.tsx`. */}
+              Bar drawn against a 5 MB reference scale, not a quota the browser reports •
+              A network-first cache keeps the app shell available offline
             </div>
           </div>
 
@@ -1274,7 +1533,7 @@ export const SettingsView: React.FC = () => {
           SocialOP — Social Challenge Platform
         </div>
         <div>Powered by Public Social Link Proof Verification</div>
-        <div style={{ marginTop: '3px', opacity: 0.75 }}>© 2026 SocialOP, Inc.</div>
+        <div style={{ marginTop: '3px', opacity: 0.75 }}>© 2026 SocialOP</div>
       </div>
 
       <ModerationCenterModal

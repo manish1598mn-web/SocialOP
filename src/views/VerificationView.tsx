@@ -26,6 +26,11 @@ export const VerificationView: React.FC = () => {
   const [verificationStatus, setVerificationStatus] = useState<VerificationStatus>('idle');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [verificationResult, setVerificationResult] = useState<VerificationResult | null>(null);
+  // The cloud path's outcome. Kept separate from `verificationResult` on purpose:
+  // that object carries a client-computed `confidenceBreakdown`, and after a real
+  // server verification there is no client-side estimate to show — the server's own
+  // score and message are the whole truth of what happened.
+  const [cloudOutcome, setCloudOutcome] = useState<{ message: string; confidenceScore: number } | null>(null);
 
   const [steps, setSteps] = useState<VerificationStep[]>([
     { id: 'step_1', label: 'Recognizing link structure & domain', status: 'pending' },
@@ -57,10 +62,8 @@ export const VerificationView: React.FC = () => {
   }
 
   const existingSubmissions = challengeService.getSubmittedUrls();
-  const analysis = analyzeSocialUrl(url, {
-    existingSubmissions,
-    acceptedAt: activeChallenge.createdAt
-  });
+  // `analyzeSocialUrl` trims internally, so the raw input is fine here.
+  const analysis = analyzeSocialUrl(url, { existingSubmissions });
   const targetPlatform = activeChallenge.platform === 'universal'
     ? (analysis.isSupported ? analysis.platform : null)
     : activeChallenge.platform;
@@ -68,12 +71,26 @@ export const VerificationView: React.FC = () => {
     ? user.connectedAccounts?.find(a => a.platform === targetPlatform && a.isConnected)
     : null;
 
+  const sanitizeUrl = (raw: string): string => {
+    const trimmed = raw.trim();
+    try {
+      const u = new URL(trimmed);
+      const trackingParams = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'igsh', 'si', 'feature', 'fbclid', 'ref'];
+      trackingParams.forEach(param => u.searchParams.delete(param));
+      return u.toString();
+    } catch {
+      return trimmed;
+    }
+  };
+
   const handlePasteFromClipboard = async () => {
     try {
       const text = await navigator.clipboard.readText();
       if (text) {
-        setUrl(text);
-        showToast('Pasted from clipboard! 📋', 'info', { duration: 1500 });
+        // Trimmed and sanitized tracking parameters to create a clean canonical proof URL
+        const cleaned = sanitizeUrl(text);
+        setUrl(cleaned);
+        showToast('Pasted & sanitized canonical proof link! 📋', 'info', { duration: 1500 });
       }
     } catch {
       showToast('Unable to access clipboard. Please paste manually.', 'info');
@@ -92,10 +109,16 @@ export const VerificationView: React.FC = () => {
     setVerificationStatus('validating_url');
     setErrorMessage(null);
     setVerificationResult(null);
+    setCloudOutcome(null);
     updateChallengeProgress(activeChallenge.id, 'verifying');
 
     const challengeId = activeChallenge.id;
-    const submittedUrl = url;
+    // Trimmed once, here, and every downstream call gets the trimmed value.
+    // `verify-proof` stores `(body.url ?? '').trim()` (index.ts:89) while
+    // `award_completion` matches `submitted_url = p_submitted_url` *exactly* — so a
+    // link pasted with surrounding whitespace used to verify, then fail to match,
+    // and the failure was invisible because the client granted local XP anyway.
+    const submittedUrl = url.trim();
 
     try {
       // Server-authoritative path: the Edge Function does a real fetch and the
@@ -107,25 +130,77 @@ export const VerificationView: React.FC = () => {
 
         markAll('in_progress');
         const cloud = await cloudVerificationService.verifyProof(challengeId, submittedUrl);
-        markAll(cloud.status === 'verified' ? 'completed' : 'failed', cloud.message);
-        setVerificationStatus(cloud.status);
 
-        if (cloud.status === 'verified') {
-          showToast('Proof accepted! 🎉', 'success', { icon: '🎉' });
-          updateChallengeProgress(challengeId, 'verified');
-          completionTimerRef.current = setTimeout(async () => {
-            // Award XP server-side (authoritative), then complete locally for
-            // bookkeeping while reconciling XP/level/streak from the server.
-            const award = await cloudVerificationService.awardCompletion(challengeId, submittedUrl);
-            completeChallenge(
-              challengeId,
-              submittedUrl,
-              award.success ? { xp: award.xp, level: award.level, streak: award.streak } : undefined
-            );
-          }, 1800);
-        } else {
+        if (cloud.status !== 'verified') {
+          markAll('failed', cloud.message);
+          setVerificationStatus('failed');
           setErrorMessage(cloud.message);
+          return;
         }
+
+        // Award BEFORE anything claims success. The order is the point: this used to
+        // mark the challenge verified and toast "Proof accepted!" and *then* call the
+        // RPC, falling through to a local `completeChallenge` when the server refused
+        // — so a refused award still marked the mission complete and paid local XP,
+        // in the one place the server is meant to be authoritative.
+        const award = await cloudVerificationService.awardCompletion(challengeId, submittedUrl);
+
+        // The server refuses to pay twice, and says so rather than failing: a repeat
+        // submit of an already-completed challenge comes back `success: true` with
+        // `alreadyAwarded: true`. Handled here rather than left to the local guard,
+        // because the two states deserve different things — this is not an error, it is
+        // a completion that already happened, so there is nothing to retry and nothing to
+        // celebrate a second time (D21).
+        if (award.success && award.alreadyAwarded) {
+          // Routed away rather than left on this screen, and deliberately not shown as
+          // a verification: the panel below renders only when there is an outcome to
+          // report (`verificationResult || cloudOutcome`), and this response carries
+          // neither — it is the server saying the award already exists, not a score.
+          // Inventing one to fill the panel would be the same fabrication §7 removes
+          // elsewhere. The toast carries the fact; home is where the result lives.
+          showToast('This challenge is already complete 🎯', 'info');
+          handleReset();
+          navigateTo('home');
+          return;
+        }
+
+        if (!award.success) {
+          // Fail loudly. The server's own message, no toast claiming acceptance, and
+          // no XP: the mission stays unverified and the user can retry.
+          // `award.message` is optional on the result type, and every RPC refusal in
+          // the migration supplies one — the fallback covers a transport failure.
+          const refusal = award.message || 'The server could not award this completion.';
+          markAll('failed', refusal);
+          setVerificationStatus('failed');
+          setErrorMessage(refusal);
+          return;
+        }
+
+        markAll('completed');
+        setVerificationStatus('verified');
+        setCloudOutcome({ message: cloud.message, confidenceScore: cloud.confidenceScore });
+        showToast('Proof accepted! 🎉', 'success', { icon: '🎉' });
+        completionTimerRef.current = setTimeout(async () => {
+          // The verified write happens once, here, inside `completeChallenge` — which
+          // also reconciles XP/level/streak from the server through `serverProgress`.
+          // `updateChallengeProgress(…, 'verified')` used to run above this, before
+          // the award was even attempted.
+          const ok = await completeChallenge(
+            challengeId,
+            submittedUrl,
+            { xp: award.xp, level: award.level, streak: award.streak },
+            // The only writer of `isVerified: true` in the app: this branch runs
+            // because `verify-proof` fetched the post and returned this score.
+            { confidenceScore: cloud.confidenceScore, isVerified: true }
+          );
+          if (!ok) {
+            // Reachable for one realistic reason now: the local record already holds a
+            // verified row for this challenge, so `completeChallenge` refused to write a
+            // second one. The old wording ("could not be updated") described a storage
+            // failure the user could do nothing about; this names the actual state.
+            showToast('Proof verified, but this completion is already on your record.', 'danger');
+          }
+        }, 1800);
         return;
       }
 
@@ -140,10 +215,7 @@ export const VerificationView: React.FC = () => {
           });
         },
         !!connectedAccount,
-        {
-          existingSubmissions,
-          acceptedAt: activeChallenge.createdAt
-        }
+        { existingSubmissions }
       );
 
       setVerificationResult(result);
@@ -151,8 +223,17 @@ export const VerificationView: React.FC = () => {
 
       if (result.status === 'verified') {
         showToast('Proof accepted! 🎉', 'success', { icon: '🎉' });
-        updateChallengeProgress(challengeId, 'verified');
+        // `updateChallengeProgress(challengeId, 'verified')` used to run here. It is the
+        // same redundant write §6 removed from the cloud branch above, and leaving it in
+        // this branch is no longer merely redundant: it marks the row verified, and
+        // `completeChallenge` — called below, one countdown later — now refuses a
+        // challenge whose row is already verified. The verified write, `completedAt`,
+        // `submittedUrl` and the `verified` timestamp are all `completeChallenge`'s, and
+        // they are a superset of what this call did. It happens once, there.
         completionTimerRef.current = setTimeout(() => {
+          // No `proofOutcome`: this pipeline simulates its result without fetching
+          // anything, so the proof it produces must not claim verification. It gets
+          // the self-attested default, which is what it is.
           completeChallenge(challengeId, submittedUrl);
         }, 1800);
       } else {
@@ -168,9 +249,18 @@ export const VerificationView: React.FC = () => {
   };
 
   const handleReset = () => {
+    // Cancel any pending completion. The unmount effect cleared this, but "Try Again"
+    // did not — so retrying inside the 1.8s window left the previous submission's
+    // timer running, and it would complete a challenge the user had just backed out
+    // of. Reachable in the cloud path whenever the success state is showing.
+    if (completionTimerRef.current) {
+      clearTimeout(completionTimerRef.current);
+      completionTimerRef.current = null;
+    }
     setVerificationStatus('idle');
     setErrorMessage(null);
     setVerificationResult(null);
+    setCloudOutcome(null);
     setSteps([
       { id: 'step_1', label: 'Recognizing link structure & domain', status: 'pending' },
       { id: 'step_2', label: 'Detecting social platform & account', status: 'pending' },
@@ -220,16 +310,17 @@ export const VerificationView: React.FC = () => {
         style={{
           padding: 'clamp(24px, 5vw, 36px)',
           borderRadius: 'var(--radius-2xl)',
-          border: '1.5px solid var(--color-border)',
-          background: 'var(--color-surface)',
-          boxShadow: 'var(--shadow-lg)'
+          border: '1.5px solid var(--border-subtle)',
+          background: 'var(--bg-surface-elevated)',
+          boxShadow: 'var(--shadow-lg)',
+          backdropFilter: 'blur(16px)'
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: 'var(--space-3)' }}>
           <span style={{ fontSize: '1.5rem' }}>🔗</span>
           <div>
             <h1 className="text-h1" style={{ fontSize: '1.5rem', margin: 0 }}>Verify Challenge</h1>
-            <span style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)' }}>
+            <span style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>
               Submit your public social media post or story link
             </span>
           </div>
@@ -239,16 +330,35 @@ export const VerificationView: React.FC = () => {
         <div
           style={{
             padding: '12px 16px',
-            background: 'var(--color-bg)',
+            background: 'var(--bg-surface-glass)',
             borderRadius: 'var(--radius-lg)',
-            border: '1px solid var(--color-border)',
+            border: '1px solid var(--border-subtle)',
             marginBottom: 'var(--space-4)',
             fontWeight: 700,
             fontSize: 'var(--text-sm)',
-            color: 'var(--color-text-primary)'
+            color: 'var(--text-primary)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: '8px'
           }}
         >
-          "{activeChallenge.title}"
+          <span>"{activeChallenge.title}"</span>
+          <span
+            style={{
+              padding: '2px 8px',
+              borderRadius: 'var(--radius-full)',
+              backgroundColor: 'rgba(109, 61, 245, 0.15)',
+              border: '1px solid rgba(109, 61, 245, 0.3)',
+              color: 'var(--accent-purple)',
+              fontSize: '11px',
+              fontWeight: 800,
+              textTransform: 'capitalize'
+            }}
+          >
+            #{activeChallenge.category}
+          </span>
         </div>
 
         {/* Connected Social Account Status Indicator or Pro Tip */}
@@ -260,35 +370,35 @@ export const VerificationView: React.FC = () => {
               justifyContent: 'space-between',
               padding: '8px 14px',
               borderRadius: 'var(--radius-md)',
-              backgroundColor: 'var(--color-success-bg)',
+              backgroundColor: 'rgba(16, 185, 129, 0.12)',
               border: '1px solid rgba(16, 185, 129, 0.25)',
               marginBottom: 'var(--space-5)',
               fontSize: 'var(--text-xs)'
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--color-success)', fontWeight: 700 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--accent-green)', fontWeight: 700 }}>
               <Check size={14} />
               <span>{targetPlatform ? targetPlatform.toUpperCase() : 'ACCOUNT'} linked ({connectedAccount.username})</span>
             </div>
-            <span style={{ color: 'var(--color-text-muted)', fontSize: '11px' }}>Adds confidence</span>
+            <span style={{ color: 'var(--text-muted)', fontSize: '11px' }}>Boosts verification score</span>
           </div>
         ) : (
           <div
             style={{
               padding: '10px 14px',
               borderRadius: 'var(--radius-md)',
-              background: 'var(--color-primary-bg)',
-              border: '1px solid rgba(109, 61, 245, 0.2)',
+              background: 'rgba(109, 61, 245, 0.12)',
+              border: '1px solid rgba(109, 61, 245, 0.25)',
               marginBottom: 'var(--space-5)',
               fontSize: '11px',
               fontWeight: 600,
-              color: 'var(--color-primary)',
+              color: 'var(--accent-purple)',
               display: 'flex',
               alignItems: 'center',
               gap: '6px'
             }}
           >
-            <span>🌐 To Verify the challenge completed paste the public link below .</span>
+            <span>🌐 Paste your public social post URL below to verify.</span>
           </div>
         )}
 
@@ -309,35 +419,79 @@ export const VerificationView: React.FC = () => {
             secondaryActionText="View Challenge"
             onSecondaryAction={() => navigateTo('active')}
           />
-        ) : verificationStatus === 'verified' && verificationResult ? (
-          /* Verified Success Breakdown State */
+        ) : verificationStatus === 'verified' && (verificationResult || cloudOutcome) ? (
+          /* Verified Success Breakdown State (Phase 25) */
           <div style={{ marginBottom: 'var(--space-6)', animation: 'cardSlideIn 0.3s ease-out' }}>
             <div
               style={{
-                padding: 'var(--space-4)',
-                borderRadius: 'var(--radius-lg)',
-                backgroundColor: 'var(--color-success-bg)',
-                border: '1.5px solid rgba(16, 185, 129, 0.3)',
+                padding: 'var(--space-5)',
+                borderRadius: 'var(--radius-xl)',
+                backgroundColor: 'rgba(16, 185, 129, 0.15)',
+                border: '1.5px solid rgba(16, 185, 129, 0.35)',
                 marginBottom: 'var(--space-4)',
-                textAlign: 'center'
+                textAlign: 'center',
+                boxShadow: '0 0 24px rgba(16, 185, 129, 0.2)'
               }}
             >
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', color: 'var(--color-success)', fontWeight: 800, marginBottom: '6px' }}>
-                <CheckCircle2 size={24} />
-                <span style={{ fontSize: '1.1rem' }}>PROOF ACCEPTED</span>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', color: 'var(--accent-green)', fontWeight: 800, marginBottom: '6px' }}>
+                <CheckCircle2 size={26} />
+                <span style={{ fontSize: '1.25rem' }}>PROOF ACCEPTED & VERIFIED!</span>
               </div>
-              <p className="text-body-sm" style={{ color: 'var(--color-text-secondary)', margin: 0 }}>
-                {verificationResult.message}
+              <p className="text-body-sm" style={{ color: 'var(--text-secondary)', margin: '0 0 var(--space-3)' }}>
+                {verificationResult?.message ?? cloudOutcome?.message}
               </p>
+              <div
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  padding: '6px 14px',
+                  borderRadius: 'var(--radius-full)',
+                  backgroundColor: 'rgba(16, 185, 129, 0.2)',
+                  color: 'var(--accent-green)',
+                  fontWeight: 800,
+                  fontSize: '13px'
+                }}
+              >
+                <span>🎉 +100 XP Awarded</span>
+              </div>
             </div>
 
             {/* Score & Factors Breakdown */}
-            {verificationResult.confidenceBreakdown && (
+            {verificationResult?.confidenceBreakdown ? (
               <ConfidenceBreakdownCard
                 breakdown={verificationResult.confidenceBreakdown}
                 submissionType="url"
               />
-            )}
+            ) : cloudOutcome ? (
+              <div
+                style={{
+                  padding: 'var(--space-4)',
+                  borderRadius: 'var(--radius-lg)',
+                  backgroundColor: 'var(--bg-surface-glass)',
+                  border: '1px solid var(--border-subtle)',
+                  textAlign: 'center'
+                }}
+              >
+                <div style={{ fontSize: '2rem', fontWeight: 800, color: 'var(--accent-green)', lineHeight: 1 }}>
+                  {Math.round(cloudOutcome.confidenceScore)}%
+                </div>
+                <div style={{ fontSize: 'var(--text-xs)', fontWeight: 700, color: 'var(--text-muted)', marginTop: '4px' }}>
+                  Confidence reported by the verification service
+                </div>
+              </div>
+            ) : null}
+
+            <div style={{ marginTop: 'var(--space-4)', textAlign: 'center' }}>
+              <Button
+                variant="primary"
+                size="lg"
+                fullWidth
+                onClick={() => navigateTo('completion', activeChallenge.id)}
+              >
+                View Mission Celebration 🚀
+              </Button>
+            </div>
           </div>
         ) : (
           /* Initial Form State */
@@ -405,8 +559,8 @@ export const VerificationView: React.FC = () => {
                 style={{
                   padding: '14px 16px',
                   borderRadius: 'var(--radius-lg)',
-                  background: 'var(--color-bg)',
-                  border: '1.5px solid var(--color-border)',
+                  background: 'var(--bg-surface-glass)',
+                  border: '1.5px solid var(--border-subtle)',
                   marginBottom: 'var(--space-5)',
                   animation: 'cardSlideIn 0.25s ease-out'
                 }}
@@ -414,11 +568,11 @@ export const VerificationView: React.FC = () => {
                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '8px' }}>
                   <PlatformBadge platform={analysis.platform} size="sm" />
                   <div>
-                    <div style={{ fontSize: '11px', fontWeight: 800, color: 'var(--color-text-primary)', textTransform: 'uppercase' }}>
+                    <div style={{ fontSize: '11px', fontWeight: 800, color: 'var(--text-primary)', textTransform: 'uppercase' }}>
                       {analysis.platform.toUpperCase()} CONTENT DETECTED
                     </div>
-                    <div style={{ fontSize: '11px', color: 'var(--color-text-muted)' }}>
-                      {analysis.contentType ? `Type: ${analysis.contentType}` : 'Analyzing content type...'}
+                    <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                      {analysis.contentType ? `Type: ${analysis.contentType}` : 'Analyzing content format...'}
                     </div>
                   </div>
                 </div>
@@ -432,36 +586,38 @@ export const VerificationView: React.FC = () => {
                   <div style={{
                     padding: '6px 10px',
                     borderRadius: 'var(--radius-sm)',
-                    background: 'var(--color-success-bg)',
+                    background: 'rgba(16, 185, 129, 0.15)',
+                    border: '1px solid rgba(16, 185, 129, 0.25)',
                     textAlign: 'center'
                   }}>
-                    <div style={{ fontSize: '10px', fontWeight: 800, color: 'var(--color-success)' }}>✓ PLATFORM</div>
-                    <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--color-text-primary)', textTransform: 'capitalize' }}>{analysis.platform}</div>
+                    <div style={{ fontSize: '10px', fontWeight: 800, color: 'var(--accent-green)' }}>✓ PLATFORM</div>
+                    <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-primary)', textTransform: 'capitalize' }}>{analysis.platform}</div>
                   </div>
                   <div style={{
                     padding: '6px 10px',
                     borderRadius: 'var(--radius-sm)',
-                    background: analysis.isValid ? 'var(--color-success-bg)' : 'var(--color-warning-bg)',
+                    background: analysis.isValid ? 'rgba(16, 185, 129, 0.15)' : 'rgba(255, 184, 0, 0.15)',
+                    border: `1px solid ${analysis.isValid ? 'rgba(16, 185, 129, 0.25)' : 'rgba(255, 184, 0, 0.25)'}`,
                     textAlign: 'center'
                   }}>
-                    <div style={{ fontSize: '10px', fontWeight: 800, color: analysis.isValid ? 'var(--color-success)' : 'var(--color-warning)' }}>
+                    <div style={{ fontSize: '10px', fontWeight: 800, color: analysis.isValid ? 'var(--accent-green)' : 'var(--accent-gold)' }}>
                       {analysis.isValid ? '✓' : '⚠'} LINK
                     </div>
-                    <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--color-text-primary)' }}>
+                    <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-primary)' }}>
                       {analysis.isValid ? 'Valid' : 'Check'}
                     </div>
                   </div>
                   <div style={{
                     padding: '6px 10px',
                     borderRadius: 'var(--radius-sm)',
-                    background: connectedAccount ? 'var(--color-success-bg)' : 'var(--color-bg)',
+                    background: connectedAccount ? 'rgba(16, 185, 129, 0.15)' : 'var(--bg-surface-glass)',
                     textAlign: 'center',
-                    border: connectedAccount ? 'none' : '1px solid var(--color-border)'
+                    border: connectedAccount ? '1px solid rgba(16, 185, 129, 0.25)' : '1px solid var(--border-subtle)'
                   }}>
-                    <div style={{ fontSize: '10px', fontWeight: 800, color: connectedAccount ? 'var(--color-success)' : 'var(--color-text-muted)' }}>
+                    <div style={{ fontSize: '10px', fontWeight: 800, color: connectedAccount ? 'var(--accent-green)' : 'var(--text-muted)' }}>
                       {connectedAccount ? '✓' : '○'} ACCOUNT
                     </div>
-                    <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--color-text-primary)' }}>
+                    <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-primary)' }}>
                       {connectedAccount ? 'Linked' : 'Manual'}
                     </div>
                   </div>
@@ -475,7 +631,7 @@ export const VerificationView: React.FC = () => {
               size="xl"
               fullWidth
               loading={isVerifying}
-              loadingText="Verifying Social Link..."
+              loadingText="Verifying Social Link in Orbit..."
               disabled={!url.trim() || !analysis.isSupported}
               icon={<ShieldCheck size={20} />}
               style={{
@@ -494,21 +650,25 @@ export const VerificationView: React.FC = () => {
             marginTop: 'var(--space-6)',
             padding: 'var(--space-4)',
             borderRadius: 'var(--radius-lg)',
-            backgroundColor: 'var(--color-bg)',
-            border: '1px solid var(--color-border)',
+            backgroundColor: 'var(--bg-surface-glass)',
+            border: '1px solid var(--border-subtle)',
             fontSize: 'var(--text-xs)'
           }}
         >
-          <div style={{ fontWeight: 800, color: 'var(--color-text-primary)', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <ShieldCheck size={16} color="var(--color-primary)" />
-            <span>Multi-Factor Automated Social Checks</span>
+          <div style={{ fontWeight: 800, color: 'var(--text-primary)', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+            <ShieldCheck size={16} color="var(--accent-purple)" />
+            <span>Multi-Factor Verification Protocol</span>
           </div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '8px', color: 'var(--color-text-secondary)', fontWeight: 600 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}><span style={{ color: 'var(--color-success)' }}>✓</span> Platform & Format Integrity</div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}><span style={{ color: 'var(--color-success)' }}>✓</span> Public Post Freshness Window</div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}><span style={{ color: 'var(--color-success)' }}>✓</span> Visual & Text OCR Heuristics</div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}><span style={{ color: 'var(--color-success)' }}>✓</span> Anti-Recycling Protection</div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}><span style={{ color: 'var(--color-success)' }}>✓</span> Challenge Hashtag Verification</div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '8px', color: 'var(--text-secondary)', fontWeight: 600 }}>
+            {cloudVerificationService.isAvailable() ? (
+              <>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}><span style={{ color: 'var(--accent-green)' }}>✓</span> Our server opens the link and reads the post</div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}><span style={{ color: 'var(--accent-green)' }}>✓</span> The post is scored 60–90 from what it finds</div>
+              </>
+            ) : (
+              <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>Your link is verified for authentic platform structure and format</div>
+            )}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}><span style={{ color: 'var(--accent-green)' }}>✓</span> A link you already submitted is rejected to prevent duplicate claiming</div>
           </div>
         </div>
       </div>

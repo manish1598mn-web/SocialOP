@@ -11,7 +11,7 @@ import {
   User as UserIcon,
   Loader2
 } from 'lucide-react';
-import { useApp } from '../context/AppContext';
+import { useApp, writePendingOnboardingFlag, clearPendingOnboardingFlag } from '../context/AppContext';
 import { useToast } from '../context/ToastContext';
 import { isCloudConfigured } from '../services/supabaseClient';
 import { cloudAuthService } from '../services/cloudAuthService';
@@ -29,7 +29,7 @@ const GoogleLogoIcon: React.FC = () => (
 );
 
 export const AuthView: React.FC = () => {
-  const { navigateTo, login, signup, authReturnView } = useApp();
+  const { navigateTo, login, adoptCloudUser, authReturnView } = useApp();
   const { showToast } = useToast();
 
   // Mode: 'signup' | 'login'
@@ -48,9 +48,14 @@ export const AuthView: React.FC = () => {
 
   const handleGoogleAuth = async () => {
     if (isCloudConfigured()) {
+      // Armed BEFORE the redirect: sign-in with Google leaves the page, so by the
+      // time the session lands this component no longer exists to decide where the
+      // user goes. Only for sign-up — an existing user signing in has a profile.
+      if (mode === 'signup') writePendingOnboardingFlag('google');
       showToast('Connecting to Google...', 'info');
       const res = await cloudAuthService.signInWithGoogle();
       if (!res.success && res.error) {
+        clearPendingOnboardingFlag();
         showToast(res.error, 'danger');
       }
       return;
@@ -62,6 +67,34 @@ export const AuthView: React.FC = () => {
       navigateTo(authReturnView || 'home');
     } else {
       navigateTo('onboarding', undefined, { provider: 'google' });
+    }
+  };
+
+  /**
+   * Send a recovery link. The copy is identical whether or not the address has an
+   * account — `requestPasswordReset` guarantees that — so this is not a way to
+   * discover which emails are registered.
+   */
+  const handleForgotPassword = async () => {
+    const cleanEmail = email.trim();
+    if (!cleanEmail || !cleanEmail.includes('@')) {
+      setAuthError('Enter your email address above, then tap "Forgot password?" again.');
+      return;
+    }
+    if (!isCloudConfigured()) {
+      setAuthError('Password recovery needs a connected account, which this build has not configured.');
+      return;
+    }
+
+    setAuthError(null);
+    setAuthLoading(true);
+    const res = await cloudAuthService.requestPasswordReset(cleanEmail);
+    setAuthLoading(false);
+
+    if (res.success) {
+      showToast(res.message || 'Check your inbox for the reset link.', 'success');
+    } else {
+      setAuthError(res.error || 'Could not send the reset email.');
     }
   };
 
@@ -89,22 +122,32 @@ export const AuthView: React.FC = () => {
         const res = await cloudAuthService.signUpWithEmail(cleanEmail, password, cleanUser, cleanName);
         if (res.success) {
           if (res.user) {
+            // Adopt the profile the sign-up RPC already returned. Deliberately NOT
+            // the local login(): that would write an auth method onto the guest
+            // user that is about to be replaced, and the session listener is
+            // adopting the same account concurrently — two writers, one object.
+            await adoptCloudUser(res.user);
             setAuthLoading(false);
             showToast('Account created! Welcome to SocialOP! 🚀', 'success');
-            login('email', cleanEmail);
-            navigateTo(authReturnView || 'home');
+            // Straight into the wizard: the account exists but its profile is only
+            // the username and display name collected above — no avatar, bio, age or
+            // interests. This component is still mounted, so unlike the Google path
+            // there is nothing to survive a redirect and no flag to arm.
+            navigateTo('onboarding', undefined, { provider: 'email', mode: 'complete' });
             return;
           }
 
-          // Try signing in if session was not returned immediately
+          // No session returned, which means email confirmation is enabled. Sign-in
+          // is not possible yet, so say only that — the previous copy told the user
+          // to go change a setting in the Supabase dashboard.
           const loginRes = await cloudAuthService.signInWithPassword(cleanEmail, password);
           setAuthLoading(false);
           if (loginRes.success && loginRes.user) {
+            await adoptCloudUser(loginRes.user);
             showToast('Welcome to SocialOP! 🚀', 'success');
-            login('email', cleanEmail);
-            navigateTo(authReturnView || 'home');
+            navigateTo('onboarding', undefined, { provider: 'email', mode: 'complete' });
           } else {
-            setAuthError('Account registered! If email confirmation is enabled on Supabase, check your inbox or turn off "Confirm email" in Supabase Auth settings for instant login.');
+            setAuthError('Account created. Check your inbox to confirm your email, then sign in.');
           }
         } else {
           setAuthLoading(false);
@@ -115,8 +158,8 @@ export const AuthView: React.FC = () => {
         const res = await cloudAuthService.signInWithPassword(cleanEmail, password);
         setAuthLoading(false);
         if (res.success && res.user) {
+          await adoptCloudUser(res.user);
           showToast('Welcome back to SocialOP! 👋', 'success');
-          login('email', cleanEmail);
           navigateTo(authReturnView || 'home');
         } else {
           setAuthError(res.error || 'Invalid email or password');
@@ -133,13 +176,18 @@ export const AuthView: React.FC = () => {
       showToast('Welcome back to SocialOP! 👋', 'success');
       navigateTo(authReturnView || 'home');
     } else {
-      signup('email', {
+      // The account is created by the wizard, not here. `signup()` would mint a
+      // throwaway `usr_<uuid>` that the wizard then replaced with a second one, and
+      // routing through onboarding is what gives the offline build the same avatar,
+      // bio, age and interests the cloud path collects. The username and display
+      // name typed above are handed over as the prefill, since there is no account
+      // yet for the wizard to read them from.
+      navigateTo('onboarding', undefined, {
+        provider: 'email',
+        mode: 'complete',
         username: (username.trim() || cleanEmail.split('@')[0]).toLowerCase(),
-        displayName: displayName.trim() || cleanEmail.split('@')[0],
-        interests: ['fun', 'creative']
+        displayName: displayName.trim() || cleanEmail.split('@')[0]
       });
-      showToast('Account created! Welcome! 🎉', 'success');
-      navigateTo(authReturnView || 'home');
     }
   };
 
@@ -653,6 +701,24 @@ export const AuthView: React.FC = () => {
                     }}
                   />
                 </div>
+                {mode === 'login' && (
+                  <button
+                    type="button"
+                    onClick={handleForgotPassword}
+                    disabled={authLoading}
+                    style={{
+                      background: 'none',
+                      border: 'none',
+                      padding: '8px 0 0 0',
+                      color: 'var(--color-primary)',
+                      fontWeight: 700,
+                      fontSize: '12px',
+                      cursor: authLoading ? 'not-allowed' : 'pointer'
+                    }}
+                  >
+                    Forgot password?
+                  </button>
+                )}
               </div>
 
               <button
@@ -736,7 +802,8 @@ export const AuthView: React.FC = () => {
 
           {/* Terms Footer */}
           <div style={{ fontSize: '11px', color: 'var(--color-text-muted)', lineHeight: 1.45, textAlign: 'center' }}>
-            By continuing, you agree to the Terms of Service and Community Guidelines.
+            SocialOP is a pre-release project. Published Terms of Service, Privacy Policy
+            and Community Guidelines are not yet available.
           </div>
         </div>
       </main>
@@ -748,19 +815,17 @@ export const AuthView: React.FC = () => {
           maxWidth: '1180px',
           margin: '20px auto 0 auto',
           display: 'flex',
-          justifyContent: 'space-between',
+          justifyContent: 'center',
           alignItems: 'center',
           fontSize: '12px',
           color: 'var(--color-text-muted)',
           zIndex: 10
         }}
       >
-        <div>© 2026 SocialOP, Inc.</div>
-        <div style={{ display: 'flex', gap: '16px' }}>
-          <span>Privacy</span>
-          <span>Terms</span>
-          <span>Community Guidelines</span>
-        </div>
+        {/* The Privacy / Terms / Community Guidelines spans that used to sit here
+            were dead text: there are no such pages, so they looked like links and
+            did nothing. The line above the footer says so instead. */}
+        <div>© 2026 SocialOP</div>
       </footer>
 
       {/* Full Interactive How It Works Walkthrough Modal */}

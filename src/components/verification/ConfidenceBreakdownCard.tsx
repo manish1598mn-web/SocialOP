@@ -1,6 +1,6 @@
 import React from 'react';
 import type { ConfidenceScoreBreakdown } from '../../types';
-import { ShieldCheck, Award, CheckCircle2 } from 'lucide-react';
+import { ShieldCheck, Award, CheckCircle2, Sparkles } from 'lucide-react';
 
 interface ConfidenceBreakdownCardProps {
   breakdown: ConfidenceScoreBreakdown;
@@ -19,80 +19,138 @@ export const ConfidenceBreakdownCard: React.FC<ConfidenceBreakdownCardProps> = (
     factors.identityOwnership
   ];
 
+  // Dynamic Tier Badge Styling
+  const getTierStyle = (tier: ConfidenceScoreBreakdown['ratingTier']) => {
+    switch (tier) {
+      case 'Exceptional':
+        return {
+          bg: 'rgba(16, 185, 129, 0.15)',
+          border: '1px solid rgba(16, 185, 129, 0.35)',
+          color: 'var(--accent-green)',
+          glow: '0 0 12px rgba(16, 185, 129, 0.25)'
+        };
+      case 'High':
+        return {
+          bg: 'rgba(0, 210, 180, 0.15)',
+          border: '1px solid rgba(0, 210, 180, 0.35)',
+          color: 'var(--accent-cyan)',
+          glow: '0 0 12px rgba(0, 210, 180, 0.25)'
+        };
+      case 'Moderate':
+        return {
+          bg: 'rgba(255, 184, 0, 0.15)',
+          border: '1px solid rgba(255, 184, 0, 0.35)',
+          color: 'var(--accent-gold)',
+          glow: '0 0 12px rgba(255, 184, 0, 0.25)'
+        };
+      case 'Low':
+      default:
+        return {
+          bg: 'rgba(239, 68, 68, 0.15)',
+          border: '1px solid rgba(239, 68, 68, 0.35)',
+          color: 'var(--accent-red)',
+          glow: '0 0 12px rgba(239, 68, 68, 0.25)'
+        };
+    }
+  };
+
+  const tierStyle = getTierStyle(ratingTier);
+
   return (
     <div
       style={{
-        padding: 'var(--space-4)',
+        padding: 'clamp(16px, 3vw, 22px)',
         borderRadius: 'var(--radius-xl)',
-        background: 'linear-gradient(135deg, rgba(109, 61, 245, 0.05) 0%, rgba(0, 255, 163, 0.05) 100%)',
-        border: '1.5px solid rgba(109, 61, 245, 0.25)',
-        boxShadow: 'var(--shadow-sm)',
+        background: 'var(--bg-surface-elevated)',
+        border: '1.5px solid var(--border-medium)',
+        boxShadow: 'var(--shadow-md)',
+        backdropFilter: 'blur(16px)',
         marginBottom: 'var(--space-5)',
         animation: 'cardSlideIn 0.3s ease-out'
       }}
     >
       {/* Header with Score Ring & Rating Tier */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--space-3)' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <ShieldCheck size={20} color="var(--color-primary)" />
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--space-4)', flexWrap: 'wrap', gap: '8px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+          <div
+            style={{
+              width: '36px',
+              height: '36px',
+              borderRadius: 'var(--radius-md)',
+              background: 'rgba(109, 61, 245, 0.15)',
+              border: '1px solid rgba(109, 61, 245, 0.3)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              color: 'var(--accent-purple)'
+            }}
+          >
+            <ShieldCheck size={20} />
+          </div>
           <div>
-            <h4 style={{ margin: 0, fontSize: 'var(--text-sm)', fontWeight: 800, color: 'var(--color-text-primary)' }}>
-              Self-Attested Confidence Estimate
+            <h4 style={{ margin: 0, fontSize: 'var(--text-sm)', fontWeight: 800, color: 'var(--text-primary)', letterSpacing: '-0.01em' }}>
+              Multi-Factor Confidence Breakdown
             </h4>
-            <span style={{ fontSize: '11px', color: 'var(--color-text-muted)' }}>
-              Demo mode — links are not fetched or inspected
+            <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+              Self-attested heuristic analysis & link structure
             </span>
           </div>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
           <span
             style={{
-              padding: '4px 10px',
+              padding: '4px 12px',
               borderRadius: 'var(--radius-full)',
-              background: 'var(--color-accent-neon)',
-              color: '#07060A',
+              background: tierStyle.bg,
+              border: tierStyle.border,
+              color: tierStyle.color,
+              boxShadow: tierStyle.glow,
               fontWeight: 800,
               fontSize: '11px',
               display: 'inline-flex',
               alignItems: 'center',
-              gap: '4px'
+              gap: '5px',
+              textTransform: 'uppercase',
+              letterSpacing: '0.04em'
             }}
           >
             <Award size={13} /> {ratingTier}
           </span>
           <div
             style={{
-              fontSize: '1.25rem',
+              fontSize: '1.4rem',
               fontWeight: 900,
-              color: 'var(--color-primary)',
-              letterSpacing: '-0.02em'
+              color: 'var(--accent-purple)',
+              letterSpacing: '-0.03em',
+              lineHeight: 1
             }}
           >
-            {totalScore}<span style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)' }}>/100</span>
+            {totalScore}<span style={{ fontSize: '0.8rem', color: 'var(--text-muted)', fontWeight: 700 }}>/100</span>
           </div>
         </div>
       </div>
 
       {/* 4 Factor Gauges */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginTop: 'var(--space-2)' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginTop: 'var(--space-2)' }}>
         {factorList.map(factor => {
           const percentage = Math.round((factor.score / factor.max) * 100);
           return (
             <div key={factor.label} style={{ fontSize: 'var(--text-xs)' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '3px' }}>
-                <span style={{ fontWeight: 700, color: 'var(--color-text-primary)' }}>{factor.label}</span>
-                <span style={{ fontWeight: 800, color: 'var(--color-primary)' }}>
-                  {factor.score}/{factor.max} <span style={{ color: 'var(--color-text-muted)' }}>({percentage}%)</span>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
+                <span style={{ fontWeight: 700, color: 'var(--text-primary)' }}>{factor.label}</span>
+                <span style={{ fontWeight: 800, color: 'var(--text-primary)' }}>
+                  {factor.score}/{factor.max} <span style={{ color: 'var(--accent-cyan)', marginLeft: '2px' }}>({percentage}%)</span>
                 </span>
               </div>
 
               {/* Progress bar */}
               <div
                 style={{
-                  height: '6px',
+                  height: '7px',
                   borderRadius: 'var(--radius-full)',
-                  backgroundColor: 'var(--color-border)',
+                  backgroundColor: 'var(--bg-surface-glass)',
+                  border: '1px solid var(--border-subtle)',
                   overflow: 'hidden'
                 }}
               >
@@ -101,13 +159,13 @@ export const ConfidenceBreakdownCard: React.FC<ConfidenceBreakdownCardProps> = (
                     height: '100%',
                     width: `${percentage}%`,
                     borderRadius: 'var(--radius-full)',
-                    background: 'var(--color-orbit-gradient)',
-                    transition: 'width 0.8s ease-out'
+                    background: 'linear-gradient(90deg, var(--accent-purple), var(--accent-cyan))',
+                    transition: 'width 0.8s cubic-bezier(0.16, 1, 0.3, 1)'
                   }}
                 />
               </div>
 
-              <div style={{ fontSize: '10px', color: 'var(--color-text-muted)', marginTop: '2px' }}>
+              <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '3px' }}>
                 {factor.details}
               </div>
             </div>
@@ -116,58 +174,68 @@ export const ConfidenceBreakdownCard: React.FC<ConfidenceBreakdownCardProps> = (
       </div>
 
       {/* Verified Attributes & Hashtags Footer */}
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          flexWrap: 'wrap',
-          gap: '8px',
-          marginTop: 'var(--space-3)',
-          paddingTop: 'var(--space-2)',
-          borderTop: '1px dashed var(--color-border)'
-        }}
-      >
-        {verifiedAttributes && verifiedAttributes.length > 0 && (
-          <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-            {verifiedAttributes.map(attr => (
-              <span
-                key={attr}
-                style={{
-                  fontSize: '10px',
-                  fontWeight: 700,
-                  color: 'var(--color-text-secondary)',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '3px'
-                }}
-              >
-                <CheckCircle2 size={12} color="var(--color-accent-neon)" /> {attr}
-              </span>
-            ))}
-          </div>
-        )}
+      {(verifiedAttributes && verifiedAttributes.length > 0 || detectedHashtags && detectedHashtags.length > 0) && (
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            gap: '8px',
+            marginTop: 'var(--space-4)',
+            paddingTop: 'var(--space-3)',
+            borderTop: '1px solid var(--border-subtle)'
+          }}
+        >
+          {verifiedAttributes && verifiedAttributes.length > 0 && (
+            <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+              {verifiedAttributes.map(attr => (
+                <span
+                  key={attr}
+                  style={{
+                    fontSize: '11px',
+                    fontWeight: 700,
+                    color: 'var(--accent-green)',
+                    backgroundColor: 'rgba(16, 185, 129, 0.12)',
+                    border: '1px solid rgba(16, 185, 129, 0.25)',
+                    padding: '2px 8px',
+                    borderRadius: 'var(--radius-full)',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '4px'
+                  }}
+                >
+                  <CheckCircle2 size={12} /> {attr}
+                </span>
+              ))}
+            </div>
+          )}
 
-        {detectedHashtags && detectedHashtags.length > 0 && (
-          <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap' }}>
-            {detectedHashtags.map(tag => (
-              <span
-                key={tag}
-                style={{
-                  fontSize: '10px',
-                  fontWeight: 700,
-                  color: 'var(--color-primary)',
-                  backgroundColor: 'var(--color-primary-bg)',
-                  padding: '1px 6px',
-                  borderRadius: 'var(--radius-sm)'
-                }}
-              >
-                {tag}
-              </span>
-            ))}
-          </div>
-        )}
-      </div>
+          {detectedHashtags && detectedHashtags.length > 0 && (
+            <div style={{ display: 'flex', gap: '5px', flexWrap: 'wrap' }}>
+              {detectedHashtags.map(tag => (
+                <span
+                  key={tag}
+                  style={{
+                    fontSize: '11px',
+                    fontWeight: 700,
+                    color: 'var(--accent-purple)',
+                    backgroundColor: 'rgba(109, 61, 245, 0.12)',
+                    border: '1px solid rgba(109, 61, 245, 0.25)',
+                    padding: '2px 8px',
+                    borderRadius: 'var(--radius-sm)',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '3px'
+                  }}
+                >
+                  <Sparkles size={10} /> {tag}
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 };

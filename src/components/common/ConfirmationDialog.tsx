@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { AlertTriangle, AlertCircle, HelpCircle, X } from 'lucide-react';
 import { Button } from './Button';
 import { Modal } from './Modal';
@@ -39,11 +39,13 @@ export const ConfirmationDialog: React.FC<ConfirmationDialogProps> = ({
   const desc = message || description || '';
   const requiredTyped = typedConfirmation || typedPrompt;
 
-  useEffect(() => {
+  const [prevIsOpen, setPrevIsOpen] = useState(isOpen);
+  if (isOpen !== prevIsOpen) {
+    setPrevIsOpen(isOpen);
     if (isOpen) {
       setTypedValue('');
     }
-  }, [isOpen]);
+  }
 
   // Escape handling and focus management are provided by the Modal primitive.
 

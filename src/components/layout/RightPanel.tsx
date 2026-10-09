@@ -32,7 +32,12 @@ export const RightPanel: React.FC = () => {
   }, []);
 
   const levelInfo = calculateLevel(user.xp);
-  const multiplier = user.streakDays >= 14 ? 2.0 : user.streakDays >= 7 ? 1.5 : user.streakDays >= 3 ? 1.25 : 1.0;
+  // The service's table, not a copy of it (D25). This four-tier ternary was the same
+  // arithmetic as `getStreakMultiplier()` — charitably a duplicate, and the reason the
+  // register read the multiplier as computed "in two places with different values": the
+  // third place, `CompletionCelebration`, had a different table. One implementation now,
+  // and it is the one the database's `streak_multiplier()` is documented to match.
+  const multiplier = challengeService.getStreakMultiplier();
   const isFrozen = !!user.streakFrozen;
   const freezeCount = user.streakFreezeCount ?? 1;
 

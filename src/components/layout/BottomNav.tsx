@@ -5,118 +5,256 @@ import { Home, Compass, Plus, User, Camera } from 'lucide-react';
 export const BottomNav: React.FC = () => {
   const { currentView, navigateTo } = useApp();
 
+  const navItems = [
+    { view: 'home' as const, label: 'Home', icon: Home },
+    { view: 'discovery' as const, label: 'Explore', icon: Compass },
+    // Center create button is rendered separately
+    { view: 'showcase' as const, label: 'Showcase', icon: Camera },
+    { view: 'profile' as const, label: 'Profile', icon: User }
+  ];
+
   return (
     <nav
       className="mobile-bottom-nav glass-panel"
+      aria-label="Mobile Bottom Navigation"
       style={{
         position: 'fixed',
         bottom: 0,
         left: 0,
         right: 0,
-        height: 'var(--bottom-nav-height)',
-        borderTop: '1px solid var(--color-border)',
-        zIndex: 'var(--z-sticky)',
+        height: 'calc(var(--bottom-nav-height, 64px) + env(safe-area-inset-bottom, 0px))',
+        paddingBottom: 'env(safe-area-inset-bottom, 0px)',
+        borderTop: '1px solid var(--border-subtle)',
+        zIndex: 'var(--z-sticky, 100)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-around',
-        padding: '0 var(--space-2)',
-        background: 'rgba(255, 255, 255, 0.92)'
+        paddingLeft: 'var(--space-2, 8px)',
+        paddingRight: 'var(--space-2, 8px)',
+        background: 'var(--bg-surface-glass, rgba(22, 29, 47, 0.85))',
+        backdropFilter: 'blur(16px)',
+        WebkitBackdropFilter: 'blur(16px)',
+        boxShadow: '0 -4px 20px rgba(0, 0, 0, 0.25)'
       }}
     >
       {/* Home */}
-      <button
-        onClick={() => navigateTo('home')}
-        style={{
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          gap: '3px',
-          color: currentView === 'home' ? 'var(--color-primary)' : 'var(--color-text-muted)',
-          fontSize: 'var(--text-xs)',
-          fontWeight: currentView === 'home' ? 800 : 500
-        }}
-      >
-        <Home size={22} />
-        <span>Home</span>
-      </button>
+      {(() => {
+        const item = navItems[0];
+        const isActive = currentView === item.view;
+        const Icon = item.icon;
+        return (
+          <button
+            key={item.view}
+            onClick={() => navigateTo(item.view)}
+            className="bottom-nav-btn"
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              justifyContent: 'center',
+              minWidth: '52px',
+              minHeight: '48px',
+              padding: '6px 4px',
+              background: 'transparent',
+              border: 'none',
+              cursor: 'pointer',
+              color: isActive ? 'var(--accent-purple, #6d3df5)' : 'var(--text-muted, #94a3b8)',
+              fontSize: 'var(--text-xs, 11px)',
+              fontWeight: isActive ? 700 : 500,
+              transition: 'all 0.15s ease'
+            }}
+            aria-label={item.label}
+            aria-current={isActive ? 'page' : undefined}
+          >
+            <Icon size={22} style={{ transform: isActive ? 'scale(1.08)' : 'scale(1)', transition: 'transform 0.15s ease' }} />
+            <span style={{ marginTop: '2px', lineHeight: 1 }}>{item.label}</span>
+            <div
+              style={{
+                width: '4px',
+                height: '4px',
+                borderRadius: '50%',
+                backgroundColor: isActive ? 'var(--accent-purple, #6d3df5)' : 'transparent',
+                boxShadow: isActive ? '0 0 8px var(--accent-purple, #6d3df5)' : 'none',
+                marginTop: '3px',
+                transition: 'all 0.2s ease'
+              }}
+            />
+          </button>
+        );
+      })()}
 
       {/* Explore */}
-      <button
-        onClick={() => navigateTo('discovery')}
-        style={{
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          gap: '3px',
-          color: currentView === 'discovery' ? 'var(--color-primary)' : 'var(--color-text-muted)',
-          fontSize: 'var(--text-xs)',
-          fontWeight: currentView === 'discovery' ? 800 : 500
-        }}
-      >
-        <Compass size={22} />
-        <span>Explore</span>
-      </button>
+      {(() => {
+        const item = navItems[1];
+        const isActive = currentView === item.view;
+        const Icon = item.icon;
+        return (
+          <button
+            key={item.view}
+            onClick={() => navigateTo(item.view)}
+            className="bottom-nav-btn"
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              justifyContent: 'center',
+              minWidth: '52px',
+              minHeight: '48px',
+              padding: '6px 4px',
+              background: 'transparent',
+              border: 'none',
+              cursor: 'pointer',
+              color: isActive ? 'var(--accent-purple, #6d3df5)' : 'var(--text-muted, #94a3b8)',
+              fontSize: 'var(--text-xs, 11px)',
+              fontWeight: isActive ? 700 : 500,
+              transition: 'all 0.15s ease'
+            }}
+            aria-label={item.label}
+            aria-current={isActive ? 'page' : undefined}
+          >
+            <Icon size={22} style={{ transform: isActive ? 'scale(1.08)' : 'scale(1)', transition: 'transform 0.15s ease' }} />
+            <span style={{ marginTop: '2px', lineHeight: 1 }}>{item.label}</span>
+            <div
+              style={{
+                width: '4px',
+                height: '4px',
+                borderRadius: '50%',
+                backgroundColor: isActive ? 'var(--accent-purple, #6d3df5)' : 'transparent',
+                boxShadow: isActive ? '0 0 8px var(--accent-purple, #6d3df5)' : 'none',
+                marginTop: '3px',
+                transition: 'all 0.2s ease'
+              }}
+            />
+          </button>
+        );
+      })()}
 
       {/* Prominent Center Create Button */}
-      <div style={{ position: 'relative', top: '-14px' }}>
+      <div style={{ position: 'relative', top: '-14px', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
         <button
           onClick={() => navigateTo('create')}
+          className="bottom-nav-create-btn"
           style={{
-            width: '54px',
-            height: '54px',
+            width: '56px',
+            height: '56px',
+            minWidth: '56px',
+            minHeight: '56px',
             borderRadius: '50%',
-            background: 'var(--color-orbit-gradient)',
-            color: 'white',
+            background: 'linear-gradient(135deg, var(--accent-purple, #6d3df5) 0%, var(--accent-magenta, #ff4d8d) 100%)',
+            color: '#ffffff',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            boxShadow: 'var(--shadow-orbit)',
-            border: '3px solid var(--color-surface)',
+            boxShadow: '0 4px 20px rgba(109, 61, 245, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.18) inset',
+            border: '3px solid var(--bg-surface-elevated, #161d2f)',
             cursor: 'pointer',
-            transition: 'transform 0.15s ease'
+            transition: 'transform 0.15s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.15s ease'
           }}
           aria-label="Launch Challenge"
         >
-          <Plus size={28} strokeWidth={3} />
+          <Plus size={28} strokeWidth={2.8} />
         </button>
       </div>
 
       {/* Showcase */}
-      <button
-        onClick={() => navigateTo('showcase')}
-        style={{
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          gap: '3px',
-          color: currentView === 'showcase' ? 'var(--color-primary)' : 'var(--color-text-muted)',
-          fontSize: 'var(--text-xs)',
-          fontWeight: currentView === 'showcase' ? 800 : 500,
-          position: 'relative'
-        }}
-      >
-        <Camera size={22} />
-        <span>Showcase</span>
-      </button>
+      {(() => {
+        const item = navItems[2];
+        const isActive = currentView === item.view;
+        const Icon = item.icon;
+        return (
+          <button
+            key={item.view}
+            onClick={() => navigateTo(item.view)}
+            className="bottom-nav-btn"
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              justifyContent: 'center',
+              minWidth: '52px',
+              minHeight: '48px',
+              padding: '6px 4px',
+              background: 'transparent',
+              border: 'none',
+              cursor: 'pointer',
+              color: isActive ? 'var(--accent-purple, #6d3df5)' : 'var(--text-muted, #94a3b8)',
+              fontSize: 'var(--text-xs, 11px)',
+              fontWeight: isActive ? 700 : 500,
+              transition: 'all 0.15s ease'
+            }}
+            aria-label={item.label}
+            aria-current={isActive ? 'page' : undefined}
+          >
+            <Icon size={22} style={{ transform: isActive ? 'scale(1.08)' : 'scale(1)', transition: 'transform 0.15s ease' }} />
+            <span style={{ marginTop: '2px', lineHeight: 1 }}>{item.label}</span>
+            <div
+              style={{
+                width: '4px',
+                height: '4px',
+                borderRadius: '50%',
+                backgroundColor: isActive ? 'var(--accent-purple, #6d3df5)' : 'transparent',
+                boxShadow: isActive ? '0 0 8px var(--accent-purple, #6d3df5)' : 'none',
+                marginTop: '3px',
+                transition: 'all 0.2s ease'
+              }}
+            />
+          </button>
+        );
+      })()}
 
       {/* Profile */}
-      <button
-        onClick={() => navigateTo('profile')}
-        style={{
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          gap: '3px',
-          color: currentView === 'profile' ? 'var(--color-primary)' : 'var(--color-text-muted)',
-          fontSize: 'var(--text-xs)',
-          fontWeight: currentView === 'profile' ? 800 : 500
-        }}
-      >
-        <User size={22} />
-        <span>Profile</span>
-      </button>
+      {(() => {
+        const item = navItems[3];
+        const isActive = currentView === item.view;
+        const Icon = item.icon;
+        return (
+          <button
+            key={item.view}
+            onClick={() => navigateTo(item.view)}
+            className="bottom-nav-btn"
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              justifyContent: 'center',
+              minWidth: '52px',
+              minHeight: '48px',
+              padding: '6px 4px',
+              background: 'transparent',
+              border: 'none',
+              cursor: 'pointer',
+              color: isActive ? 'var(--accent-purple, #6d3df5)' : 'var(--text-muted, #94a3b8)',
+              fontSize: 'var(--text-xs, 11px)',
+              fontWeight: isActive ? 700 : 500,
+              transition: 'all 0.15s ease'
+            }}
+            aria-label={item.label}
+            aria-current={isActive ? 'page' : undefined}
+          >
+            <Icon size={22} style={{ transform: isActive ? 'scale(1.08)' : 'scale(1)', transition: 'transform 0.15s ease' }} />
+            <span style={{ marginTop: '2px', lineHeight: 1 }}>{item.label}</span>
+            <div
+              style={{
+                width: '4px',
+                height: '4px',
+                borderRadius: '50%',
+                backgroundColor: isActive ? 'var(--accent-purple, #6d3df5)' : 'transparent',
+                boxShadow: isActive ? '0 0 8px var(--accent-purple, #6d3df5)' : 'none',
+                marginTop: '3px',
+                transition: 'all 0.2s ease'
+              }}
+            />
+          </button>
+        );
+      })()}
 
       <style>{`
+        .bottom-nav-btn:active {
+          transform: scale(0.94);
+        }
+        .bottom-nav-create-btn:active {
+          transform: scale(0.92);
+        }
         @media (min-width: 769px) {
           .mobile-bottom-nav {
             display: none !important;

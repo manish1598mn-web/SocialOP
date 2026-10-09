@@ -29,6 +29,9 @@ const VIEW_TO_PATH: Partial<Record<AppView, string>> = {
   settings: '/settings',
   auth: '/auth',
   onboarding: '/welcome',
+  // Reachable cold from an emailed recovery link, so it must survive a hard load
+  // and must NOT join TRANSIENT_VIEWS below.
+  'reset-password': '/reset-password',
 };
 
 // Reverse map (path segment without leading slash) -> view.

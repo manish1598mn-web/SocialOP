@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { X, Check } from 'lucide-react';
 import { PERSONA_AVATAR_PRESETS } from '../../utils/personaAvatars';
 import type { AvatarPreset } from '../../utils/personaAvatars';
@@ -30,14 +30,16 @@ export const PersonaSelectorModal: React.FC<PersonaSelectorModalProps> = ({
   });
   const [alsoApplyCatchphrase, setAlsoApplyCatchphrase] = useState(false);
 
-  useEffect(() => {
+  const [prevProps, setPrevProps] = useState({ isOpen, currentAvatarUrl });
+  if (prevProps.isOpen !== isOpen || prevProps.currentAvatarUrl !== currentAvatarUrl) {
+    setPrevProps({ isOpen, currentAvatarUrl });
     if (isOpen) {
       const match = PERSONA_AVATAR_PRESETS.find(p => p.url === currentAvatarUrl);
       if (match) {
         setSelectedPersona(match);
       }
     }
-  }, [isOpen, currentAvatarUrl]);
+  }
 
   const filteredPersonas = PERSONA_AVATAR_PRESETS.filter(p => {
     if (activeCategory === 'all') return true;

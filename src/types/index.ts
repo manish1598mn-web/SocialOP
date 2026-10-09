@@ -69,7 +69,15 @@ export type AuthProvider = 'google' | 'apple' | 'instagram' | 'tiktok' | 'x' | '
 
 export interface AuthAccount {
   id: string;
-  provider: AuthProvider;
+  /**
+   * Deliberately `string`, not `AuthProvider`. This type also describes the
+   * identities Supabase reports on an account, and those can name providers this
+   * app never offers a button for (a GitHub identity linked in the dashboard, say).
+   * Narrowing it would force either a lying cast or silently dropping a real
+   * linked method from the list — so the field carries the provider's own name.
+   * `AuthProvider` remains the union for *choosing* a sign-in action.
+   */
+  provider: string;
   emailOrIdentifier: string;
   linkedAt: string;
 }
@@ -103,7 +111,6 @@ export interface Challenge {
   createdAt: string;
   isAiGenerated?: boolean;
   isTrending?: boolean;
-  featured?: boolean;
   instructions?: string[];
 }
 
@@ -132,8 +139,19 @@ export interface User {
   dailyGoal?: string;
   isGuest?: boolean;
   authProvider?: AuthProvider;
-  connectedAccounts: ConnectedSocialAccount[];
-  loginMethods: AuthAccount[];
+  /**
+   * Social handles the user typed in themselves. Local-only: no backend column
+   * holds them, they are never verified, and nothing claims they are. Cloud
+   * mappers deliberately OMIT this field rather than sending `[]`, because a
+   * present-but-empty array overwrites the local value on every sign-in.
+   */
+  connectedAccounts?: ConnectedSocialAccount[];
+  /**
+   * Real sign-in identities, read from Supabase (`auth.getUser().identities`).
+   * Cloud-owned, so the mappers DO supply it — and overwrite it — with truth.
+   * The local/offline path synthesises one entry from the chosen provider.
+   */
+  loginMethods?: AuthAccount[];
 }
 
 export type ChallengeProgressStage = 
@@ -357,6 +375,15 @@ export interface DumpRecord {
   challengeId: string;
   timestamp: string;
   reason?: DumpFeedbackReason;
+  /**
+   * Whether this dump is the one that cleared `activeChallengeId`. `dumpChallenge`
+   * only clears the slot when the dumped challenge was the active one, so undoing
+   * needs to know which dumps did — and by undo time the slot is already null, so
+   * the answer cannot be recovered from state. Optional because records written
+   * before this field existed simply lack it, and `wasActive` absent reads as
+   * "not the active one", which is the safe direction: it means no restore.
+   */
+  wasActive?: boolean;
 }
 
 export interface PlatformConfig {
@@ -392,6 +419,10 @@ export interface WeeklyTrendDay {
 
 export interface CreatorOverviewData {
   totalCreated: number;
+  /** Of `totalCreated`, how many are currently published (`status === 'published'`). */
+  publishedCount: number;
+  /** Reports filed against this creator's own challenges — the "flagged" figure. */
+  flaggedCount: number;
   totalAccepted: number;
   totalCompleted: number;
   totalDumped: number;
@@ -404,8 +435,21 @@ export interface CreatorOverviewData {
   dumpReasonsBreakdown: Record<string, number>;
 }
 
-export type AppView = 
-  | 'home'
+/**
+ * What the onboarding wizard is for when it opens.
+ *
+ * `complete` is the signup hand-off: the account already exists (the cloud profile
+ * row was created by the auth trigger) and the wizard fills it in. `edit` is every
+ * later visit — the same screens, prefilled, updating rather than creating.
+ *
+ * There is deliberately no `create` mode. Onboarding used to call
+ * `challengeService.signup()`, which mints a fresh `usr_<uuid>`; reached from the
+ * always-visible footer link, that silently replaced a signed-in user's identity and
+ * orphaned them from their cloud account.
+ */
+export type OnboardingMode = 'complete' | 'edit';
+
+export type AppView =  | 'home'
   | 'discovery'
   | 'active'
   | 'verify'
@@ -421,6 +465,7 @@ export type AppView =
   | 'profile'
   | 'auth'
   | 'onboarding'
+  | 'reset-password'
   | 'settings';
 
 export interface CommentItem {

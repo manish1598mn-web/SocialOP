@@ -5,82 +5,92 @@ import { ChallengeCard } from '../components/challenge/ChallengeCard';
 import { Button } from '../components/common/Button';
 import { EmptyState } from '../components/common/EmptyState';
 import { ShareModal } from '../components/common/ShareModal';
-import type { Challenge, ChallengeCategory } from '../types';
-import { 
-  Sparkles, 
-  Flame, 
-  TrendingUp, 
-  Check, 
-  ArrowRight, 
-  ArrowLeft
+import { CategoryScroller } from '../components/challenge/CategoryScroller';
+import { getCategoryColor } from '../utils/colors';
+import type { Challenge } from '../types';
+import { useAcceptChallenge } from '../hooks/useAcceptChallenge';
+import {
+  Sparkles,
+  Flame,
+  TrendingUp,
+  Check,
+  Clock,
+  ArrowRight,
+  ArrowLeft,
+  Zap
 } from 'lucide-react';
 
-type TabCategory = ChallengeCategory | 'all' | 'foryou';
-
-const CATEGORY_TABS: { id: TabCategory; label: string; emoji: string }[] = [
-  { id: 'all', label: 'All', emoji: '✦' },
-  { id: 'foryou', label: 'For You', emoji: '✨' },
-  { id: 'social', label: 'Social', emoji: '🌟' },
-  { id: 'fun', label: 'Fun', emoji: '😂' },
-  { id: 'friends', label: 'Friends', emoji: '👥' },
-  { id: 'conversation', label: 'Banter', emoji: '💬' },
-  { id: 'creative', label: 'Creative', emoji: '🎨' },
-  { id: 'photo', label: 'Photo', emoji: '📸' },
-  { id: 'video', label: 'Video', emoji: '🎥' }
-];
-
-type SortOption = 'viral' | 'active' | 'completion' | 'newest';
+/**
+ * "For You" is an ordering, not a category, so it lives here rather than among the
+ * category filters. It used to be a category tab, which meant it competed with the
+ * sort control that sits directly beside it — and won: the sort buttons were still
+ * rendered but silently ignored whenever that tab was selected.
+ */
+type SortOption = 'for_you' | 'viral' | 'gravity' | 'active' | 'completion' | 'newest';
 
 export const DiscoveryFeedView: React.FC = () => {
-  const { navigateTo, acceptChallenge, user } = useApp();
-  const [activeCategory, setActiveCategory] = useState<TabCategory>('all');
+  const { navigateTo, selectedCategory, setSelectedCategory } = useApp();
+  const { requestAccept, replaceDialog } = useAcceptChallenge();
   const [sortBy, setSortBy] = useState<SortOption>('viral');
   const [selectedShareChallenge, setSelectedShareChallenge] = useState<Challenge | null>(null);
 
   const allChallenges = challengeService.getAllChallenges();
 
-  const rankedFeed = useMemo(() => {
-    return challengeService.getRankedChallenges({
-      mode: 'for_you',
-      limit: allChallenges.length
-    });
-    // `user` is intentionally a dependency: getRankedChallenges('for_you') reads
-    // the user's preference profile internally, so the feed must re-rank when the
-    // profile changes even though `user` isn't referenced directly in the body.
-    // `allChallenges` is now a stable reference (challengeService caches it), so
-    // this memo only recomputes on a real data or profile change (C14).
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user, allChallenges]);
+  // The data version, not `user`. `refreshData` rebuilds the user object on every
+  // call, so its identity changed on refreshes where nothing the ranking reads had
+  // moved. This counter is bumped by `saveToStorage`, which every mutation calls,
+  // so it changes exactly when the ranking's inputs do.
+  const dataVersion = challengeService.getDataVersion();
 
-  const personalizedMap = useMemo(() => {
-    const map = new Map<string, { score: number; reason: string; badge: string; bucket: string }>();
+  /**
+   * The ranked feed — computed ONLY when the For You sort is selected.
+   *
+   * This previously ran unconditionally on every recompute and its result was read
+   * by a single branch, so browsing any plain category still scored ~100 challenges
+   * and built a 100-entry Map to serve content that was never rendered. The hook
+   * stays unconditional; only its body is gated.
+   */
+  const rankedFeed = useMemo(() => {
+    void dataVersion;
+    if (sortBy !== 'for_you') return null;
+    // The pipeline applies the category filter itself (see the filter stage in
+    // challengeRankingEngine), so its output is already the filtered set in ranked
+    // order — no second pass needed.
+    return challengeService.getRankedChallenges({
+      limit: allChallenges.length,
+      categoryFilter: selectedCategory
+    });
+  }, [sortBy, selectedCategory, dataVersion, allChallenges]);
+
+  /** Ranked metadata by challenge id, for the match badge and reason. */
+  const rankedIndex = useMemo(() => {
+    if (!rankedFeed) return null;
+    // Built with set() rather than `new Map(feed.map(...))`: the map callback infers
+    // an array, not a tuple, which the Map constructor overloads reject.
+    const index = new Map<string, { score: number; reason: string; badge: string }>();
     rankedFeed.forEach(r => {
-      map.set(r.challenge.id, {
+      index.set(r.challenge.id, {
         score: r.finalScore,
         reason: r.matchReason,
-        badge: r.matchBadge,
-        bucket: r.bucket
+        badge: r.matchBadge
       });
     });
-    return map;
+    return index;
   }, [rankedFeed]);
 
-
-
   const filteredAndSorted = useMemo(() => {
+    if (rankedFeed) return rankedFeed.map(r => r.challenge);
 
-    if (activeCategory === 'foryou') {
-      return rankedFeed.map(r => r.challenge);
-    }
-
-    const base = allChallenges.filter(c => {
-      if (activeCategory !== 'all' && c.category !== activeCategory) return false;
-      return true;
-    });
+    const base = allChallenges.filter(c => selectedCategory === 'all' || c.category === selectedCategory);
 
     return base.sort((a, b) => {
       if (sortBy === 'viral') {
         return (b.acceptedCount + b.completedCount * 1.5) - (a.acceptedCount + a.completedCount * 1.5);
+      }
+      if (sortBy === 'gravity') {
+        const gravityA = Math.min(100, (a.acceptedCount * 1.5) + (a.completedCount * 3) + (a.isTrending ? 25 : 0));
+        const gravityB = Math.min(100, (b.acceptedCount * 1.5) + (b.completedCount * 3) + (b.isTrending ? 25 : 0));
+        return gravityB - gravityA;
       }
       if (sortBy === 'active') {
         return b.activeCount - a.activeCount;
@@ -95,7 +105,7 @@ export const DiscoveryFeedView: React.FC = () => {
       }
       return 0;
     });
-  }, [allChallenges, activeCategory, sortBy, rankedFeed]);
+  }, [allChallenges, selectedCategory, sortBy, rankedFeed]);
 
   const topTrend = filteredAndSorted[0];
 
@@ -106,36 +116,25 @@ export const DiscoveryFeedView: React.FC = () => {
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <span style={{ fontSize: '1.4rem' }}>🧭</span>
-            <h1 className="text-h1" style={{ fontSize: '1.6rem', color: 'var(--color-text-primary)' }}>
-              Explore
+            <h1 className="text-h1" style={{ fontSize: '1.6rem', color: 'var(--text-primary)' }}>
+              Explore Missions
             </h1>
           </div>
+          <p className="text-body-sm" style={{ color: 'var(--text-secondary)', margin: '4px 0 0 0' }}>
+            Browse verified challenges across social platforms or filter by orbit category.
+          </p>
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
           <button
             onClick={() => navigateTo('home')}
+            className="btn btn-ghost btn-sm"
             style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px',
-              padding: '6px 12px',
               borderRadius: 'var(--radius-full)',
-              background: 'var(--color-surface)',
-              border: '1px solid var(--color-border)',
-              color: 'var(--color-text-secondary)',
               fontSize: '11px',
-              fontWeight: 700,
-              cursor: 'pointer',
-              transition: 'all 0.15s ease'
-            }}
-            onMouseEnter={e => {
-              e.currentTarget.style.color = 'var(--color-primary)';
-              e.currentTarget.style.borderColor = 'var(--color-primary)';
-            }}
-            onMouseLeave={e => {
-              e.currentTarget.style.color = 'var(--color-text-secondary)';
-              e.currentTarget.style.borderColor = 'var(--color-border)';
+              padding: '6px 14px',
+              border: '1px solid var(--border-subtle)',
+              gap: '6px'
             }}
           >
             <ArrowLeft size={13} />
@@ -146,9 +145,9 @@ export const DiscoveryFeedView: React.FC = () => {
             style={{
               padding: '6px 14px',
               borderRadius: 'var(--radius-full)',
-              background: 'var(--color-primary-bg)',
-              border: '1px solid rgba(109, 61, 245, 0.25)',
-              color: 'var(--color-primary)',
+              background: 'var(--bg-surface-glass)',
+              border: '1px solid var(--border-subtle)',
+              color: 'var(--accent-purple)',
               fontSize: 'var(--text-xs)',
               fontWeight: 800,
               display: 'flex',
@@ -162,135 +161,118 @@ export const DiscoveryFeedView: React.FC = () => {
         </div>
       </div>
 
-      {/* Category Filter Tabs */}
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: '8px',
-          overflowX: 'auto',
-          paddingBottom: '4px',
-          scrollbarWidth: 'none',
-          msOverflowStyle: 'none'
-        }}
-      >
-        {CATEGORY_TABS.map(tab => {
-          const isTabActive = activeCategory === tab.id;
-          return (
-            <button
-              key={tab.id}
-              onClick={() => setActiveCategory(tab.id)}
+      {/* Spotlight: the first item of the current view */}
+      {topTrend && (() => {
+        const catColor = getCategoryColor(topTrend.category);
+        return (
+          <div
+            className="card anim-slide-in"
+            style={{
+              padding: 'clamp(20px, 4vw, 32px)',
+              borderRadius: 'var(--radius-2xl)',
+              background: `linear-gradient(135deg, var(--bg-surface-elevated) 0%, ${catColor.color}15 100%)`,
+              border: `1.5px solid ${catColor.border}`,
+              boxShadow: `0 12px 32px rgba(0, 0, 0, 0.25), 0 0 25px ${catColor.glow}`,
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 'var(--space-4)',
+              position: 'relative',
+              overflow: 'hidden',
+            }}
+          >
+            {/* Top Category Accent Line */}
+            <div
               style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '6px',
-                padding: '6px 14px',
-                borderRadius: '999px',
-                fontSize: '12px',
-                fontWeight: isTabActive ? 800 : 600,
-                background: isTabActive ? 'var(--color-primary)' : 'var(--color-surface)',
-                color: isTabActive ? '#FFFFFF' : 'var(--color-text-secondary)',
-                border: isTabActive ? 'none' : '1px solid var(--color-border)',
-                boxShadow: isTabActive ? '0 4px 12px rgba(109, 61, 245, 0.35)' : 'none',
-                cursor: 'pointer',
-                whiteSpace: 'nowrap',
-                flexShrink: 0,
-                transition: 'all 0.15s ease'
+                position: 'absolute',
+                top: 0,
+                left: 0,
+                right: 0,
+                height: '3px',
+                background: `linear-gradient(90deg, transparent 0%, ${catColor.color} 50%, transparent 100%)`,
               }}
-            >
-              <span>{tab.emoji}</span>
-              <span>{tab.label}</span>
-            </button>
-          );
-        })}
-      </div>
+            />
 
-      {/* #1 Trending Spotlight Card (If available) */}
-      {topTrend && (
-        <div
-          className="card anim-slide-in"
-          style={{
-            padding: 'clamp(20px, 4vw, 32px)',
-            borderRadius: 'var(--radius-2xl)',
-            background: 'linear-gradient(135deg, #1C1033 0%, #2A1254 100%)',
-            color: 'white',
-            border: '2px solid rgba(255, 184, 0, 0.4)',
-            boxShadow: '0 12px 32px rgba(28, 16, 51, 0.35)',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 'var(--space-4)'
-          }}
-        >
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <span
-                style={{
-                  background: 'linear-gradient(135deg, #FFB800 0%, #FF8A3D 100%)',
-                  color: 'white',
-                  padding: '4px 10px',
-                  borderRadius: 'var(--radius-full)',
-                  fontSize: '11px',
-                  fontWeight: 800,
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '4px'
-                }}
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <span
+                  style={{
+                    background: catColor.color,
+                    color: '#ffffff',
+                    padding: '4px 10px',
+                    borderRadius: 'var(--radius-full)',
+                    fontSize: '11px',
+                    fontWeight: 800,
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '4px',
+                    boxShadow: `0 0 10px ${catColor.glow}`
+                  }}
+                >
+                  🔥 SPOTLIGHT
+                </span>
+                <span
+                  style={{
+                    fontSize: '11px',
+                    fontWeight: 700,
+                    color: 'var(--text-secondary)',
+                    textTransform: 'uppercase',
+                    letterSpacing: '0.06em'
+                  }}
+                >
+                  #{topTrend.category}
+                </span>
+              </div>
+
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px', fontSize: 'var(--text-xs)', color: 'var(--text-secondary)' }}>
+                <span>👥 <strong style={{ color: 'var(--text-primary)' }}>{topTrend.activeCount.toLocaleString()}</strong> active</span>
+                <span>✅ <strong style={{ color: 'var(--text-primary)' }}>{topTrend.completedCount.toLocaleString()}</strong> completed</span>
+              </div>
+            </div>
+
+            <div>
+              <h2 style={{ fontSize: 'var(--text-xl)', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '8px', lineHeight: 1.3 }}>
+                {topTrend.title}
+              </h2>
+              <p style={{ fontSize: 'var(--text-sm)', color: 'var(--text-secondary)', lineHeight: 1.45, maxWidth: '640px', margin: 0 }}>
+                {topTrend.description}
+              </p>
+            </div>
+
+            <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center', paddingTop: '4px' }}>
+              <Button
+                variant="accent-pink"
+                size="md"
+                onClick={() => requestAccept(topTrend.id)}
+                icon={<Check size={18} strokeWidth={3} />}
+                style={{ fontWeight: 800 }}
               >
-                🔥 SPOTLIGHT
-              </span>
+                Accept Challenge
+              </Button>
+
+              <Button
+                variant="secondary"
+                size="md"
+                onClick={() => navigateTo('challenge-detail', topTrend.id)}
+                icon={<ArrowRight size={16} />}
+                iconPosition="right"
+              >
+                Details
+              </Button>
             </div>
-
-            <div style={{ display: 'flex', alignItems: 'center', gap: '12px', fontSize: 'var(--text-xs)', color: 'rgba(255, 255, 255, 0.8)' }}>
-              <span>👥 <strong>{topTrend.activeCount.toLocaleString()}</strong> active</span>
-              <span>✅ <strong>{topTrend.completedCount.toLocaleString()}</strong> completed</span>
-            </div>
           </div>
-
-          <div>
-            <h2 style={{ fontSize: 'var(--text-xl)', fontWeight: 800, color: 'white', marginBottom: '8px', lineHeight: 1.3 }}>
-              {topTrend.title}
-            </h2>
-            <p style={{ fontSize: 'var(--text-sm)', color: 'rgba(255, 255, 255, 0.75)', lineHeight: 1.4, maxWidth: '640px' }}>
-              {topTrend.description}
-            </p>
-          </div>
-
-          <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center', paddingTop: '4px' }}>
-            <Button
-              variant="accent-pink"
-              size="md"
-              onClick={async () => {
-                const ok = await acceptChallenge(topTrend.id);
-                if (ok) navigateTo('active');
-              }}
-              icon={<Check size={18} strokeWidth={3} />}
-              style={{ fontWeight: 800 }}
-            >
-              Accept Challenge
-            </Button>
-
-            <Button
-              variant="secondary"
-              size="md"
-              onClick={() => navigateTo('challenge-detail', topTrend.id)}
-              icon={<ArrowRight size={16} />}
-              iconPosition="right"
-              style={{ background: 'rgba(255, 255, 255, 0.1)', color: 'white', border: '1px solid rgba(255, 255, 255, 0.2)' }}
-            >
-              Details
-            </Button>
-          </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* Filter & Sort Toolbar */}
       <div
         className="card"
         style={{
-          padding: 'var(--space-3) var(--space-4)',
+          padding: 'var(--space-4)',
           borderRadius: 'var(--radius-xl)',
-          background: 'var(--color-surface)',
-          border: '1.5px solid var(--color-border)',
+          background: 'var(--bg-surface-glass)',
+          backdropFilter: 'blur(16px)',
+          WebkitBackdropFilter: 'blur(16px)',
+          border: '1px solid var(--border-subtle)',
           display: 'flex',
           flexDirection: 'column',
           gap: 'var(--space-3)'
@@ -298,12 +280,21 @@ export const DiscoveryFeedView: React.FC = () => {
       >
         {/* Sort Row */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 'var(--space-3)' }}>
-          <div style={{ fontSize: 'var(--text-xs)', fontWeight: 700, color: 'var(--color-text-secondary)', display: 'flex', alignItems: 'center', gap: '6px' }}>
+          <div style={{ fontSize: 'var(--text-xs)', fontWeight: 700, color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: '6px' }}>
             <span>Sort Challenges:</span>
           </div>
 
           {/* Sort Tabs */}
           <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap' }}>
+            <button
+              onClick={() => setSortBy('for_you')}
+              className={`btn btn-sm ${sortBy === 'for_you' ? 'btn-primary' : 'btn-ghost'}`}
+              style={{ borderRadius: 'var(--radius-full)', fontSize: '11px', padding: '4px 10px', gap: '4px' }}
+            >
+              <Sparkles size={12} />
+              <span>For You</span>
+            </button>
+
             <button
               onClick={() => setSortBy('viral')}
               className={`btn btn-sm ${sortBy === 'viral' ? 'btn-primary' : 'btn-ghost'}`}
@@ -311,6 +302,15 @@ export const DiscoveryFeedView: React.FC = () => {
             >
               <Flame size={12} />
               <span>Most Viral</span>
+            </button>
+
+            <button
+              onClick={() => setSortBy('gravity')}
+              className={`btn btn-sm ${sortBy === 'gravity' ? 'btn-primary' : 'btn-ghost'}`}
+              style={{ borderRadius: 'var(--radius-full)', fontSize: '11px', padding: '4px 10px', gap: '4px' }}
+            >
+              <Zap size={12} />
+              <span>Gravity</span>
             </button>
 
             <button
@@ -336,52 +336,17 @@ export const DiscoveryFeedView: React.FC = () => {
               className={`btn btn-sm ${sortBy === 'newest' ? 'btn-primary' : 'btn-ghost'}`}
               style={{ borderRadius: 'var(--radius-full)', fontSize: '11px', padding: '4px 10px', gap: '4px' }}
             >
-              <Sparkles size={12} />
+              <Clock size={12} />
               <span>Newest</span>
             </button>
           </div>
         </div>
 
-        {/* Category Tabs Pill Row */}
-        <div 
-          style={{ 
-            display: 'flex', 
-            gap: '6px', 
-            overflowX: 'auto', 
-            paddingTop: 'var(--space-2)', 
-            borderTop: '1px solid var(--color-border)', 
-            scrollbarWidth: 'none' 
-          }}
-        >
-          {CATEGORY_TABS.map(tab => {
-            const isSelected = activeCategory === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setActiveCategory(tab.id)}
-                style={{
-                  padding: '6px 14px',
-                  borderRadius: 'var(--radius-full)',
-                  fontSize: '11px',
-                  fontWeight: 700,
-                  whiteSpace: 'nowrap',
-                  cursor: 'pointer',
-                  border: isSelected ? '1px solid var(--color-primary)' : '1px solid var(--color-border)',
-                  background: isSelected ? 'var(--color-primary)' : 'var(--color-bg)',
-                  color: isSelected ? '#FFFFFF' : 'var(--color-text-secondary)',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '4px',
-                  transition: 'all 0.15s ease'
-                }}
-              >
-                <span>{tab.emoji}</span>
-                <span>{tab.label}</span>
-              </button>
-            );
-          })}
-        </div>
+        {/* Category Scroller (Phase 16 & 17) */}
+        <CategoryScroller
+          selectedCategory={selectedCategory}
+          onSelectCategory={setSelectedCategory}
+        />
       </div>
 
       {/* Challenges Grid */}
@@ -393,13 +358,12 @@ export const DiscoveryFeedView: React.FC = () => {
         }}
       >
         {filteredAndSorted.map((challenge, index) => {
-          const calculatedVelocity = challenge.activeCount > 0 ? challenge.activeCount : undefined;
-          const personalizedInfo = personalizedMap.get(challenge.id);
+          const personalizedInfo = rankedIndex?.get(challenge.id);
 
           let matchBadge: string | undefined = undefined;
           let matchReason: string | undefined = undefined;
 
-          if (activeCategory === 'foryou' && personalizedInfo) {
+          if (personalizedInfo) {
             matchBadge = personalizedInfo.badge || `${personalizedInfo.score}% Match 🎯`;
             matchReason = personalizedInfo.reason;
           }
@@ -408,14 +372,13 @@ export const DiscoveryFeedView: React.FC = () => {
             <ChallengeCard
               key={challenge.id}
               challenge={challenge}
-              rank={activeCategory !== 'foryou' ? index + 1 : undefined}
-              dailyVelocity={calculatedVelocity}
+              // The rank is a position in the current ordering, so it is only
+              // meaningful when that ordering is the ranking. Under "Newest" the
+              // card would otherwise label its sort position as a trending rank.
+              rank={rankedIndex ? undefined : index + 1}
               matchBadge={matchBadge}
               matchReason={matchReason}
-              onAccept={async id => {
-                const ok = await acceptChallenge(id);
-                if (ok) navigateTo('active');
-              }}
+              onAccept={requestAccept}
             />
           );
         })}
@@ -433,7 +396,7 @@ export const DiscoveryFeedView: React.FC = () => {
               : "No challenges match your active criteria. Try switching categories or clearing search filters."
           }
           actionText={allChallenges.length === 0 ? "Launch First Challenge" : "Clear All Filters"}
-          onAction={allChallenges.length === 0 ? () => navigateTo('create') : () => setActiveCategory('all')}
+          onAction={allChallenges.length === 0 ? () => navigateTo('create') : () => setSelectedCategory('all')}
           secondaryActionText={allChallenges.length > 0 ? "Create Challenge" : undefined}
           onSecondaryAction={allChallenges.length > 0 ? () => navigateTo('create') : undefined}
         />
@@ -447,6 +410,10 @@ export const DiscoveryFeedView: React.FC = () => {
           challenge={selectedShareChallenge}
         />
       )}
+
+      {/* Accept-guard confirmation. A hook cannot render its own node, so omitting
+          this would silently drop the replace guard on this screen. */}
+      {replaceDialog}
     </div>
   );
 };

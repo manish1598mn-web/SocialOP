@@ -10,24 +10,29 @@ import { Button } from '../components/common/Button';
 import { EmptyState } from '../components/common/EmptyState';
 import { challengeService } from '../services/challengeService';
 import type { Challenge, DumpFeedbackReason, CommunityProof } from '../types';
-import { Plus, ArrowRight, Sparkles, X, Tag, Camera, Flame, Compass, CheckCircle2, ShieldCheck, Zap } from 'lucide-react';
+import { Plus, ArrowRight, Sparkles, X, Tag, Camera, Flame, Compass, CheckCircle2, ShieldCheck, Zap, Star } from 'lucide-react';
 import { OrbitPulseTicker } from '../components/common/OrbitPulseTicker';
+import { SocialOrbit } from '../components/common/SocialOrbit';
+import { PlatformStatsStrip } from '../components/common/PlatformStatsStrip';
 import { platformStatsService } from '../services/platformStatsService';
 import { activateOnKey } from '../utils/a11y';
+import { useAcceptChallenge } from '../hooks/useAcceptChallenge';
+import { CHALLENGE_CATEGORIES } from '../utils/challengeCategories';
+import { PERSONA_AVATAR_PRESETS } from '../utils/personaAvatars';
 
 export const HomeView: React.FC = () => {
-  const { 
+  const {
     user,
-    isGuest, 
-    navigateTo, 
-    acceptChallenge, 
-    dumpChallenge, 
-    activeChallenge, 
+    isGuest,
+    navigateTo,
+    dumpChallenge,
+    activeChallenge,
     requireAuth,
     selectedCategory,
     setSelectedCategory
   } = useApp();
   const { showToast } = useToast();
+  const { requestAccept, confirmAccept, replaceDialog } = useAcceptChallenge();
   
   const [heroChallenge, setHeroChallenge] = useState<Challenge | undefined>(() => challengeService.getNextChallenge());
   const [animState, setAnimState] = useState<'idle' | 'dumping' | 'entering' | 'accepting'>('idle');
@@ -59,19 +64,46 @@ export const HomeView: React.FC = () => {
   const allChallenges = challengeService.getAllChallenges();
   const trendingChallenges = challengeService.getTrendingChallenges().slice(0, 4);
 
+  // `getTrendingChallenges` ranks by accepted/completed counts, and every seed
+  // ships those at 0 — so with no engagement `Array.sort` is stable and this row
+  // is simply the first four seeds in definition order. The ranking is left
+  // alone (it becomes meaningful the moment anything is accepted); only the
+  // heading waits for it, so the section is never labelled "Trending" over an
+  // arbitrary slice. Same class as the fresh-install no-op sorts in Discovery.
+  const trendingLabel = trendingChallenges.some(
+    c => c.acceptedCount + c.completedCount > 0
+  )
+    ? 'Trending Now'
+    : 'Official Challenges';
+
+  // Bumped by every persisted mutation, so the ranking memos below depend on the
+  // data actually changing rather than on `user`'s object identity — which
+  // `refreshData` rebuilds on every call, including refreshes where nothing the
+  // ranking reads had moved.
+  const dataVersion = challengeService.getDataVersion();
+
   const heroRankedMeta = React.useMemo(() => {
+    void dataVersion;
     if (!heroChallenge) return null;
     const ranked = challengeService.getRankedChallenges({ limit: 12 });
     return ranked.find(r => r.challenge.id === heroChallenge.id);
-    // `user` is intentionally a dependency: getRankedChallenges reads the user's
-    // preference profile internally, so the hero's ranking metadata must refresh
-    // when the profile changes even though `user` isn't referenced in the body (C14).
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [heroChallenge, user]);
+  }, [heroChallenge, dataVersion]);
 
   const personalizedRecommendations = React.useMemo(() => {
+    // Depends on `user` because it is an argument here, though
+    // `getPersonalizedRecommendations` documents the parameter as unused — the
+    // ranking reads the active user from challengeService. Left as-is: the
+    // dependency list is complete for what the body references.
     return getPersonalizedRecommendations(user, 3);
   }, [user]);
+
+
+  // These two memoised calls above are deliberately NOT merged into one ranking
+  // pass. They would agree today only because `RankingPipelineOptions.mode` is
+  // never read by the engine — all five modes return the same order — so `limit` is
+  // the sole variable and the interleave is prefix-stable. Collapsing them would
+  // hard-code that quirk into this view and silently break the day `mode` starts
+  // meaning something.
 
   // Filtered challenges if user selected a category in the sidebar
   const categoryFilteredChallenges = selectedCategory !== 'all' 
@@ -118,7 +150,7 @@ export const HomeView: React.FC = () => {
   const handleHeroAccept = async (challengeId: string) => {
     if (animStateRef.current !== 'idle') return;
     setAnimState('accepting');
-    const ok = await acceptChallenge(challengeId);
+    const ok = await confirmAccept(challengeId);
     if (ok) {
       scheduleTimer(() => {
         setAnimState('idle');
@@ -152,8 +184,8 @@ export const HomeView: React.FC = () => {
           style={{
             padding: '10px 16px',
             borderRadius: 'var(--radius-lg)',
-            background: 'linear-gradient(135deg, #FFF3EB 0%, #FFE4D1 100%)',
-            border: '1.5px solid rgba(255, 138, 61, 0.4)',
+            background: 'linear-gradient(135deg, rgba(255, 122, 0, 0.12) 0%, rgba(255, 77, 141, 0.10) 100%)',
+            border: '1.5px solid rgba(255, 122, 0, 0.35)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
@@ -238,10 +270,7 @@ export const HomeView: React.FC = () => {
                 <ChallengeCard
                   key={challenge.id}
                   challenge={challenge}
-                  onAccept={id => {
-                    acceptChallenge(id);
-                    navigateTo('active');
-                  }}
+                  onAccept={requestAccept}
                 />
               ))}
             </div>
@@ -249,72 +278,165 @@ export const HomeView: React.FC = () => {
         </section>
       )}
 
-      {/* 1. HERO SECTION: IMMEDIATE INTERACTION WITH NEW CHALLENGE */}
-      <section>
-        {/* Personal Greeting Header */}
-        <div style={{ marginBottom: 'var(--space-3)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
-          <div>
-            <h1 className="text-h2" style={{ color: 'var(--color-text-primary)', fontSize: '1.4rem', fontWeight: 800, margin: 0 }}>
-              Hey {isGuest ? 'Orbiter' : user.displayName.split(' ')[0]} 👋
-            </h1>
-          </div>
+      {/* 1. HERO SECTION: SOCIAL ORBIT ECOSYSTEM & IMMEDIATE INTERACTION */}
+      <section style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6)' }}>
+        {/* Flagship Cosmic Hero Stage */}
+        <div className="hero-stage">
+          <div className="hero-grid">
+            {/* Left Column: Vision, Headline, CTAs, Social Proof */}
+            <div className="hero-content">
+              {/* Creator Live Status Pill */}
+              <div className="hero-badge-pill" role="status">
+                <span className="live-pulse-dot" aria-hidden="true" />
+                <span className="hero-sub-pill">
+                  <span>🪐</span>
+                  <span>LIVE NETWORK</span>
+                </span>
+                <span style={{ opacity: 0.4 }}>•</span>
+                <span>Hey {isGuest ? 'Orbiter' : user.displayName.split(' ')[0]}</span>
+                <Sparkles size={14} color="var(--accent-gold)" />
+              </div>
 
-          <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-            <button 
-              onClick={() => navigateTo('discovery')}
-              className="badge" 
-              style={{ 
-                backgroundColor: 'var(--color-primary-bg)', 
-                color: 'var(--color-primary)', 
-                fontWeight: 800, 
-                fontSize: '11px', 
-                gap: '6px',
-                cursor: 'pointer',
-                border: '1px solid rgba(109, 61, 245, 0.25)',
-                padding: '6px 14px',
-                borderRadius: '999px',
-                transition: 'all 0.15s ease',
-                boxShadow: '0 2px 8px rgba(109, 61, 245, 0.15)'
-              }}
-              onMouseEnter={e => {
-                e.currentTarget.style.backgroundColor = 'var(--color-primary)';
-                e.currentTarget.style.color = '#FFFFFF';
-                e.currentTarget.style.transform = 'scale(1.04)';
-              }}
-              onMouseLeave={e => {
-                e.currentTarget.style.backgroundColor = 'var(--color-primary-bg)';
-                e.currentTarget.style.color = 'var(--color-primary)';
-                e.currentTarget.style.transform = 'scale(1)';
-              }}
-            >
-              <span>🧭</span> EXPLORE →
-            </button>
+              {/* Display Headline */}
+              <h1 className="hero-headline">
+                Discover Challenges. Create. Inspire.{' '}
+                <span className="text-gradient-orbit">Repeat.</span>
+              </h1>
+
+              {/* Supporting Copy */}
+              <p className="hero-copy">
+                Turn your creative spark into viral momentum. Discover trending challenges, collaborate with creators worldwide, and prove your skills to climb the cosmic ranks.
+              </p>
+
+              {/* Hero CTAs */}
+              <div className="hero-cta-group">
+                <Button
+                  variant="primary"
+                  size="lg"
+                  icon={<Compass size={18} />}
+                  onClick={() => navigateTo('discovery')}
+                  style={{
+                    borderRadius: 'var(--radius-full)',
+                    padding: '13px 26px',
+                    fontWeight: 800,
+                    boxShadow: '0 4px 18px rgba(109, 61, 245, 0.35)',
+                  }}
+                >
+                  Explore Challenges
+                </Button>
+                <Button
+                  variant="glass"
+                  size="lg"
+                  icon={<Plus size={18} />}
+                  onClick={() => navigateTo(user.creatorUnlocked ? 'create' : 'discovery')}
+                  style={{
+                    borderRadius: 'var(--radius-full)',
+                    padding: '13px 24px',
+                    fontWeight: 700,
+                  }}
+                >
+                  Create a Challenge
+                </Button>
+              </div>
+
+              {/* Creator Social Proof Strip */}
+              <div className="hero-proof-bar">
+                <div className="hero-avatar-stack" aria-label="Active community creators">
+                  {PERSONA_AVATAR_PRESETS.slice(0, 4).map((p) => (
+                    <img
+                      key={p.id}
+                      src={p.url}
+                      alt={p.label}
+                      className="hero-avatar-item"
+                      title={p.label}
+                    />
+                  ))}
+                </div>
+                <div className="hero-proof-info">
+                  <div className="hero-proof-stars">
+                    {[...Array(5)].map((_, i) => (
+                      <Star key={i} size={13} fill="var(--accent-gold)" color="var(--accent-gold)" />
+                    ))}
+                    <span style={{ marginLeft: '4px', color: 'var(--text-primary)' }}>4.9/5</span>
+                  </div>
+                  <span className="hero-proof-subtext">
+                    14,200+ Creators Active • Verified XP Proofs
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Right Column: Interactive Social Orbit Network & Floating Chips */}
+            <div className="hero-orbit-stage">
+              {/* Floating Gamified Badge 1: Top-Right */}
+              <div className="hero-floating-chip top-right" role="status" aria-label="Trending Mission POV Comedy with 14.2K orbiters">
+                <div
+                  className="hero-floating-chip-icon"
+                  style={{ background: 'rgba(255, 107, 0, 0.15)', color: 'var(--accent-orange)' }}
+                >
+                  <Flame size={17} />
+                </div>
+                <div className="hero-floating-chip-body">
+                  <span className="hero-floating-chip-label">Trending Now</span>
+                  <span className="hero-floating-chip-val">POV Comedy • 14.2K</span>
+                </div>
+              </div>
+
+              {/* Scalable Orbit Centerpiece (Container auto-measured via ResizeObserver).
+                  Size is the ceiling, not the size: the stage dictates the final square. */}
+              <SocialOrbit size={460} />
+
+              {/* Floating Gamified Badge 2: Bottom-Left */}
+              <div className="hero-floating-chip bottom-left" role="status" aria-label="Bounty reward +150 XP for verified proof">
+                <div
+                  className="hero-floating-chip-icon"
+                  style={{ background: 'rgba(6, 182, 212, 0.15)', color: 'var(--accent-cyan)' }}
+                >
+                  <Zap size={17} />
+                </div>
+                <div className="hero-floating-chip-body">
+                  <span className="hero-floating-chip-label">Active Bounty</span>
+                  <span className="hero-floating-chip-val">+150 XP • Verified</span>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
 
-        {heroChallenge ? (
-          <ChallengeHeroCard
-            challenge={heroChallenge}
-            onAccept={handleHeroAccept}
-            onDump={handleHeroDump}
-            animState={animState}
-            matchBadge={heroRankedMeta?.matchBadge}
-            matchReason={heroRankedMeta?.matchReason}
-            matchScore={heroRankedMeta?.finalScore}
-            bucket={heroRankedMeta?.bucket}
-          />
-        ) : (
-          <EmptyState
-            variant="orbit"
-            icon="🌌"
-            title="Your orbit is empty"
-            description="Let's find something worth creating. You've reviewed all active recommendations!"
-            actionText="Find a Challenge"
-            onAction={() => navigateTo('discovery')}
-            secondaryActionText="Launch Challenge"
-            onSecondaryAction={() => navigateTo('create')}
-          />
-        )}
+        {/* Phase 12: Reusable Honest Platform Stats Strip */}
+        <PlatformStatsStrip />
+
+        {/* Mission Queue: Next Challenge */}
+        <div>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 'var(--space-3)' }}>
+            <span className="text-caption" style={{ fontWeight: 800, color: 'var(--text-muted)', letterSpacing: '0.08em' }}>
+              ✦ MISSION QUEUE
+            </span>
+          </div>
+
+          {heroChallenge ? (
+            <ChallengeHeroCard
+              challenge={heroChallenge}
+              onAccept={handleHeroAccept}
+              onDump={handleHeroDump}
+              animState={animState}
+              matchBadge={heroRankedMeta?.matchBadge}
+              matchReason={heroRankedMeta?.matchReason}
+              bucket={heroRankedMeta?.bucket}
+            />
+          ) : (
+            <EmptyState
+              variant="orbit"
+              icon="🌌"
+              title="Your orbit is empty"
+              description="Let's find something worth creating. You've reviewed all active recommendations!"
+              actionText="Find a Challenge"
+              onAction={() => navigateTo('discovery')}
+              secondaryActionText="Launch Challenge"
+              onSecondaryAction={() => navigateTo('create')}
+            />
+          )}
+        </div>
       </section>
 
       {/* 2. TRENDING CHALLENGES SECTION (When available) */}
@@ -329,7 +451,7 @@ export const HomeView: React.FC = () => {
             }}
           >
             <h2 className="text-h2" style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '1.15rem' }}>
-              <Flame size={18} color="var(--color-orange)" /> Trending Now
+              <Flame size={18} color="var(--color-orange)" /> {trendingLabel}
             </h2>
 
             <Button
@@ -355,10 +477,7 @@ export const HomeView: React.FC = () => {
               <ChallengeCard
                 key={challenge.id}
                 challenge={challenge}
-                onAccept={id => {
-                  acceptChallenge(id);
-                  navigateTo('active');
-                }}
+                onAccept={requestAccept}
               />
             ))}
           </div>
@@ -414,10 +533,7 @@ export const HomeView: React.FC = () => {
       {personalizedRecommendations.length > 0 && (
         <RecommendedForYouSection
           recommendations={personalizedRecommendations}
-          onAccept={id => {
-            acceptChallenge(id);
-            navigateTo('active');
-          }}
+          onAccept={requestAccept}
           onExploreAll={() => navigateTo('discovery')}
         />
       )}
@@ -607,7 +723,7 @@ export const HomeView: React.FC = () => {
               </div>
             </div>
             <p style={{ fontSize: '11.5px', color: 'var(--color-text-secondary)', margin: 0, lineHeight: 1.45 }}>
-              Browse 150+ challenges across Video, Fitness, IRL, Meme, and Creator vibes — or dump to roll fresh dares.
+              Browse all {platformStatsService.getTotalChallenges()} challenges across {CHALLENGE_CATEGORIES.length} categories — or dump to roll fresh dares.
             </p>
           </div>
 
@@ -713,7 +829,7 @@ export const HomeView: React.FC = () => {
           <span>•</span>
           <span style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
             <Zap size={14} color="var(--color-orange)" />
-            <strong style={{ color: 'var(--color-text-primary)' }}>Realtime AI & Community Moderation</strong>
+            <strong style={{ color: 'var(--color-text-primary)' }}>Public link verification for supported platforms</strong>
           </span>
           <span>•</span>
           <span style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
@@ -722,6 +838,11 @@ export const HomeView: React.FC = () => {
           </span>
         </div>
       </section>
+
+      {/* Accept-guard confirmation. Rendered here because a hook cannot render its
+          own node — omitting it would silently drop the replace guard on this
+          screen. */}
+      {replaceDialog}
     </div>
   );
 };

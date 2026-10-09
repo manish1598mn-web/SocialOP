@@ -276,8 +276,20 @@ export const ProofStoryModal: React.FC<ProofStoryModalProps> = ({
                   @{currentProof.authorHandle}
                 </span>
               </div>
-              <span style={{ color: '#00FFA3', fontSize: '10px', fontWeight: 700 }}>
-                Verified Orbit Proof • {formatRelativeTime(currentProof.timestamp)}
+              {/* "Verified" was on every proof unconditionally. It is now the same
+                  conditional claim as the badge on `ProofCard`, from the same field:
+                  `isVerified` is true only for a submission the edge function
+                  actually fetched and scored. The timestamp is shown either way,
+                  because the time of submission is a fact in both cases. */}
+              <span
+                style={{
+                  color: currentProof.isVerified ? '#00FFA3' : 'rgba(255, 255, 255, 0.55)',
+                  fontSize: '10px',
+                  fontWeight: 700
+                }}
+              >
+                {currentProof.isVerified ? 'Verified Orbit Proof' : 'Submitted Proof'} •{' '}
+                {formatRelativeTime(currentProof.timestamp)}
               </span>
             </div>
           </div>
@@ -313,15 +325,75 @@ export const ProofStoryModal: React.FC<ProofStoryModalProps> = ({
             overflow: 'hidden'
           }}
         >
-          <img
-            src={currentProof.mediaPreviewUrl || 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=800&auto=format&fit=crop&q=80'}
-            alt={currentProof.challengeTitle}
-            style={{
-              width: '100%',
-              height: '100%',
-              objectFit: 'cover'
-            }}
-          />
+          {/* No proof in this build has a media preview: nothing fetches the post, so
+              `mediaPreviewUrl` is `undefined` everywhere it is written. What used to
+              be here was a hardcoded Unsplash photograph behind a `||` — which is not
+              a fallback, it is the only image the reel ever showed, presented as
+              someone's proof. Replaced with what is actually known about the
+              submission. It is styled as the normal state, not an error state,
+              because that is what it is. */}
+          {currentProof.mediaPreviewUrl ? (
+            <img
+              src={currentProof.mediaPreviewUrl}
+              alt={currentProof.challengeTitle}
+              style={{
+                width: '100%',
+                height: '100%',
+                objectFit: 'cover'
+              }}
+            />
+          ) : (
+            <div
+              style={{
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '14px',
+                padding: '0 var(--space-6)',
+                textAlign: 'center',
+                color: 'rgba(255, 255, 255, 0.92)'
+              }}
+            >
+              <img
+                src={currentProof.authorAvatar}
+                alt=""
+                style={{
+                  width: '56px',
+                  height: '56px',
+                  borderRadius: '50%',
+                  objectFit: 'cover',
+                  border: '2px solid rgba(255, 255, 255, 0.25)'
+                }}
+              />
+              <div style={{ fontSize: 'var(--text-sm)', fontWeight: 800 }}>
+                {currentProof.authorName}
+              </div>
+              <div style={{ fontSize: 'var(--text-xs)', fontWeight: 700, color: 'rgba(255,255,255,0.6)' }}>
+                🎯 {currentProof.challengeTitle}
+              </div>
+              {currentProof.caption && (
+                <p style={{ fontSize: 'var(--text-sm)', lineHeight: 1.5, margin: 0, maxWidth: '34ch', color: 'rgba(255,255,255,0.82)' }}>
+                  {currentProof.caption}
+                </p>
+              )}
+              <div
+                style={{
+                  marginTop: '4px',
+                  padding: '10px 14px',
+                  borderRadius: 'var(--radius-md)',
+                  border: '1px dashed rgba(255, 255, 255, 0.25)',
+                  fontSize: '11px',
+                  fontWeight: 600,
+                  lineHeight: 1.5,
+                  color: 'rgba(255, 255, 255, 0.62)',
+                  maxWidth: '36ch'
+                }}
+              >
+                No media preview — SocialOP does not fetch your post.
+              </div>
+            </div>
+          )}
 
           {/* Left / Right Tap Zones */}
           <div

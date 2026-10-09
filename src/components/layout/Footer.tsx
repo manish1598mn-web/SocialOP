@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
 import { useToast } from '../../context/ToastContext';
 import { usePwaInstall } from '../../hooks/usePwaInstall';
@@ -10,6 +10,8 @@ import { PersonaSelectorModal } from '../common/PersonaSelectorModal';
 import { TrophyRoomModal } from '../gamification/TrophyRoomModal';
 import { ConfirmationDialog } from '../common/ConfirmationDialog';
 import { challengeService } from '../../services/challengeService';
+import { isCloudConfigured } from '../../services/supabaseClient';
+import { getReducedMotionPreference } from '../../utils/confetti';
 import type { AvatarPreset } from '../../utils/personaAvatars';
 import {
   Trophy,
@@ -18,7 +20,11 @@ import {
   Smartphone,
   CheckCircle2,
   Plus,
-  RotateCcw
+  RotateCcw,
+  ArrowUp,
+  Cloud,
+  HardDrive,
+  Search
 } from 'lucide-react';
 
 export const Footer: React.FC = () => {
@@ -32,6 +38,65 @@ export const Footer: React.FC = () => {
   const [showTrophyModal, setShowTrophyModal] = useState(false);
   const [showResetDialog, setShowResetDialog] = useState(false);
   const [isMuted, setIsMuted] = useState(() => sounds.getIsMuted());
+
+  // Bottom-bar live state: real connectivity and the real storage mode, not decoration.
+  const [isOnline, setIsOnline] = useState(() =>
+    typeof navigator === 'undefined' ? true : navigator.onLine
+  );
+
+  useEffect(() => {
+    const goOnline = () => setIsOnline(true);
+    const goOffline = () => setIsOnline(false);
+    window.addEventListener('online', goOnline);
+    window.addEventListener('offline', goOffline);
+    return () => {
+      window.removeEventListener('online', goOnline);
+      window.removeEventListener('offline', goOffline);
+    };
+  }, []);
+
+  const cloudConnected = isCloudConfigured();
+
+  // Shared chip styling for the bottom utility bar.
+  const utilityChip: React.CSSProperties = {
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: '6px',
+    padding: '6px 11px',
+    borderRadius: 'var(--radius-full)',
+    backgroundColor: 'var(--color-surface)',
+    border: '1px solid var(--color-border)',
+    fontSize: '11px',
+    fontWeight: 800,
+    lineHeight: 1,
+    color: 'var(--color-text-secondary)'
+  };
+
+  const utilityChipButton: React.CSSProperties = {
+    ...utilityChip,
+    cursor: 'pointer',
+    transition: 'color 0.2s ease, border-color 0.2s ease'
+  };
+
+  const chipHover = (active: boolean) => (e: React.MouseEvent<HTMLButtonElement>) => {
+    e.currentTarget.style.color = active ? 'var(--color-primary)' : 'var(--color-text-secondary)';
+    e.currentTarget.style.borderColor = active ? 'var(--color-border-hover)' : 'var(--color-border)';
+  };
+
+  const handleOpenSearch = () => {
+    sounds.playPop();
+    // Universal search lives in the Header, behind a window-level Ctrl/Cmd+K listener
+    // (Header.tsx). Re-emitting that event is the app's existing seam for opening it
+    // from elsewhere — the footer owns no search state to call into instead.
+    window.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true, cancelable: true })
+    );
+  };
+
+  const handleBackToTop = () => {
+    sounds.playPop();
+    window.scrollTo({ top: 0, behavior: getReducedMotionPreference() ? 'auto' : 'smooth' });
+  };
 
   const handleToggleMute = () => {
     const nextMute = !isMuted;
@@ -381,12 +446,12 @@ export const Footer: React.FC = () => {
             </li>
             <li>
               <button
-                onClick={() => navigateTo('onboarding')}
+                onClick={() => isGuest ? requireAuth() : navigateTo('onboarding', undefined, { mode: 'edit' })}
                 style={{ background: 'none', border: 'none', padding: 0, fontSize: '13px', color: 'var(--color-text-secondary)', cursor: 'pointer', textAlign: 'left', transition: 'color 0.2s ease' }}
                 onMouseEnter={e => (e.currentTarget.style.color = 'var(--color-mint, #10B981)')}
                 onMouseLeave={e => (e.currentTarget.style.color = 'var(--color-text-secondary)')}
               >
-                Challenger Passport
+                Edit Challenger Passport
               </button>
             </li>
           </ul>
@@ -511,31 +576,164 @@ export const Footer: React.FC = () => {
               borderRadius: 'var(--radius-full)'
             }}
           >
-            v2.5.0-orbit
+            v{__APP_VERSION__}
           </span>
         </div>
       </div>
 
-      {/* 4. Bottom Copyright & Safety Notice */}
+      {/* 4. Bottom Utility Bar — the page's last word: identity, live status, and the few
+          affordances still useful this far down a page (search, back to top). */}
       <div
+        className="glass-panel"
         style={{
-          textAlign: 'center',
-          paddingBottom: 'var(--space-6)',
-          color: 'var(--color-text-muted)',
-          fontSize: '11.5px',
+          position: 'relative',
           display: 'flex',
           flexDirection: 'column',
-          gap: '4px'
+          gap: 'var(--space-4)',
+          padding: 'var(--space-5)',
+          borderRadius: 'var(--radius-xl)',
+          boxShadow: 'var(--shadow-sm)',
+          overflow: 'hidden'
         }}
       >
-        <div style={{ fontWeight: 800, color: 'var(--color-text-primary)' }}>
-          SocialOP — The Public Social Link Proof & Challenge Network
+        {/* Brand hairline: the bar's only decoration, so it reads as a seal, not a banner */}
+        <div
+          aria-hidden="true"
+          style={{
+            position: 'absolute',
+            top: 0,
+            left: '10%',
+            right: '10%',
+            height: '2px',
+            borderRadius: 'var(--radius-full)',
+            background: 'linear-gradient(90deg, transparent, var(--accent-purple), var(--accent-magenta), transparent)',
+            opacity: 0.65
+          }}
+        />
+
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: 'var(--space-3)'
+          }}
+        >
+          {/* Identity: orbit mark + wordmark + exact build version */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            <span aria-hidden="true" style={{ position: 'relative', width: '26px', height: '26px', flexShrink: 0 }}>
+              <span style={{ position: 'absolute', inset: 0, borderRadius: '50%', background: 'var(--color-orbit-gradient)', boxShadow: '0 0 12px var(--accent-purple-glow)' }} />
+              <span style={{ position: 'absolute', inset: '7px', borderRadius: '50%', border: '1.5px solid rgba(255, 255, 255, 0.85)' }} />
+              <span style={{ position: 'absolute', top: '2px', right: '3px', width: '5px', height: '5px', borderRadius: '50%', background: 'var(--accent-neon)', boxShadow: '0 0 8px var(--accent-neon)' }} />
+            </span>
+            <span style={{ fontFamily: 'var(--font-display)', fontSize: '15px', fontWeight: 800, letterSpacing: '-0.01em', color: 'var(--color-text-primary)' }}>
+              SocialOP
+            </span>
+            <span
+              title="Build version"
+              style={{
+                fontSize: '10px',
+                fontWeight: 800,
+                backgroundColor: 'var(--color-primary-bg)',
+                color: 'var(--color-primary)',
+                padding: '2px 8px',
+                borderRadius: 'var(--radius-full)'
+              }}
+            >
+              v{__APP_VERSION__}
+            </span>
+          </div>
+
+          {/* Utilities: each reports something real — navigator connectivity, the storage
+              mode this build actually runs in, and two shortcuts to existing behaviour. */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+            <span
+              title={isOnline ? 'Browser reports a network connection' : 'No network — the cached app shell still opens'}
+              style={{ ...utilityChip, cursor: 'default' }}
+            >
+              <span
+                aria-hidden="true"
+                style={{
+                  width: '7px',
+                  height: '7px',
+                  borderRadius: '50%',
+                  backgroundColor: isOnline ? 'var(--color-success)' : 'var(--color-danger, #EF4444)',
+                  boxShadow: isOnline ? '0 0 8px rgba(16, 185, 129, 0.8)' : '0 0 8px rgba(239, 68, 68, 0.8)'
+                }}
+              />
+              {isOnline ? 'Online' : 'Offline'}
+            </span>
+
+            <span
+              title={cloudConnected
+                ? 'Supabase backend connected — accounts, XP and proof checks run server-side'
+                : 'No backend configured — this build runs on local demo storage'}
+              style={{ ...utilityChip, cursor: 'default' }}
+            >
+              {cloudConnected ? <Cloud size={12} /> : <HardDrive size={12} />}
+              {cloudConnected ? 'Cloud Connected' : 'Local Mode'}
+            </span>
+            <button
+              type="button"
+              onClick={handleOpenSearch}
+              aria-label="Open universal search (Ctrl+K)"
+              title="Open universal search — Ctrl/Cmd+K"
+              style={utilityChipButton}
+              onMouseEnter={chipHover(true)}
+              onMouseLeave={chipHover(false)}
+            >
+              <Search size={12} />
+              <span>Search</span>
+              <kbd
+                style={{
+                  fontFamily: 'var(--font-mono)',
+                  fontSize: '9.5px',
+                  fontWeight: 700,
+                  padding: '2px 5px',
+                  borderRadius: 'var(--radius-xs)',
+                  backgroundColor: 'var(--color-primary-bg)',
+                  color: 'var(--color-primary)',
+                  border: '1px solid rgba(109, 61, 245, 0.25)'
+                }}
+              >
+                Ctrl K
+              </kbd>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleBackToTop}
+              aria-label="Back to top"
+              title="Scroll back to the top of this page"
+              style={utilityChipButton}
+              onMouseEnter={chipHover(true)}
+              onMouseLeave={chipHover(false)}
+            >
+              <ArrowUp size={12} />
+              <span>Back to top</span>
+            </button>
+          </div>
         </div>
-        <div>
-          All missions require public proof links (TikTok, Reels, Shorts, X). No fakes, no bots.
-        </div>
-        <div style={{ opacity: 0.75, marginTop: '2px', fontSize: '11px' }}>
-          © 2026 SocialOP Technologies, Inc. Crafted for creators, challengers, and viral risk-takers.
+
+        {/* Copyright & proof policy — quieter than the utility row it now follows */}
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'baseline',
+            flexWrap: 'wrap',
+            columnGap: 'var(--space-6)',
+            rowGap: '4px',
+            paddingTop: 'var(--space-3)',
+            borderTop: '1px solid var(--color-border)',
+            color: 'var(--color-text-muted)',
+            fontSize: '11px'
+          }}
+        >
+          <span>© 2026 SocialOP — The Public Social Link Proof & Challenge Network</span>
+          <span style={{ opacity: 0.85 }}>All missions require public proof links (TikTok, Reels, Shorts, X).</span>
+          <span style={{ opacity: 0.7 }}>Crafted for creators, challengers, and viral risk-takers.</span>
         </div>
       </div>
 

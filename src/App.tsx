@@ -22,6 +22,7 @@ const ProfileView = lazy(() => import('./views/ProfileView').then(m => ({ defaul
 const AuthView = lazy(() => import('./views/AuthView').then(m => ({ default: m.AuthView })));
 const OnboardingView = lazy(() => import('./views/OnboardingView').then(m => ({ default: m.OnboardingView })));
 const SettingsView = lazy(() => import('./views/SettingsView').then(m => ({ default: m.SettingsView })));
+const ResetPasswordView = lazy(() => import('./views/ResetPasswordView').then(m => ({ default: m.ResetPasswordView })));
 
 import { challengeService } from './services/challengeService';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
@@ -67,7 +68,8 @@ const MainViewRouter: React.FC = () => {
       profile: 'Orbiter Profile | SocialOP',
       settings: 'Settings | SocialOP',
       auth: 'Sign In / Register | SocialOP',
-      onboarding: 'Welcome to SocialOP'
+      onboarding: 'Welcome to SocialOP',
+      'reset-password': 'Set a New Password | SocialOP'
     };
 
     document.title = titleMap[currentView] || 'SocialOP — Next-Gen Social Challenge Network';
@@ -128,6 +130,8 @@ const MainViewRouter: React.FC = () => {
         return <AuthView />;
       case 'onboarding':
         return <OnboardingView />;
+      case 'reset-password':
+        return <ResetPasswordView />;
       default:
         return <HomeView />;
     }

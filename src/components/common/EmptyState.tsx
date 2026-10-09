@@ -30,22 +30,22 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
     switch (variant) {
       case 'celebration':
         return {
-          background: 'linear-gradient(135deg, rgba(255, 184, 0, 0.07) 0%, rgba(255, 75, 141, 0.07) 100%)',
-          border: '1.5px dashed rgba(255, 184, 0, 0.45)',
-          glowColor: 'rgba(255, 184, 0, 0.35)'
+          background: 'linear-gradient(135deg, rgba(245, 158, 11, 0.08) 0%, rgba(236, 72, 153, 0.08) 100%)',
+          border: '1px dashed rgba(245, 158, 11, 0.4)',
+          glowColor: 'rgba(245, 158, 11, 0.3)'
         };
       case 'minimal':
         return {
           background: 'transparent',
-          border: '1px dashed var(--color-border)',
+          border: '1px dashed var(--border-subtle)',
           glowColor: 'transparent'
         };
       case 'orbit':
       default:
         return {
-          background: 'linear-gradient(135deg, rgba(109, 61, 245, 0.05) 0%, rgba(0, 240, 255, 0.03) 100%)',
-          border: '1.5px dashed rgba(109, 61, 245, 0.35)',
-          glowColor: 'rgba(109, 61, 245, 0.25)'
+          background: 'radial-gradient(ellipse at 50% 30%, rgba(109, 61, 245, 0.12) 0%, rgba(15, 12, 34, 0.6) 80%)',
+          border: '1px dashed rgba(109, 61, 245, 0.35)',
+          glowColor: 'rgba(109, 61, 245, 0.3)'
         };
     }
   };
@@ -61,32 +61,64 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
         alignItems: 'center',
         justifyContent: 'center',
         textAlign: 'center',
-        padding: variant === 'minimal' ? 'var(--space-8) var(--space-4)' : 'var(--space-12) var(--space-6)',
+        padding: variant === 'minimal' ? 'var(--space-8) var(--space-4)' : 'clamp(32px, 6vw, 48px) var(--space-6)',
         background: vStyles.background,
         borderRadius: 'var(--radius-2xl)',
         border: vStyles.border,
+        boxShadow: variant === 'minimal' ? 'none' : 'var(--shadow-card)',
         margin: 'var(--space-4) 0',
         position: 'relative',
         overflow: 'hidden',
+        backdropFilter: variant === 'minimal' ? 'none' : 'blur(16px)',
         ...style
       }}
     >
-      {/* Decorative cosmic glow ring for orbit variant */}
+      {/* Decorative cosmic concentric glow rings for orbit variant */}
       {variant === 'orbit' && (
-        <div
-          style={{
-            position: 'absolute',
-            width: '240px',
-            height: '240px',
-            borderRadius: '50%',
-            background: 'radial-gradient(circle, rgba(109, 61, 245, 0.1) 0%, transparent 70%)',
-            top: '50%',
-            left: '50%',
-            transform: 'translate(-50%, -60%)',
-            pointerEvents: 'none',
-            zIndex: 0
-          }}
-        />
+        <>
+          <div
+            style={{
+              position: 'absolute',
+              width: '280px',
+              height: '280px',
+              borderRadius: '50%',
+              border: '1px dashed rgba(109, 61, 245, 0.18)',
+              top: '50%',
+              left: '50%',
+              transform: 'translate(-50%, -55%)',
+              pointerEvents: 'none',
+              zIndex: 0
+            }}
+          />
+          <div
+            style={{
+              position: 'absolute',
+              width: '180px',
+              height: '180px',
+              borderRadius: '50%',
+              border: '1px solid rgba(109, 61, 245, 0.12)',
+              top: '50%',
+              left: '50%',
+              transform: 'translate(-50%, -55%)',
+              pointerEvents: 'none',
+              zIndex: 0
+            }}
+          />
+          <div
+            style={{
+              position: 'absolute',
+              width: '240px',
+              height: '240px',
+              borderRadius: '50%',
+              background: 'radial-gradient(circle, rgba(109, 61, 245, 0.15) 0%, transparent 70%)',
+              top: '50%',
+              left: '50%',
+              transform: 'translate(-50%, -55%)',
+              pointerEvents: 'none',
+              zIndex: 0
+            }}
+          />
+        </>
       )}
 
       {/* Floating Animated Icon */}
@@ -111,7 +143,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
           marginBottom: 'var(--space-2)',
           fontSize: variant === 'minimal' ? '1.25rem' : '1.45rem',
           fontWeight: 800,
-          color: 'var(--color-text-primary)',
+          color: 'var(--text-primary)',
           zIndex: 1
         }}
       >
@@ -123,7 +155,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
         style={{
           maxWidth: '440px',
           marginBottom: (actionText || secondaryActionText) ? 'var(--space-6)' : '0',
-          color: 'var(--color-text-secondary)',
+          color: 'var(--text-secondary)',
           fontSize: 'var(--text-sm)',
           lineHeight: 1.55,
           zIndex: 1

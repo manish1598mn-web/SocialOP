@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Sparkles,
   Check,
@@ -12,58 +12,72 @@ import {
 } from 'lucide-react';
 import { Button } from '../components/common/Button';
 import { OrbitLogo } from '../components/common/OrbitLogo';
+import { ChallengeLoopVisual } from '../components/common/ChallengeLoopVisual';
 import { useApp } from '../context/AppContext';
 import { useToast } from '../context/ToastContext';
-import type { AuthProvider } from '../types';
-import { PERSONA_AVATAR_PRESETS } from '../utils/personaAvatars';
+import type { AuthProvider, OnboardingMode } from '../types';
+import { PERSONA_AVATAR_PRESETS, type AvatarPreset } from '../utils/personaAvatars';
+import { INTEREST_CHIPS, interestLabel } from '../utils/interestChips';
+import { cloudAuthService } from '../services/cloudAuthService';
+import { isCloudConfigured } from '../services/supabaseClient';
 import { activateOnKey } from '../utils/a11y';
 
 type PersonaFilter = 'all' | 'viral' | 'live' | 'audio' | 'lifestyle' | 'tech';
 type Gender = 'prefer-not-to-say' | 'male' | 'female' | 'non-binary' | 'other';
 
-const INTEREST_CHIPS = [
-  { label: 'Funny', emoji: '😂', sample: 'Send an absurd out-of-context meme to a group chat and screenshot reaction' },
-  { label: 'Friends', emoji: '👫', sample: 'Challenge a friend to a 30-second thumb war or compliment challenge' },
-  { label: 'Creative', emoji: '🎨', sample: 'Draw a 15-second doodle of your current mood using whatever pen is near' },
-  { label: 'Social Media', emoji: '📱', sample: 'Post a 1-sentence hot take on Threads/X and watch the replies' },
-  { label: 'Random', emoji: '🎲', sample: 'Walk backwards for 10 paces outside while keeping a straight face' },
-  { label: 'Challenges', emoji: '🏆', sample: 'Hold a 60-second plank while listing 5 things you are grateful for' },
-  { label: 'Photography', emoji: '📸', sample: 'Find and capture an aesthetic reflection in water, glass, or sunglasses' },
-  { label: 'Video', emoji: '🎬', sample: 'Record a 5-second transition clip switching outfits to a trending beat' },
-  { label: 'Music', emoji: '🎵', sample: 'Hum a mystery song on your IG story and have followers guess the track' }
-];
+/** The gender values the wizard offers, for validating a prefill from the account. */
+const GENDERS: Gender[] = ['prefer-not-to-say', 'male', 'female', 'non-binary', 'other'];
 
+/**
+ * The pace options. Only `id`, `icon`, `label` and `pace` render.
+ *
+ * `xpReward: '+100 / +300 / +500+ XP per day'` and `desc: 'Fast rank climb & credit
+ * unlock'` used to sit on these entries and were pure decoration — `dailyGoal` is
+ * written by the wizard and read by nothing, so no daily XP accrues and no choice
+ * here unlocks anything. Kept, per the decision on §2/B8, as a stated preference
+ * with an honest note rather than deleted or made real.
+ */
 const DAILY_GOALS = [
   {
     id: 'casual',
     label: 'Casual Orbiter',
     pace: '1 mission / day',
-    xpReward: '+100 XP / day',
-    desc: 'Fun, low pressure daily habit',
     icon: '🟢'
   },
   {
     id: 'active',
     label: 'Trendsetter',
     pace: '2–3 missions / day',
-    xpReward: '+300 XP / day',
-    desc: 'Fast rank climb & credit unlock',
-    icon: '🟣',
-    recommended: true
+    icon: '🟣'
   },
   {
     id: 'streak_beast',
     label: 'Streak Beast',
     pace: '4+ missions / day',
-    xpReward: '+500+ XP / day',
-    desc: 'Top of leaderboard dominance',
     icon: '🔥'
   }
 ];
 
 export const OnboardingView: React.FC = () => {
-  const { signup, navigateTo, authReturnView, onboardingMeta } = useApp();
+  const { signup, navigateTo, authReturnView, onboardingMeta, user, updateUserProfile } = useApp();
   const { showToast } = useToast();
+
+  /**
+   * `complete` is the signup hand-off; `edit` is every visit after that.
+   *
+   * What this wizard used to do unconditionally was call
+   * `challengeService.signup()`, which mints a fresh `usr_<uuid>`. Reached from the
+   * always-visible footer link, that silently replaced a signed-in user's identity
+   * and orphaned them from their cloud account. Creating an account now happens only
+   * when there is genuinely no account to update (see `handleComplete`), and never in
+   * `edit` mode — which is what the footer link uses.
+   *
+   * The fallback when no mode is carried infers from the account rather than assuming
+   * "first run": a signed-in user reaching the wizard without one should see their
+   * own profile prefilled, not a blank identity form.
+   */
+  const mode: OnboardingMode = onboardingMeta.mode ?? (user.isGuest ? 'complete' : 'edit');
+  const isEdit = mode === 'edit';
 
   // Step state: 1: Identity, 2: Vibes & Goals
   const [step, setStep] = useState(1);
@@ -75,18 +89,69 @@ export const OnboardingView: React.FC = () => {
   // Auth provider carried from AuthView via typed context state (A96).
   const provider: AuthProvider = onboardingMeta.provider;
 
-  // Step 1: Identity fields
-  const [username, setUsername] = useState('');
-  const [displayName, setDisplayName] = useState('');
-  const [age, setAge] = useState<number>(18);
-  const [selectedAvatar, setSelectedAvatar] = useState(PERSONA_AVATAR_PRESETS[0]);
+  // Step 1: Identity fields.
+  //
+  // In `edit` mode every one of these starts from the account rather than from the
+  // literals below: the wizard is the profile editor on every visit after the first,
+  // and opening it with a blank identity would then save that blank over the real
+  // one. Lazy initialisers (not a sync effect) so the prefill cannot flash the
+  // defaults on the first paint.
+  const [username, setUsername] = useState(() => (
+    isEdit ? user.username : onboardingMeta.username ?? ''
+  ));
+  const [displayName, setDisplayName] = useState(() => (
+    isEdit ? user.displayName : onboardingMeta.displayName ?? ''
+  ));
+  const [age, setAge] = useState<number | null>(() => (isEdit ? user.age ?? null : 18));
+  const [selectedAvatar, setSelectedAvatar] = useState<AvatarPreset>(() => {
+    if (!isEdit) return PERSONA_AVATAR_PRESETS[0];
+    const match = PERSONA_AVATAR_PRESETS.find(p => p.url === user.avatar);
+    // An avatar from outside the preset set (Google's, or one set on another
+    // device) gets a preset-shaped stand-in carrying the real URL, so the studio
+    // shows the account's actual face as selected instead of reverting the user.
+    return match ?? { ...PERSONA_AVATAR_PRESETS[0], id: 'current', label: 'Current', url: user.avatar };
+  });
   const [personaFilter, setPersonaFilter] = useState<PersonaFilter>('all');
-  const [gender, setGender] = useState<Gender>('prefer-not-to-say');
-  const [bio, setBio] = useState(PERSONA_AVATAR_PRESETS[0].suggestedCatchphrase || 'Ready for social challenges! ✨');
+  const [gender, setGender] = useState<Gender>(() => (
+    isEdit && GENDERS.includes(user.gender as Gender) ? (user.gender as Gender) : 'prefer-not-to-say'
+  ));
+  const [bio, setBio] = useState(() => (
+    isEdit
+      ? user.bio || ''
+      : PERSONA_AVATAR_PRESETS[0].suggestedCatchphrase || 'Ready for social challenges! ✨'
+  ));
 
-  // Step 2: Vibes & Goals
-  const [selectedInterests, setSelectedInterests] = useState<string[]>(['Funny', 'Creative', 'Video']);
-  const [selectedGoal, setSelectedGoal] = useState<string>('active');
+  // Step 2: Vibes & Goals. Interests are stored as `ChallengeCategory` values, which
+  // is the shape the ranking engine reads and the shape `INITIAL_USER` already uses.
+  const [selectedInterests, setSelectedInterests] = useState<string[]>(() => (
+    isEdit && user.interests?.length ? user.interests : ['fun', 'creative', 'video']
+  ));
+  const [selectedGoal, setSelectedGoal] = useState<string>(() => (isEdit ? user.dailyGoal ?? 'active' : 'active'));
+
+  // A4: the username the account already holds is never "taken" from its own owner's
+  // point of view, so the availability check skips it rather than blocking the save.
+  const originalUsername = isEdit ? user.username : '';
+  const [usernameStatus, setUsernameStatus] = useState<'idle' | 'checking' | 'available' | 'taken' | 'unknown'>('idle');
+
+  // Debounced availability lookup. Only runs when the name is long enough to be a
+  // candidate, actually differs from the current one, and there is a table to ask —
+  // offline, `isUsernameAvailable` can only answer `null`, so running it would leave
+  // every keystroke parked on "Couldn't check" and tell the user nothing.
+  useEffect(() => {
+    const clean = username.trim().toLowerCase();
+    if (!isCloudConfigured() || clean.length < 2 || clean === originalUsername) {
+      setUsernameStatus('idle');
+      return;
+    }
+    let cancelled = false;
+    setUsernameStatus('checking');
+    const timer = setTimeout(async () => {
+      const free = await cloudAuthService.isUsernameAvailable(clean);
+      if (cancelled) return;
+      setUsernameStatus(free === null ? 'unknown' : free ? 'available' : 'taken');
+    }, 400);
+    return () => { cancelled = true; clearTimeout(timer); };
+  }, [username, originalUsername]);
 
   const toggleInterest = (interest: string) => {
     if (selectedInterests.includes(interest)) {
@@ -100,13 +165,20 @@ export const OnboardingView: React.FC = () => {
     }
   };
 
-  const canProceedStep1 = username.trim().length >= 2 && displayName.trim().length >= 1 && age >= 13;
+  // The gate is the gate. `age` is `number | null` so an emptied field blocks Next
+  // instead of being silently coerced to an affirmative 13, and the "username is
+  // taken" answer blocks it too — the alternative is a save that fails after the fact.
+  const ageOk = age !== null && age >= 13;
+  const usernameOk = username.trim().length >= 2 && usernameStatus !== 'taken';
+  const canProceedStep1 = usernameOk && displayName.trim().length >= 1 && ageOk;
   const canProceedStep2 = selectedInterests.length >= 1;
 
   const handleNext = () => {
     if (step === 1 && !canProceedStep1) {
-      if (age < 13) {
-        showToast('You must be at least 13 years old to join SocialOP', 'warning');
+      if (!ageOk) {
+        showToast('Enter your age — you must be at least 13 to join SocialOP', 'warning');
+      } else if (usernameStatus === 'taken') {
+        showToast('That username is taken. Please choose another.', 'warning');
       } else {
         showToast('Please enter a username and display name', 'warning');
       }
@@ -121,7 +193,7 @@ export const OnboardingView: React.FC = () => {
       setStep(step + 1);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } else {
-      handleComplete();
+      void handleComplete();
     }
   };
 
@@ -129,26 +201,84 @@ export const OnboardingView: React.FC = () => {
     if (step > 1) {
       setStep(step - 1);
       window.scrollTo({ top: 0, behavior: 'smooth' });
+    } else if (isEdit) {
+      // Nothing to go back to in edit mode — `auth` is the sign-in screen, and the
+      // user is already signed in.
+      navigateTo('profile');
     } else {
       navigateTo('auth');
     }
   };
 
-  const handleComplete = () => {
+  /**
+   * Saves the wizard's fields onto the account that already exists.
+   *
+   * This used to call `challengeService.signup()`, which REPLACES `user` with a new
+   * `usr_<uuid>` at 100 XP. Reached from the footer link by an already-signed-in
+   * user, that discarded their local progression and left `user.id` disagreeing with
+   * their cloud session, misdirecting every server-authoritative RPC.
+   *
+   * The split of responsibility is the same one §1/A4 established: fields with a
+   * `profiles` column go to the server, the rest are local-only and survive the
+   * merge because the cloud mappers omit them.
+   */
+  const handleComplete = async () => {
     const cleanUsername = username.trim().toLowerCase().replace(/[^a-z0-9_]/g, '') || 'challenger';
+    const cleanDisplayName = displayName.trim() || cleanUsername;
+    const cleanBio = bio.trim() || 'Ready for social challenges! ✨';
 
-    signup(provider, {
+    const hasCloudAccount = isCloudConfigured() && !user.isGuest;
+
+    if (!hasCloudAccount && !isEdit) {
+      // The offline build has no profile to complete — the wizard IS how a local
+      // account gets made, and this is the only remaining caller of `signup`. It
+      // cannot run in edit mode, which is what removed the data-loss path: the
+      // footer link reaches edit mode, and edit mode never replaces the user.
+      signup(provider, {
+        username: cleanUsername,
+        displayName: cleanDisplayName,
+        age: age ?? undefined,
+        gender,
+        interests: selectedInterests,
+        avatar: selectedAvatar.url,
+        bio: cleanBio,
+        dailyGoal: selectedGoal
+      });
+      showToast(`Welcome to SocialOP, @${cleanUsername}! 🎉 (+100 XP Welcome Bounty)`, 'success');
+      navigateTo(authReturnView || 'home');
+      return;
+    }
+
+    // Otherwise the account exists. Update it locally first — that is what the UI
+    // renders and it cannot fail — then push the server-owned subset.
+    updateUserProfile({
       username: cleanUsername,
-      displayName: displayName.trim() || cleanUsername,
-      age: Math.max(13, Number(age) || 18),
+      displayName: cleanDisplayName,
+      age: age ?? undefined,
       gender,
       interests: selectedInterests,
       avatar: selectedAvatar.url,
-      bio: bio.trim() || 'Ready for social challenges! ✨',
+      bio: cleanBio,
       dailyGoal: selectedGoal
     });
 
-    showToast(`Welcome to SocialOP, @${cleanUsername}! 🎉 (+100 XP Welcome Bounty)`, 'success');
+    if (hasCloudAccount) {
+      const res = await cloudAuthService.updateCloudProfile(user.id, {
+        username: cleanUsername,
+        displayName: cleanDisplayName,
+        avatarUrl: selectedAvatar.url,
+        bio: cleanBio
+      });
+      if (!res.success) {
+        // The local edit stands; the user is simply told it did not persist. The
+        // alternative — navigating away as if it saved — is the silent failure
+        // §1/A1 removed from account deletion.
+        showToast(res.error || 'Could not save your profile to the server.', 'danger');
+        return;
+      }
+    }
+
+    showToast(isEdit ? 'Profile updated ✨' : `Welcome to SocialOP, @${cleanUsername}! 🎉 (+100 XP Welcome Bounty)`, 'success');
     navigateTo(authReturnView || 'home');
   };
 
@@ -159,7 +289,7 @@ export const OnboardingView: React.FC = () => {
 
   // Helper for matched sample mission
   const activeSampleMission =
-    INTEREST_CHIPS.find(c => selectedInterests.includes(c.label))?.sample ||
+    INTEREST_CHIPS.find(c => selectedInterests.includes(c.category))?.sample ||
     'Post a 5-second creative clip and challenge a friend!';
 
   const currentGoalConfig = DAILY_GOALS.find(g => g.id === selectedGoal) || DAILY_GOALS[1];
@@ -333,15 +463,20 @@ export const OnboardingView: React.FC = () => {
       >
         <div>
           <div style={{ fontSize: '9.5px', fontWeight: 700, color: 'var(--color-text-muted)' }}>Rank</div>
-          <div style={{ fontSize: '12px', fontWeight: 800, color: 'var(--color-text-primary)', marginTop: '2px' }}>Level 1</div>
+          <div style={{ fontSize: '12px', fontWeight: 800, color: 'var(--color-text-primary)', marginTop: '2px' }}>Level {user.level}</div>
         </div>
         <div>
-          <div style={{ fontSize: '9.5px', fontWeight: 700, color: 'var(--color-text-muted)' }}>Welcome XP</div>
-          <div style={{ fontSize: '12px', fontWeight: 800, color: 'var(--color-primary)', marginTop: '2px' }}>+100 XP</div>
+          <div style={{ fontSize: '9.5px', fontWeight: 700, color: 'var(--color-text-muted)' }}>Total XP</div>
+          <div style={{ fontSize: '12px', fontWeight: 800, color: 'var(--color-primary)', marginTop: '2px' }}>{user.xp.toLocaleString()} XP</div>
         </div>
         <div>
           <div style={{ fontSize: '9.5px', fontWeight: 700, color: 'var(--color-text-muted)' }}>Streak Shield</div>
-          <div style={{ fontSize: '12px', fontWeight: 800, color: 'var(--color-success)', marginTop: '2px' }}>Active 🛡️</div>
+          {/* "Active" was wrong: `streakFrozen` starts false, so the shield is held,
+              not spent. The mechanic is real (`toggleStreakFreeze`, one on the
+              house at signup); only the label was describing the wrong state. */}
+          <div style={{ fontSize: '12px', fontWeight: 800, color: 'var(--color-success)', marginTop: '2px' }}>
+            {user.streakFreezeCount ?? 0} ready 🛡️
+          </div>
         </div>
       </div>
 
@@ -386,7 +521,7 @@ export const OnboardingView: React.FC = () => {
                   border: '1px solid rgba(109, 61, 245, 0.2)'
                 }}
               >
-                {item}
+                {interestLabel(item)}
               </span>
             ))
           ) : (
@@ -408,8 +543,10 @@ export const OnboardingView: React.FC = () => {
           paddingTop: '2px'
         }}
       >
-        <span>ENCRYPTED SOCIAL PASSPORT</span>
-        <span style={{ letterSpacing: '0.1em' }}>● ● ● ● 2026</span>
+        {/* Nothing here is encrypted and no credential number exists; "ENCRYPTED
+            SOCIAL PASSPORT" over a masked `● ● ● ●` implied both. */}
+        <span>CHALLENGER PASSPORT</span>
+        <span style={{ letterSpacing: '0.1em' }}>EST. {new Date().getFullYear()}</span>
       </div>
     </div>
   );
@@ -742,7 +879,7 @@ export const OnboardingView: React.FC = () => {
                 lineHeight: 1.2
               }}
             >
-              {step === 1 && 'Create your Profile'}
+              {step === 1 && (isEdit ? 'Your Profile' : 'Create your Profile')}
               {step === 2 && 'Preferences & Pace'}
             </h2>
             <p
@@ -851,18 +988,31 @@ export const OnboardingView: React.FC = () => {
                     >
                       Challenger Handle
                     </label>
-                    {username.trim().length >= 2 && (
+                    {/*
+                      This badge used to read "✓ Available" for any name of two
+                      characters or more, having checked nothing. `profiles` is
+                      world-readable, so the check is a real lookup — and the
+                      "couldn't check" state is kept distinct from "available",
+                      because treating an unreachable backend as a free name is how
+                      a collision turns into a failed save.
+                    */}
+                    {usernameStatus !== 'idle' && (
                       <span
                         style={{
                           fontSize: '11px',
                           fontWeight: 700,
-                          color: 'var(--color-success)',
+                          color: usernameStatus === 'available' ? 'var(--color-success)'
+                            : usernameStatus === 'taken' ? 'var(--color-danger)'
+                            : 'var(--color-text-muted)',
                           display: 'flex',
                           alignItems: 'center',
                           gap: '4px'
                         }}
                       >
-                        <Check size={13} strokeWidth={3} /> Available
+                        {usernameStatus === 'available' && (<><Check size={13} strokeWidth={3} /> Available</>)}
+                        {usernameStatus === 'taken' && 'Already taken'}
+                        {usernameStatus === 'checking' && 'Checking…'}
+                        {usernameStatus === 'unknown' && "Couldn't check"}
                       </span>
                     )}
                   </div>
@@ -989,20 +1139,30 @@ export const OnboardingView: React.FC = () => {
                   <div>
                     <div style={{ fontSize: '12.5px', fontWeight: 700, color: 'var(--color-text-primary)', display: 'flex', alignItems: 'center', gap: '6px' }}>
                       <span>🛡️</span>
-                      <span>Age Verification (13+ Compliance)</span>
+                      <span>Your Age (13+ to join)</span>
                     </div>
                     <div style={{ fontSize: '11px', color: 'var(--color-text-muted)', marginTop: '2px' }}>
-                      Required for safety compliance and age-appropriate mission feeds
+                      {/* Was "Required for safety compliance and age-appropriate
+                          mission feeds" — no feed is filtered by age anywhere, and
+                          the heading above claimed "Verification" of a self-report. */}
+                      You'll need to be at least 13. We take your word for it.
                     </div>
                   </div>
 
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                     <input
                       type="number"
+                      // min/max are hints to the spinner, not enforcement — the gate
+                      // is `ageOk`. `parseInt('')` is NaN, and the old `|| 13` turned
+                      // a cleared field into an affirmative 13, which is exactly what
+                      // the gate accepts. Empty must stay empty.
                       min={13}
                       max={120}
-                      value={age}
-                      onChange={e => setAge(parseInt(e.target.value) || 13)}
+                      value={age ?? ''}
+                      onChange={e => {
+                        const next = parseInt(e.target.value, 10);
+                        setAge(Number.isNaN(next) ? null : next);
+                      }}
                       className="input-field"
                       style={{
                         width: '75px',
@@ -1017,13 +1177,17 @@ export const OnboardingView: React.FC = () => {
                     <span
                       className="badge"
                       style={{
-                        backgroundColor: age >= 18 ? 'var(--color-success-bg)' : age >= 13 ? 'var(--color-primary-bg)' : 'rgba(239, 68, 68, 0.15)',
-                        color: age >= 18 ? 'var(--color-success)' : age >= 13 ? 'var(--color-primary)' : 'var(--color-danger)',
+                        backgroundColor: ageOk && (age as number) >= 18 ? 'var(--color-success-bg)' : ageOk ? 'var(--color-primary-bg)' : 'rgba(239, 68, 68, 0.15)',
+                        color: ageOk && (age as number) >= 18 ? 'var(--color-success)' : ageOk ? 'var(--color-primary)' : 'var(--color-danger)',
                         fontWeight: 800,
                         fontSize: '11px'
                       }}
                     >
-                      {age >= 18 ? '18+ Verified' : age >= 13 ? '13+ Verified' : 'Under 13'}
+                      {/* "Verified" described nothing — no check exists behind this
+                          field and none can. Say what it is: a declaration. */}
+                      {ageOk
+                        ? `${age}+ (self-declared)`
+                        : age === null ? 'Enter your age' : 'Under 13 — not able to join yet'}
                     </span>
                   </div>
                 </div>
@@ -1257,12 +1421,12 @@ export const OnboardingView: React.FC = () => {
 
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'clamp(6px, 1.5vw, 8px)' }}>
                     {INTEREST_CHIPS.map(chip => {
-                      const isSelected = selectedInterests.includes(chip.label);
+                      const isSelected = selectedInterests.includes(chip.category);
                       return (
                         <button
-                          key={chip.label}
+                          key={chip.category}
                           type="button"
-                          onClick={() => toggleInterest(chip.label)}
+                          onClick={() => toggleInterest(chip.category)}
                           className="chip-transition"
                           style={{
                             padding: '7px 12px',
@@ -1289,8 +1453,11 @@ export const OnboardingView: React.FC = () => {
 
                 {/* Daily Goal Selector */}
                 <div>
-                  <span style={{ fontSize: '12.5px', fontWeight: 700, color: 'var(--color-text-primary)', display: 'block', marginBottom: '8px' }}>
+                  <span style={{ fontSize: '12.5px', fontWeight: 700, color: 'var(--color-text-primary)', display: 'block', marginBottom: '2px' }}>
                     Target Daily Orbit Pace
+                  </span>
+                  <span style={{ fontSize: '10.5px', color: 'var(--color-text-muted)', display: 'block', marginBottom: '8px' }}>
+                    Sets your target only — nothing is scheduled or enforced yet.
                   </span>
                   <div className="daily-goals-grid">
                     {DAILY_GOALS.map(g => {
@@ -1349,6 +1516,14 @@ export const OnboardingView: React.FC = () => {
                     </div>
                   </div>
                 </div>
+
+                {/* Infinite Challenge Loop Visual (Phase 46) */}
+                <ChallengeLoopVisual
+                  compact
+                  activeStage="discover"
+                  title="How SocialOP Works"
+                  subtitle="Every mission follows the 8-stage orbital loop: Discover, Accept, Create, Submit, Verify, Complete, Challenge & Repeat!"
+                />
               </div>
             )}
           </div>
@@ -1374,7 +1549,7 @@ export const OnboardingView: React.FC = () => {
                 minHeight: '46px'
               }}
             >
-              {step === totalSteps ? 'Complete Setup 🚀' : 'Continue'}
+              {step === totalSteps ? (isEdit ? 'Save Changes' : 'Complete Setup 🚀') : 'Continue'}
             </Button>
           </div>
         </div>

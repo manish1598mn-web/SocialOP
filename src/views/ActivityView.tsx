@@ -5,15 +5,14 @@ import { realtimeFeedService } from '../services/realtimeFeedService';
 import { leaderboardService } from '../services/leaderboardService';
 import { formatRelativeTime } from '../utils/formatTime';
 import type { ActivityEvent, CommunityActivityEvent } from '../types';
-import { 
-  CheckCircle2, 
-  Sparkles, 
-  Trophy, 
-  Zap, 
-  Award, 
-  Radio, 
-  ArrowRight,
-  RefreshCw
+import {
+  CheckCircle2,
+  Sparkles,
+  Trophy,
+  Zap,
+  Award,
+  Radio,
+  ArrowRight
 } from 'lucide-react';
 import { useToast } from '../context/ToastContext';
 
@@ -27,32 +26,32 @@ export const ActivityView: React.FC = () => {
   const [activeStreamTab, setActiveStreamTab] = useState<StreamTab>('community');
   const [historyFilter, setHistoryFilter] = useState<HistoryFilter>('all');
   const [communityEvents, setCommunityEvents] = useState<CommunityActivityEvent[]>([]);
-  const [activeCount, setActiveCount] = useState<number>(0);
 
   useEffect(() => {
     const unsubscribe = realtimeFeedService.subscribe((events) => {
       setCommunityEvents(events);
-      setActiveCount(realtimeFeedService.getActiveChallengersCount());
     });
     return unsubscribe;
   }, []);
 
   const handleReact = (eventId: string, type: 'fire' | 'cheer' | 'hype' = 'fire') => {
     const updated = realtimeFeedService.reactToEvent(eventId, type);
-    showToast('🔥 Fire reaction sent!', 'info', { duration: 1800 });
-    // Progress the "Community Cheerleader" daily quest (quest_03) only when a
-    // reaction is newly added (not toggled off).
-    if (updated?.userReacted?.[type]) {
-      leaderboardService.recordQuestSignal('quest_03');
-    }
-  };
 
-  const handleTriggerSim = () => {
-    const ev = realtimeFeedService.triggerManualSimulation();
-    if (ev) {
-      showToast(`New Live Event from ${ev.challengerName}! 🚀`, 'info');
+    // Three outcomes, and the toast used to announce the first for all of them: the
+    // button is a toggle, so a second press removes the reaction, and an event that has
+    // left the feed answers `undefined`. Saying "sent!" either way told the user a
+    // reaction had been recorded when nothing had (§10).
+    if (!updated) {
+      showToast('That activity is no longer in the feed.', 'warning');
+      return;
+    }
+    if (updated.userReacted?.[type]) {
+      showToast('🔥 Fire reaction sent!', 'info', { duration: 1800 });
+      // Progress the "Community Cheerleader" daily quest (quest_03) only when a
+      // reaction is newly added (not toggled off).
+      leaderboardService.recordQuestSignal('quest_03');
     } else {
-      showToast('No demo community activity available yet.', 'info');
+      showToast('Reaction removed', 'info', { duration: 1800 });
     }
   };
 
@@ -84,23 +83,12 @@ export const ActivityView: React.FC = () => {
     <div style={{ maxWidth: '820px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 'var(--space-6)', paddingBottom: '80px' }}>
       {/* Top Header & Metrics Ribbon */}
       <div>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', marginBottom: 'var(--space-4)' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <span style={{ fontSize: '1.4rem' }}>⚡</span>
-            <h1 className="text-h1" style={{ margin: 0 }}>Activity</h1>
-          </div>
-
-          <button
-            onClick={handleTriggerSim}
-            className="btn btn-secondary btn-sm"
-            style={{ borderRadius: 'var(--radius-full)', gap: '6px', fontSize: '11px', fontWeight: 800 }}
-          >
-            <RefreshCw size={13} />
-            <span>Simulate Action</span>
-          </button>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: 'var(--space-4)' }}>
+          <span style={{ fontSize: '1.4rem' }}>⚡</span>
+          <h1 className="text-h1" style={{ margin: 0 }}>Activity</h1>
         </div>
 
-        {/* Live Overview Stats Ribbon */}
+        {/* Overview Stats Ribbon */}
         <div
           style={{
             display: 'grid',
@@ -113,16 +101,6 @@ export const ActivityView: React.FC = () => {
             boxShadow: 'var(--shadow-sm)'
           }}
         >
-          <div>
-            <div className="text-caption">ACTIVE NOW</div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '2px' }}>
-              <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: 'var(--color-success)', display: 'inline-block' }} className="anim-badge-pulse" />
-              <span style={{ fontWeight: 800, fontSize: '1.25rem', color: 'var(--color-text-primary)' }}>
-                {activeCount.toLocaleString()}
-              </span>
-            </div>
-          </div>
-
           <div>
             <div className="text-caption">SOCIAL XP</div>
             <div style={{ fontWeight: 800, fontSize: '1.25rem', color: 'var(--color-primary)', marginTop: '2px' }}>
@@ -176,8 +154,8 @@ export const ActivityView: React.FC = () => {
             transition: 'all 0.15s ease'
           }}
         >
-          <Radio size={16} color={activeStreamTab === 'community' ? 'var(--color-success)' : undefined} className={activeStreamTab === 'community' ? 'anim-badge-pulse' : ''} />
-          <span>Live Community Pulse ({communityEvents.length})</span>
+          <Radio size={16} />
+          <span>Community Pulse ({communityEvents.length})</span>
         </button>
 
         <button
@@ -205,9 +183,22 @@ export const ActivityView: React.FC = () => {
         </button>
       </div>
 
-      {/* TAB 1: LIVE COMMUNITY PULSE */}
+      {/* TAB 1: COMMUNITY PULSE */}
       {activeStreamTab === 'community' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
+          {communityEvents.length === 0 && (
+            // This tab is empty in every build that ships today: the feed's only supplier
+            // was the simulation §10 removed, so there is nothing to list and nothing the
+            // user can do about it. An unexplained blank column reads as a loading
+            // failure, so it says which of the two it is.
+            <EmptyState
+              variant="orbit"
+              icon="🌌"
+              title="No community pulse yet"
+              description="This feed fills when other people's challenges complete and reach this device. This build has no connection to other players, so it stays quiet — your own activity is in the Your History tab."
+            />
+          )}
+
           {communityEvents.map((event) => (
             <div
               key={event.id}
@@ -334,7 +325,9 @@ export const ActivityView: React.FC = () => {
                     title="Send Fire"
                   >
                     <span>🔥</span>
-                    <span>{event.reactions.fire + (event.reactions.cheer || 0) + (event.reactions.hype || 0)}</span>
+                    {/* The fire count, not the sum of all three: this is the only reaction
+                        control on the card, and it sits under a flame (§10). */}
+                    <span>{event.reactions.fire}</span>
                   </button>
                 </div>
 
@@ -463,7 +456,11 @@ export const ActivityView: React.FC = () => {
         </div>
       )}
 
-      {activities.length === 0 && communityEvents.length === 0 && (
+      {/* The personal tab's own empty state. It used to fire whenever *either* stream was
+          empty, which meant a user with any history who opened the community tab got the
+          blank column above plus this log-shaped message underneath (§10). Each tab now
+          explains its own absence. */}
+      {activeStreamTab === 'personal' && activities.length === 0 && (
         <EmptyState
           variant="orbit"
           icon="🌙"

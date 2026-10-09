@@ -18,6 +18,18 @@ export const ChallengeAnalyticsModal: React.FC<ChallengeAnalyticsModalProps> = (
 }) => {
   const analytics = challengeService.getChallengeAnalytics(challenge.id);
 
+  // The real skip breakdown, from the dump records that carry the reason the
+  // challenger actually picked. This panel used to render a hardcoded triple —
+  // "Not comfortable / Wrong platform 45%", "Too difficult / Not enough time 35%",
+  // "Looking for different vibe 20%" — over a `dumpReasonsBreakdown` that was
+  // already in scope two lines above, showing the same fabricated 45/35/20 for every
+  // challenge regardless of its history (§8.2). "Not enough time" and "looking for a
+  // different vibe" are not even selectable reasons.
+  const dumpEntries = Object.entries(analytics.dumpReasonsBreakdown)
+    .filter(([, count]) => count > 0)
+    .sort(([, a], [, b]) => b - a);
+  const totalDumpReasons = dumpEntries.reduce((sum, [, count]) => sum + count, 0);
+
   return (
     <Modal isOpen={isOpen} onClose={onClose} labelledBy="challenge-analytics-title" contentStyle={{ maxWidth: '540px' }}>
         {/* Header */}
@@ -126,18 +138,23 @@ export const ChallengeAnalyticsModal: React.FC<ChallengeAnalyticsModalProps> = (
               fontSize: 'var(--text-xs)'
             }}
           >
-            <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--color-text-secondary)' }}>
-              <span>Not comfortable / Wrong platform</span>
-              <span style={{ fontWeight: 700 }}>45%</span>
-            </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--color-text-secondary)' }}>
-              <span>Too difficult / Not enough time</span>
-              <span style={{ fontWeight: 700 }}>35%</span>
-            </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--color-text-secondary)' }}>
-              <span>Looking for different vibe</span>
-              <span style={{ fontWeight: 700 }}>20%</span>
-            </div>
+            {totalDumpReasons === 0 ? (
+              <span style={{ color: 'var(--color-text-muted)' }}>
+                No one has skipped this challenge yet, so there are no reasons to report.
+              </span>
+            ) : (
+              dumpEntries.map(([reason, count]) => (
+                <div
+                  key={reason}
+                  style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--color-text-secondary)' }}
+                >
+                  <span>{reason}</span>
+                  <span style={{ fontWeight: 700 }}>
+                    {Math.round((count / totalDumpReasons) * 100)}% ({count})
+                  </span>
+                </div>
+              ))
+            )}
           </div>
         </div>
 

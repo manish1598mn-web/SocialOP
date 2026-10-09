@@ -65,11 +65,11 @@ export const ReportModal: React.FC<ReportModalProps> = ({
 
     if (activeTab === 'challenge' && challenge) {
       challengeService.reportChallenge(challenge.id, selectedReason as ReportReason, details.trim());
-      showToast('Challenge report submitted. Our team will review this promptly.', 'info', { icon: '🛡️' });
+      showToast('Challenge report saved on this device.', 'info', { icon: '🛡️' });
     } else if (activeTab === 'user' && (targetUser || challenge)) {
       const uId = targetUser?.id || challenge?.creatorId || 'unknown';
       challengeService.reportUser(uId, selectedReason as UserReportReason, details.trim());
-      showToast('User report submitted. Thank you for keeping SocialOP safe.', 'info', { icon: '🛡️' });
+      showToast('User report saved on this device.', 'info', { icon: '🛡️' });
     }
 
     setSubmitted(true);
@@ -232,9 +232,10 @@ export const ReportModal: React.FC<ReportModalProps> = ({
             >
               <Check size={32} color="var(--color-success)" />
             </div>
-            <h4 className="text-h3" style={{ marginBottom: '8px' }}>Report Received</h4>
+            <h4 className="text-h3" style={{ marginBottom: '8px' }}>Report Saved</h4>
             <p className="text-body-sm" style={{ color: 'var(--color-text-secondary)' }}>
-              Thank you for helping protect our community. Our safety team will review this report within 24 hours.
+              Your report is saved on this device. This build has no moderation team: nothing is
+              sent to a server and no one reviews it.
             </p>
           </div>
         ) : (

@@ -1,6 +1,7 @@
 import React, { useState, useRef, useCallback } from 'react';
 import type { Challenge, DumpFeedbackReason } from '../../types';
 import { ParticipationStats } from './ParticipationStats';
+import { SocialGravityBadge } from './SocialGravityBadge';
 import { Button } from '../common/Button';
 import { MoreVertical, Share2, ShieldAlert, Check, RotateCcw } from 'lucide-react';
 import { ShareModal } from '../common/ShareModal';
@@ -13,7 +14,6 @@ interface ChallengeHeroCardProps {
   animState: 'idle' | 'dumping' | 'entering' | 'accepting';
   matchBadge?: string;
   matchReason?: string;
-  matchScore?: number;
   bucket?: string;
 }
 
@@ -24,7 +24,6 @@ export const ChallengeHeroCard: React.FC<ChallengeHeroCardProps> = ({
   animState,
   matchBadge,
   matchReason,
-  matchScore: _matchScore,
   bucket
 }) => {
   const [showShare, setShowShare] = useState(false);
@@ -140,8 +139,8 @@ export const ChallengeHeroCard: React.FC<ChallengeHeroCardProps> = ({
           borderRadius: 'var(--radius-2xl)',
           border: `1.5px solid ${cardBorderColor}`,
           background: acceptFlash
-            ? 'linear-gradient(180deg, #E8FDF5 0%, #F0FFF8 100%)'
-            : 'linear-gradient(180deg, #FFFFFF 0%, #FAF9FE 100%)',
+            ? 'linear-gradient(180deg, rgba(16, 185, 129, 0.15) 0%, rgba(16, 185, 129, 0.04) 100%)'
+            : 'var(--bg-surface-elevated)',
           boxShadow: acceptFlash
             ? '0 0 40px rgba(16, 185, 129, 0.2), var(--shadow-xl)'
             : 'var(--shadow-xl)',
@@ -247,6 +246,11 @@ export const ChallengeHeroCard: React.FC<ChallengeHeroCardProps> = ({
             >
               #{challenge.category}
             </span>
+            <SocialGravityBadge
+              acceptedCount={challenge.acceptedCount}
+              completedCount={challenge.completedCount}
+              isTrending={challenge.isTrending}
+            />
             {matchBadge && (
               <span
                 style={{

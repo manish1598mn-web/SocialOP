@@ -1,39 +1,16 @@
-import type { CommunityActivityEvent, SocialPlatform } from '../types';
+import type { CommunityActivityEvent } from '../types';
 import { challengeService } from './challengeService';
 
 type FeedListener = (events: CommunityActivityEvent[], newEvent?: CommunityActivityEvent) => void;
 
 const INITIAL_COMMUNITY_EVENTS: CommunityActivityEvent[] = [];
 
-const SIMULATED_POOL: Array<{
-  challengerName: string;
-  challengerHandle: string;
-  challengerAvatar: string;
-  type: CommunityActivityEvent['type'];
-  challengeId: string;
-  challengeTitle: string;
-  platform: SocialPlatform;
-  xpEarned?: number;
-  badge?: string;
-}> = [];
-
 class RealtimeFeedService {
   private events: CommunityActivityEvent[] = [...INITIAL_COMMUNITY_EVENTS];
   private listeners: FeedListener[] = [];
-  private simulationInterval: ReturnType<typeof setInterval> | null = null;
-  private isSimulating: boolean = false;
-  private activeChallengersCount: number = 0;
-
-  constructor() {
-    // Clean initial state without simulated fake accounts
-  }
 
   public getEvents(): CommunityActivityEvent[] {
     return [...this.events];
-  }
-
-  public getActiveChallengersCount(): number {
-    return this.activeChallengersCount;
   }
 
   public subscribe(listener: FeedListener): () => void {
@@ -50,14 +27,19 @@ class RealtimeFeedService {
     this.listeners.forEach(listener => listener(current, newEvent));
   }
 
+  /**
+   * The service's write path — the seam a real feed would arrive through.
+   *
+   * It has no production caller today: the feed's only supplier was the simulation this
+   * section deleted, so the community pulse stays empty (§10). Kept rather than deleted
+   * because whether this service should exist at all is a separate question (§14), and
+   * because it is how the view that renders an event is exercised.
+   */
   public addEvent(event: CommunityActivityEvent, notifyNotificationCenter: boolean = false) {
     this.events.unshift(event);
     if (this.events.length > 50) {
       this.events.pop();
     }
-    // Reflect the real number of events observed this session — no fabricated
-    // random "active users" growth (register D11). Full rework in Phase 2.
-    this.activeChallengersCount = this.events.length;
 
     if (notifyNotificationCenter) {
       // Post to challengeService notifications if relevant
@@ -95,58 +77,6 @@ class RealtimeFeedService {
 
     this.notify();
     return event;
-  }
-
-  private buildSimulatedEvent(idPrefix: string): CommunityActivityEvent | null {
-    // The simulation pool is intentionally empty (no fabricated community
-    // activity). Guard against it so we never spread `undefined` into a typed
-    // event, which previously produced malformed feed entries and an
-    // "undefined completed a challenge!" notification (register A7/A8).
-    if (SIMULATED_POOL.length === 0) return null;
-    const template = SIMULATED_POOL[Math.floor(Math.random() * SIMULATED_POOL.length)];
-    return {
-      id: `${idPrefix}_${crypto.randomUUID()}`,
-      ...template,
-      timestamp: new Date().toISOString(),
-      reactions: { fire: 0, cheer: 0, hype: 0 }
-    };
-  }
-
-  public toggleSimulation(): boolean {
-    if (this.isSimulating) {
-      this.stopSimulation();
-    } else {
-      this.startSimulation();
-    }
-    return this.isSimulating;
-  }
-
-  public isSimulationActive(): boolean {
-    return this.isSimulating;
-  }
-
-  public startSimulation() {
-    if (this.simulationInterval) return;
-    this.isSimulating = true;
-
-    this.simulationInterval = setInterval(() => {
-      const newEvent = this.buildSimulatedEvent('comm_sim');
-      if (newEvent) this.addEvent(newEvent, false);
-    }, 22000);
-  }
-
-  public stopSimulation() {
-    if (this.simulationInterval) {
-      clearInterval(this.simulationInterval);
-      this.simulationInterval = null;
-    }
-    this.isSimulating = false;
-  }
-
-  public triggerManualSimulation(): CommunityActivityEvent | null {
-    const newEvent = this.buildSimulatedEvent('comm_manual');
-    if (newEvent) this.addEvent(newEvent, true);
-    return newEvent;
   }
 }
 

@@ -250,7 +250,7 @@ export const AiChallengeGenerator: React.FC<AiChallengeGeneratorProps> = ({
           </div>
         </div>
 
-        {/* Safety & Moderation Trust Guarantee Badge */}
+        {/* Safety Screen Scope Note */}
         <div
           style={{
             display: 'flex',
@@ -271,20 +271,24 @@ export const AiChallengeGenerator: React.FC<AiChallengeGeneratorProps> = ({
               Basic safety keyword screen — please review ideas before publishing
             </span>
           </div>
-          <span style={{ fontSize: '10px', fontWeight: 800, color: 'var(--color-primary)' }}>
-            v2.4
-          </span>
+          {/* A "v2.4" badge sat here. Nothing in the app read it, it tracked nothing, and it
+              was already drifting from package.json's version — a third place to keep in
+              step with no reader (§8.3). */}
         </div>
 
         {/* Suggestions List */}
         {loading ? (
           <div style={{ textAlign: 'center', padding: 'var(--space-8) 0' }}>
             <Wand2 size={36} color="var(--color-primary)" className="anim-pulse" style={{ margin: '0 auto 12px' }} />
+            {/* Was "Cooking up high-engagement challenge concepts..." / "Synthesizing viral
+                hooks and safety clearance" — two lines that describe a generative model.
+                There is none: this is a local `AI_IDEAS_DATABASE` filtered and scored in the
+                browser, as the dialog's own subtitle says (§8.3). */}
             <p className="text-body-sm" style={{ fontWeight: 700, color: 'var(--color-text-primary)' }}>
-              Cooking up high-engagement challenge concepts...
+              Searching the curated idea library...
             </p>
             <p className="text-caption" style={{ color: 'var(--color-text-muted)' }}>
-              Synthesizing viral hooks and safety clearance
+              Matching your prompt against the ideas in SocialOP
             </p>
           </div>
         ) : suggestions.length > 0 ? (

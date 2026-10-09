@@ -21,8 +21,9 @@ export const CreatorTierCard: React.FC<CreatorTierCardProps> = ({ tierInfo }) =>
       style={{
         padding: 'clamp(18px, 3vw, 24px)',
         borderRadius: 'var(--radius-xl)',
-        background: 'var(--color-surface)',
-        border: '1.5px solid var(--color-border)',
+        background: 'var(--bg-surface-elevated)',
+        border: '1px solid var(--border-subtle)',
+        boxShadow: 'var(--shadow-card)',
         display: 'flex',
         flexDirection: 'column',
         gap: '16px',
@@ -32,37 +33,67 @@ export const CreatorTierCard: React.FC<CreatorTierCardProps> = ({ tierInfo }) =>
       {/* Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <Award size={18} color={tierInfo.color} />
-          <h3 className="text-h3" style={{ margin: 0, fontSize: '1.1rem' }}>
+          <div
+            style={{
+              width: '28px',
+              height: '28px',
+              borderRadius: '50%',
+              background: `${tierInfo.color}25`,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              border: `1px solid ${tierInfo.color}50`
+            }}
+          >
+            <Award size={16} color={tierInfo.color} />
+          </div>
+          <h3 className="text-h3" style={{ margin: 0, fontSize: '1.1rem', color: 'var(--text-primary)' }}>
             Creator Tier Progression
           </h3>
         </div>
 
         <span
           style={{
-            padding: '3px 9px',
-            borderRadius: '999px',
-            background: `${tierInfo.color}20`,
+            padding: '3px 10px',
+            borderRadius: 'var(--radius-full)',
+            background: `${tierInfo.color}18`,
             color: tierInfo.color,
             fontSize: '11px',
             fontWeight: 800,
-            border: `1px solid ${tierInfo.color}40`
+            border: `1px solid ${tierInfo.color}45`,
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '4px'
           }}
         >
-          {tierInfo.badgeEmoji} {tierInfo.label}
+          <span>{tierInfo.badgeEmoji}</span>
+          <span>{tierInfo.label}</span>
         </span>
       </div>
 
-      {/* Tier Steps Row */}
+      {/* Tier Steps Row with Connecting Milestone Track */}
       <div
         style={{
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
           position: 'relative',
-          padding: '8px 4px'
+          padding: '8px 6px'
         }}
       >
+        {/* Background Track Line */}
+        <div
+          style={{
+            position: 'absolute',
+            top: '26px',
+            left: '24px',
+            right: '24px',
+            height: '2px',
+            background: 'var(--border-subtle)',
+            zIndex: 1
+          }}
+        />
+
         {ALL_TIERS.map(t => {
           const isCurrent = t.tier === tierInfo.tier;
           const isPassed = tierInfo.currentScore >= t.min;
@@ -74,41 +105,41 @@ export const CreatorTierCard: React.FC<CreatorTierCardProps> = ({ tierInfo }) =>
                 display: 'flex',
                 flexDirection: 'column',
                 alignItems: 'center',
-                gap: '4px',
+                gap: '6px',
                 zIndex: 2
               }}
             >
               <div
                 style={{
-                  width: isCurrent ? '36px' : '28px',
-                  height: isCurrent ? '36px' : '28px',
+                  width: isCurrent ? '38px' : '28px',
+                  height: isCurrent ? '38px' : '28px',
                   borderRadius: '50%',
                   background: isCurrent 
                     ? tierInfo.color 
                     : isPassed 
-                    ? 'var(--color-primary-bg)' 
-                    : 'var(--color-bg)',
+                    ? 'var(--accent-purple)' 
+                    : 'var(--bg-surface-elevated)',
                   border: isCurrent 
-                    ? `3px solid var(--color-surface)` 
+                    ? '3px solid var(--bg-surface-elevated)' 
                     : isPassed 
-                    ? '1.5px solid var(--color-primary)' 
-                    : '1px solid var(--color-border)',
-                  color: isCurrent ? 'white' : 'inherit',
+                    ? '1.5px solid var(--accent-purple)' 
+                    : '1.5px solid var(--border-subtle)',
+                  color: isCurrent || isPassed ? '#ffffff' : 'var(--text-muted)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
                   fontSize: isCurrent ? '16px' : '12px',
-                  boxShadow: isCurrent ? `0 0 16px ${tierInfo.color}60` : 'none',
-                  transition: 'all 0.2s ease'
+                  boxShadow: isCurrent ? `0 0 18px ${tierInfo.color}80, 0 0 6px ${tierInfo.color}` : 'none',
+                  transition: 'var(--transition-fast)'
                 }}
               >
                 {t.emoji}
               </div>
               <span
                 style={{
-                  fontSize: '10px',
+                  fontSize: '10.5px',
                   fontWeight: isCurrent ? 800 : 600,
-                  color: isCurrent ? tierInfo.color : 'var(--color-text-secondary)'
+                  color: isCurrent ? tierInfo.color : isPassed ? 'var(--text-primary)' : 'var(--text-muted)'
                 }}
               >
                 {t.label}
@@ -121,21 +152,21 @@ export const CreatorTierCard: React.FC<CreatorTierCardProps> = ({ tierInfo }) =>
       {/* Progress Bar to Next Tier */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', fontWeight: 700 }}>
-          <span style={{ color: 'var(--color-text-secondary)' }}>
-            Score: <strong style={{ color: 'var(--color-text-primary)' }}>{tierInfo.currentScore} / {tierInfo.nextTierMinScore}</strong>
+          <span style={{ color: 'var(--text-secondary)' }}>
+            Creator Score: <strong style={{ color: 'var(--text-primary)' }}>{tierInfo.currentScore} / {tierInfo.nextTierMinScore}</strong>
           </span>
-          <span style={{ color: tierInfo.color }}>
+          <span style={{ color: tierInfo.color, fontWeight: 800 }}>
             {tierInfo.progressPercent}% towards next rank
           </span>
         </div>
 
-        <div style={{ width: '100%', height: '8px', borderRadius: '999px', background: 'var(--color-border)', overflow: 'hidden' }}>
+        <div style={{ width: '100%', height: '8px', borderRadius: 'var(--radius-full)', background: 'var(--border-subtle)', overflow: 'hidden' }}>
           <div
             style={{
-              width: `${Math.min(100, Math.max(8, tierInfo.progressPercent))}%`,
+              width: `${Math.min(100, tierInfo.progressPercent)}%`,
               height: '100%',
-              background: `linear-gradient(90deg, ${tierInfo.color} 0%, var(--color-pink) 100%)`,
-              borderRadius: '999px',
+              background: `linear-gradient(90deg, ${tierInfo.color} 0%, var(--accent-magenta) 100%)`,
+              borderRadius: 'var(--radius-full)',
               transition: 'width 0.4s ease'
             }}
           />
@@ -145,7 +176,8 @@ export const CreatorTierCard: React.FC<CreatorTierCardProps> = ({ tierInfo }) =>
       {/* Tier Benefits List */}
       <div
         style={{
-          background: 'var(--color-bg)',
+          background: 'var(--bg-surface-glass)',
+          border: '1px solid var(--border-subtle)',
           borderRadius: 'var(--radius-lg)',
           padding: '12px 16px',
           display: 'flex',
@@ -153,14 +185,14 @@ export const CreatorTierCard: React.FC<CreatorTierCardProps> = ({ tierInfo }) =>
           gap: '8px'
         }}
       >
-        <div style={{ fontSize: '11px', fontWeight: 800, color: 'var(--color-text-secondary)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+        <div style={{ fontSize: '11px', fontWeight: 800, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
           CURRENT TIER PERKS
         </div>
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '6px' }}>
           {tierInfo.benefits.map((benefit, i) => (
-            <div key={i} style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: 'var(--color-text-primary)' }}>
-              <Check size={14} color="#10B981" strokeWidth={2.5} />
+            <div key={i} style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: 'var(--text-primary)' }}>
+              <Check size={14} color="var(--accent-green)" strokeWidth={2.5} />
               <span>{benefit}</span>
             </div>
           ))}

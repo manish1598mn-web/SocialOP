@@ -1,20 +1,25 @@
 import React from 'react';
 import { useApp } from '../../context/AppContext';
+import { useToast } from '../../context/ToastContext';
 import type { AppView, ChallengeCategory } from '../../types';
-import { 
-  Home, 
-  Compass, 
-  Plus, 
-  Camera, 
-  Target, 
-  User as UserIcon, 
-  Lock,
+import {
+  Home,
+  Compass,
+  Plus,
+  Camera,
+  Target,
   Trophy,
   Settings,
-  Sparkles
+  Flame,
+  Snowflake,
+  LogIn
 } from 'lucide-react';
 
+import { calculateLevel } from '../../services/gamificationService';
+import { challengeService } from '../../services/challengeService';
+import { leaderboardService } from '../../services/leaderboardService';
 import { activateOnKey } from '../../utils/a11y';
+import { CATEGORY_FILTERS } from '../../utils/challengeCategories';
 
 interface NavItem {
   view: AppView;
@@ -23,38 +28,62 @@ interface NavItem {
   badge?: string;
 }
 
-const CATEGORIES: { id: ChallengeCategory | 'all'; label: string; emoji: string }[] = [
-  { id: 'all', label: 'All', emoji: '✦' },
-  { id: 'fun', label: 'Fun', emoji: '😂' },
-  { id: 'social', label: 'Social', emoji: '🌟' },
-  { id: 'friends', label: 'Friends', emoji: '👥' },
-  { id: 'conversation', label: 'Banter', emoji: '💬' },
-  { id: 'photo', label: 'Photo', emoji: '📸' },
-  { id: 'video', label: 'Video', emoji: '🎥' },
-  { id: 'creative', label: 'Creative', emoji: '✨' },
-  { id: 'random', label: 'Random', emoji: '🎲' }
-];
-
+/**
+ * Desktop "Orbit Command Rail".
+ *
+ * Large-screen only (CSS hides it below 768px, where BottomNav takes over). The
+ * redesign is deliberately sectioned like a command deck — Navigate, Momentum,
+ * Categories, and an identity dock — and every figure in it comes from the same
+ * services the rest of the app reads (`calculateLevel` and the streak fields on
+ * the user), so nothing here is decoration that could drift from the truth.
+ * Styling and interaction states live in main.css
+ * (`.sidebar-*` classes) so hover, focus-visible and active are real CSS instead
+ * of inline mouse handlers, and the item marked active carries `aria-current`.
+ */
 export const Sidebar: React.FC = () => {
-  const { 
-    currentView, 
-    navigateTo, 
-    user, 
-    isGuest, 
-    selectedCategory, 
-    setSelectedCategory, 
-    requireAuth 
+  const {
+    currentView,
+    navigateTo,
+    user,
+    isGuest,
+    selectedCategory,
+    setSelectedCategory,
+    requireAuth,
+    refreshData
   } = useApp();
+  const { showToast } = useToast();
+
+  const levelInfo = calculateLevel(user.xp);
+  const multiplier = challengeService.getStreakMultiplier();
+  const isFrozen = !!user.streakFrozen;
+  const freezeCount = user.streakFreezeCount ?? 1;
+
+  // Where the running streak sits inside its current 7-day milestone cycle.
+  // Derived, not invented: day k of the cycle the very next day continues.
+  const streakWeekDay = user.streakDays > 0 ? ((user.streakDays - 1) % 7) + 1 : 0;
+
+  const handleToggleFreeze = () => {
+    if (isGuest) {
+      requireAuth();
+      return;
+    }
+
+    const res = challengeService.toggleStreakFreeze();
+    if (res.success) {
+      showToast(res.isFrozen ? '🧊 Streak Freeze armed! 24h protection active.' : 'Streak Freeze disarmed.', 'info');
+      refreshData();
+    } else {
+      showToast('No streak freezes available. Earn more with milestones!', 'warning');
+    }
+  };
 
   const NAV_ITEMS: NavItem[] = [
-    { view: 'home', label: 'Home', icon: <Home size={18} /> },
-    { view: 'discovery', label: 'Explore', icon: <Compass size={18} /> },
-    { view: 'showcase', label: 'Showcase', icon: <Camera size={18} />, badge: 'PROOFS' },
-    { view: 'leaderboard', label: 'Leaderboard', icon: <Trophy size={18} /> },
-    { view: 'create', label: 'Create', icon: <Plus size={18} strokeWidth={2.5} /> },
-    { view: 'my-challenges', label: 'My Orbit', icon: <Target size={18} /> },
-    { view: 'profile', label: 'Profile', icon: <UserIcon size={18} /> },
-    { view: 'settings', label: 'Settings', icon: <Settings size={18} /> }
+    { view: 'home', label: 'Home', icon: <Home size={17} /> },
+    { view: 'discovery', label: 'Explore', icon: <Compass size={17} /> },
+    { view: 'showcase', label: 'Showcase', icon: <Camera size={17} />, badge: 'PROOFS' },
+    { view: 'leaderboard', label: 'Leaderboard', icon: <Trophy size={17} /> },
+    { view: 'create', label: 'Create', icon: <Plus size={17} strokeWidth={2.5} /> },
+    { view: 'my-challenges', label: 'My Orbit', icon: <Target size={17} /> }
   ];
 
   const handleCategoryClick = (catId: ChallengeCategory | 'all') => {
@@ -65,223 +94,177 @@ export const Sidebar: React.FC = () => {
   };
 
   return (
-    <aside className="desktop-sidebar">
-      {/* Brand lives in the header (directly above this sidebar) so the two
-          read as one merged chrome; no duplicate logo here. */}
-
-      {/* Primary Navigation */}
-      <nav style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+    <aside className="desktop-sidebar" aria-label="Main Navigation and Orbit Dashboard">
+      {/* 1. Navigation stack — icon tiles, active rail marker, aria-current */}
+      <nav className="desktop-sidebar-nav" aria-label="Primary navigation">
+        <div className="sidebar-section-label">Navigate</div>
         {NAV_ITEMS.map(item => {
           const isActive = currentView === item.view;
           return (
             <button
               key={item.view}
+              type="button"
               onClick={() => navigateTo(item.view)}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                padding: '10px 12px',
-                borderRadius: 'var(--radius-md)',
-                backgroundColor: isActive ? 'var(--color-primary-bg)' : 'transparent',
-                color: isActive ? 'var(--color-primary)' : 'var(--color-text-secondary)',
-                fontWeight: isActive ? 800 : 600,
-                fontSize: 'var(--text-sm)',
-                transition: 'all 0.15s ease',
-                width: '100%',
-                textAlign: 'left'
-              }}
-              onMouseEnter={e => {
-                if (!isActive) {
-                  e.currentTarget.style.backgroundColor = 'var(--color-bg)';
-                  e.currentTarget.style.color = 'var(--color-text-primary)';
-                }
-              }}
-              onMouseLeave={e => {
-                if (!isActive) {
-                  e.currentTarget.style.backgroundColor = 'transparent';
-                  e.currentTarget.style.color = 'var(--color-text-secondary)';
-                }
-              }}
+              className={`sidebar-nav-item${isActive ? ' is-active' : ''}`}
+              aria-current={isActive ? 'page' : undefined}
             >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <span style={{ color: isActive ? 'var(--color-primary)' : 'var(--color-text-muted)' }}>
-                  {item.icon}
-                </span>
-                <span>{item.label}</span>
-              </div>
-              {item.badge && (
-                <span
-                  style={{
-                    fontSize: '9px',
-                    fontWeight: 900,
-                    padding: '2px 6px',
-                    borderRadius: '5px',
-                    background: 'linear-gradient(135deg, var(--color-primary) 0%, var(--color-pink) 100%)',
-                    color: 'white',
-                    letterSpacing: '0.04em'
-                  }}
-                >
-                  {item.badge}
-                </span>
-              )}
+              <span className="sidebar-nav-icon" aria-hidden="true">{item.icon}</span>
+              <span className="sidebar-nav-label">{item.label}</span>
+              {item.badge && <span className="sidebar-nav-badge">{item.badge}</span>}
             </button>
           );
         })}
       </nav>
 
-      {/* Divider */}
-      <div style={{ height: '1px', backgroundColor: 'var(--color-border)', margin: 'var(--space-4) 0' }} />
+      {/* 2. Scrollable deck: momentum, pulse, categories */}
+      <div className="desktop-sidebar-scroll">
+        {/* Momentum — the streak cycle, its multiplier, and the freeze control */}
+        <section className="sidebar-section" aria-label="Daily momentum">
+          <div className="sidebar-section-label">Momentum</div>
+          <div className="sidebar-streak-card">
+            <div className="sidebar-streak-head">
+              <span className="sidebar-streak-flame" aria-hidden="true">
+                <Flame size={16} color="var(--accent-orange)" fill="var(--accent-orange)" />
+              </span>
+              <div className="sidebar-streak-count">
+                <strong>{isGuest ? '—' : user.streakDays}</strong>
+                <span>{isGuest ? 'Daily streak' : 'Day streak'}</span>
+              </div>
+              <span className="sidebar-streak-mult" title="XP multiplier earned by the current streak">
+                {multiplier}x XP
+              </span>
+            </div>
 
-      {/* Categories Section */}
-      <div>
-        <div 
-          className="text-caption" 
-          style={{ 
-            padding: '0 12px 8px', 
-            fontWeight: 800, 
-            letterSpacing: '0.08em', 
-            color: 'var(--color-text-muted)' 
-          }}
-        >
-          CATEGORIES
-        </div>
+            <div
+              className="sidebar-streak-dots"
+              role="img"
+              aria-label={streakWeekDay > 0 ? `7-day streak cycle, day ${streakWeekDay} of 7` : 'No active streak'}
+              title={streakWeekDay > 0 ? `7-day streak cycle • day ${streakWeekDay} of 7` : 'No active streak'}
+            >
+              {Array.from({ length: 7 }, (_, i) => (
+                <span
+                  key={i}
+                  className={`sidebar-streak-dot${i < streakWeekDay ? ' is-lit' : ''}${i === streakWeekDay - 1 ? ' is-today' : ''}`}
+                />
+              ))}
+            </div>
 
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-          {CATEGORIES.map(cat => {
-            const isCatActive = selectedCategory === cat.id;
-            return (
+            <div className="sidebar-streak-foot">
+              <span>⏱ {leaderboardService.getResetTimeRemaining()} left</span>
               <button
-                key={cat.id}
-                onClick={() => handleCategoryClick(cat.id)}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '10px',
-                  padding: '7px 12px',
-                  borderRadius: 'var(--radius-md)',
-                  backgroundColor: isCatActive ? 'var(--color-primary-bg)' : 'transparent',
-                  color: isCatActive ? 'var(--color-primary)' : 'var(--color-text-secondary)',
-                  fontWeight: isCatActive ? 800 : 500,
-                  fontSize: 'var(--text-xs)',
-                  transition: 'all 0.15s ease',
-                  width: '100%',
-                  textAlign: 'left'
-                }}
-                onMouseEnter={e => {
-                  if (!isCatActive) {
-                    e.currentTarget.style.backgroundColor = 'var(--color-bg)';
-                  }
-                }}
-                onMouseLeave={e => {
-                  if (!isCatActive) {
-                    e.currentTarget.style.backgroundColor = 'transparent';
-                  }
-                }}
+                type="button"
+                onClick={handleToggleFreeze}
+                className={`sidebar-freeze-btn${isFrozen ? ' is-armed' : ''}`}
+                title={isFrozen ? 'Freeze active' : 'Arm streak freeze'}
               >
-                <span style={{ fontSize: '13px' }}>{cat.emoji}</span>
-                <span>{cat.label}</span>
+                <Snowflake size={10} />
+                <span>{isFrozen ? 'Protected' : `Freeze (${freezeCount})`}</span>
               </button>
-            );
-          })}
-        </div>
-      </div>
+            </div>
+          </div>
+        </section>
 
-      {/* Bottom Creator Credits Pill */}
-      <div style={{ marginTop: 'auto', paddingTop: 'var(--space-4)' }}>
-        {isGuest ? (
-          <div
-            role="button"
-            tabIndex={0}
-            onClick={() => requireAuth()}
-            onKeyDown={activateOnKey(() => requireAuth())}
-            style={{
-              padding: '12px',
-              borderRadius: 'var(--radius-lg)',
-              backgroundColor: 'var(--color-bg)',
-              border: '1px solid var(--color-border)',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '10px',
-              transition: 'all 0.15s ease'
-            }}
-            title="Sign in to earn creator credits"
-          >
-            <div
-              style={{
-                width: '32px',
-                height: '32px',
-                borderRadius: '50%',
-                backgroundColor: 'var(--color-primary-bg)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                color: 'var(--color-primary)'
-              }}
-            >
-              <Lock size={15} />
-            </div>
-            <div>
-              <div style={{ fontSize: '11px', fontWeight: 800, color: 'var(--color-text-primary)' }}>
-                Guest
-              </div>
-              <div style={{ fontSize: '10px', color: 'var(--color-primary)', fontWeight: 700 }}>
-                Sign in to your account →
-              </div>
-            </div>
+        {/* Categories — one chip per filter, pressed state exposed to AT */}
+        <section className="sidebar-section" aria-label="Category filters">
+          <div className="sidebar-section-label">Categories</div>
+          <div className="sidebar-cat-grid">
+            {CATEGORY_FILTERS.map(cat => {
+              const isCatActive = selectedCategory === cat.id;
+              return (
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={() => handleCategoryClick(cat.id)}
+                  className={`sidebar-cat-chip${isCatActive ? ' is-active' : ''}`}
+                  aria-pressed={isCatActive}
+                >
+                  <span className="sidebar-cat-emoji" aria-hidden="true">{cat.emoji}</span>
+                  <span className="sidebar-cat-label">{cat.label}</span>
+                </button>
+              );
+            })}
           </div>
-        ) : (
-          <div
-            role="button"
-            tabIndex={0}
-            onClick={() => navigateTo(user.creatorUnlocked ? 'create' : 'home')}
-            onKeyDown={activateOnKey(() => navigateTo(user.creatorUnlocked ? 'create' : 'home'))}
-            style={{
-              padding: '12px',
-              borderRadius: 'var(--radius-lg)',
-              background: user.creatorUnlocked 
-                ? 'linear-gradient(135deg, #FAF8FE 0%, #FFFFFF 100%)' 
-                : 'var(--color-bg)',
-              border: user.creatorUnlocked 
-                ? '1.5px solid rgba(109, 61, 245, 0.3)' 
-                : '1px solid var(--color-border)',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '10px',
-              transition: 'all 0.15s ease'
-            }}
-            title={user.creatorUnlocked ? "Launch new challenge" : "Complete 1 challenge to unlock Creator Lab"}
-          >
-            <div
-              style={{
-                width: '32px',
-                height: '32px',
-                borderRadius: '50%',
-                background: user.creatorUnlocked 
-                  ? 'var(--color-orbit-gradient)' 
-                  : 'var(--color-border)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                color: 'white',
-                flexShrink: 0
-              }}
-            >
-              {user.creatorUnlocked ? <Sparkles size={16} /> : <Lock size={15} />}
+        </section>
+
+        {/* Account — sign-in and settings for the guest state. A signed-in orbiter
+            already has both in the pinned identity dock, so this block exists only
+            while nobody is signed in; rendering it for both states would duplicate
+            the settings entry. */}
+        {isGuest && (
+          <section className="sidebar-section" aria-label="Account">
+            <div className="sidebar-section-label">Account</div>
+            <div className="sidebar-account-row">
+              <button
+                type="button"
+                className="sidebar-signin-btn"
+                onClick={() => requireAuth()}
+                title="Sign in to sync your progress across devices"
+              >
+                <LogIn size={13} />
+                <span>Sign In to SocialOP</span>
+              </button>
+              <button
+                type="button"
+                className="sidebar-icon-btn sidebar-account-settings"
+                onClick={() => navigateTo('settings')}
+                title="Settings"
+                aria-label="Settings"
+              >
+                <Settings size={15} />
+              </button>
             </div>
-            <div style={{ minWidth: 0 }}>
-              <div style={{ fontSize: '11px', fontWeight: 800, color: 'var(--color-text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                {user.creatorUnlocked ? `${user.creatorCredits} Creator Credits` : 'Creator Lab Locked'}
-              </div>
-              <div style={{ fontSize: '10px', color: user.creatorUnlocked ? 'var(--color-primary)' : 'var(--color-text-muted)', fontWeight: 600 }}>
-                {user.creatorUnlocked ? 'Ready to launch ✦' : 'Complete 1 to unlock'}
-              </div>
+            <div className="sidebar-account-note">
+              Guest mode · progress stays on this device
             </div>
-          </div>
+          </section>
         )}
       </div>
+
+      {/* 3. Identity dock — pinned; real level, real XP progress, real profile link.
+          Signed-in only: the guest card it replaced repeated what the header already
+          says, and the rail's height is better spent on the deck above. */}
+      {!isGuest && (
+        <div className="desktop-sidebar-footer">
+          <div className="sidebar-identity-card">
+            <div className="sidebar-identity-row">
+              <span
+                className="sidebar-avatar-ring"
+                style={{ '--ring-progress': `${levelInfo.progressPercent}%` } as React.CSSProperties}
+                title={`Level ${levelInfo.level} ${levelInfo.title} — ${levelInfo.progressPercent}% to level ${levelInfo.level + 1}`}
+              >
+                <img src={user.avatar} alt={user.displayName} />
+              </span>
+              <div
+                className="sidebar-identity-meta"
+                role="button"
+                tabIndex={0}
+                onClick={() => navigateTo('profile')}
+                onKeyDown={activateOnKey(() => navigateTo('profile'))}
+                title="View profile"
+              >
+                <strong>{user.displayName}</strong>
+                <span className="sidebar-identity-sub">
+                  <em>LVL {levelInfo.level}</em> • @{user.username}
+                </span>
+              </div>
+              <button
+                type="button"
+                className="sidebar-icon-btn"
+                onClick={() => navigateTo('settings')}
+                title="Settings"
+              >
+                <Settings size={15} />
+              </button>
+            </div>
+            <div
+              className="sidebar-xp-track"
+              title={`${user.xp.toLocaleString()} / ${levelInfo.nextLevelXp.toLocaleString()} XP this level (${levelInfo.progressPercent}%)`}
+            >
+              <div className="sidebar-xp-fill" style={{ width: `${levelInfo.progressPercent}%` }} />
+            </div>
+          </div>
+        </div>
+      )}
     </aside>
   );
 };

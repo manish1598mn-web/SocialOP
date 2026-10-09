@@ -134,6 +134,13 @@
   animation: cardSlideIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
+/* Every `<Loader2 className="anim-spin" />` in the app was inert: the `spin`
+   keyframes above existed but no rule ever applied them, so loading spinners sat
+   still. Defined here rather than renamed at ~10 call sites. */
+.anim-spin {
+  animation: spin 0.8s linear infinite;
+}
+
 .anim-dump-exit {
   animation: cardDumpExit 0.28s cubic-bezier(0.4, 0, 1, 1) forwards;
   pointer-events: none;
@@ -523,7 +530,77 @@
   animation: cosmicGlowPulse 3s infinite ease-in-out;
 }
 
-/* Reduced Motion Override for Accessibility */
+@keyframes skeletonShimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+@keyframes orbitPulse {
+  0%, 100% {
+    opacity: 0.4;
+    transform: scale(0.98);
+  }
+  50% {
+    opacity: 0.9;
+    transform: scale(1.02);
+  }
+}
+
+/* Phase 4: Social Orbit Node Pulses */
+.orbit-pulse-node {
+  animation: orbitPulse 4s infinite ease-in-out;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.orbit-pulse-node:nth-of-type(2n) {
+  animation-duration: 5.5s;
+  animation-delay: 1.2s;
+}
+
+.orbit-pulse-node:nth-of-type(3n) {
+  animation-duration: 6.5s;
+  animation-delay: 2.5s;
+}
+
+@keyframes orbitRotateSlow {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes orbitRotateCounter {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+.orbit-ring-rotate-inner {
+  animation: orbitRotateSlow 60s linear infinite;
+  transform-origin: center;
+}
+
+.orbit-ring-rotate-outer {
+  animation: orbitRotateCounter 85s linear infinite;
+  transform-origin: center;
+}
+
+.social-orbit-container:hover .orbit-ring-rotate-inner,
+.social-orbit-container:hover .orbit-ring-rotate-outer {
+  animation-play-state: paused;
+}
+
+/* Phase 42: Reduced Motion Override for Accessibility & Low-Power Safeguards */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -534,3 +611,82 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* In-app reduced motion preference attribute support */
+[data-reduced-motion="true"] *,
+[data-reduced-motion="true"] *::before,
+[data-reduced-motion="true"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+[data-reduced-motion="true"] .orbit-ring-rotate-inner,
+[data-reduced-motion="true"] .orbit-ring-rotate-outer,
+[data-reduced-motion="true"] .orbit-pulse-node {
+  animation: none !important;
+}
+
+/* Phase 44: Performance Optimization - GPU layer promotion for smooth 60fps */
+.orbit-ring-rotate-inner,
+.orbit-ring-rotate-outer {
+  will-change: transform;
+  contain: layout style;
+}
+
+/* Ambient Natural Background Topography Keyframes */
+@keyframes bgWaveDrift {
+  0% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-8px) rotate(0.4deg);
+  }
+  100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+}
+
+@keyframes bgRipplePulse {
+  0% {
+    r: 6px;
+    opacity: 0.65;
+    stroke-width: 1.5px;
+  }
+  50% {
+    r: 20px;
+    opacity: 0.35;
+    stroke-width: 1px;
+  }
+  100% {
+    r: 34px;
+    opacity: 0;
+    stroke-width: 0.5px;
+  }
+}
+
+@keyframes bgTelemetryTwinkle {
+  0%, 100% {
+    opacity: 0.25;
+  }
+  50% {
+    opacity: 0.8;
+  }
+}
+
+.bg-wave-drift {
+  animation: bgWaveDrift 30s ease-in-out infinite;
+  transform-origin: 800px 500px;
+}
+
+.bg-telemetry-twinkle {
+  animation: bgTelemetryTwinkle 8s ease-in-out infinite alternate;
+}
+
+[data-reduced-motion="true"] .bg-wave-drift,
+[data-reduced-motion="true"] .bg-telemetry-twinkle {
+  animation: none !important;
+}
+
+

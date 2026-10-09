@@ -110,26 +110,36 @@ const ProofCardImpl: React.FC<ProofCardProps> = ({
             </div>
           )}
 
-          <div
-            style={{
-              position: 'absolute',
-              top: '12px',
-              right: '12px',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '4px',
-              padding: '4px 8px',
-              borderRadius: 'var(--radius-full)',
-              backgroundColor: 'rgba(16, 185, 129, 0.9)',
-              color: 'white',
-              fontSize: '10px',
-              fontWeight: 800,
-              backdropFilter: 'blur(4px)'
-            }}
-          >
-            <ShieldCheck size={12} />
-            <span>VERIFIED ({proof.confidenceScore}%)</span>
-          </div>
+          {/* The badge is a claim, so it is only made when something verified this
+              submission. It used to be unconditional — which meant it was a latent
+              `VERIFIED (0%)` on every proof, invisible only because no proof in this
+              build has a media preview to render it. `isVerified` is now populated
+              from the actual outcome (`challengeService.completeChallenge`), and the
+              only writer of `true` is the cloud path, where `verify-proof` really
+              fetched the post and scored it 60–90. `Math.round` because an older
+              stored record could carry a fraction. */}
+          {proof.isVerified && (
+            <div
+              style={{
+                position: 'absolute',
+                top: '12px',
+                right: '12px',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '4px',
+                padding: '4px 8px',
+                borderRadius: 'var(--radius-full)',
+                backgroundColor: 'rgba(16, 185, 129, 0.9)',
+                color: 'white',
+                fontSize: '10px',
+                fontWeight: 800,
+                backdropFilter: 'blur(4px)'
+              }}
+            >
+              <ShieldCheck size={12} />
+              <span>VERIFIED ({Math.round(proof.confidenceScore)}%)</span>
+            </div>
+          )}
         </div>
       )}
 
@@ -242,6 +252,39 @@ const ProofCardImpl: React.FC<ProofCardProps> = ({
               />
               <span>{fireCount}</span>
             </button>
+
+            {/* The story trigger used to live only on the media preview, which no
+                proof in this build has — so clicking a card did nothing and the
+                reel was reachable only from the feed's "Watch Stories" button. A
+                button in the actions row rather than a click handler on the whole
+                card: the card already contains two interactive children (the fire
+                button and the challenge link), and nesting controls inside a
+                clickable card is how they end up swallowing each other's clicks. */}
+            {onClick && !proof.mediaPreviewUrl && (
+              <button
+                type="button"
+                onClick={e => {
+                  e.stopPropagation();
+                  onClick();
+                }}
+                className="btn btn-ghost btn-sm"
+                style={{
+                  padding: '5px 12px',
+                  borderRadius: 'var(--radius-full)',
+                  backgroundColor: 'var(--color-primary-bg)',
+                  color: 'var(--color-primary)',
+                  fontWeight: 800,
+                  fontSize: '11px',
+                  gap: '5px',
+                  border: '1px solid var(--color-border)',
+                  cursor: 'pointer'
+                }}
+                title="Open this proof in the story reel"
+              >
+                <span>▶</span>
+                <span>Watch Story</span>
+              </button>
+            )}
           </div>
 
           {/* External Social URL link */}

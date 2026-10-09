@@ -8,7 +8,12 @@ import { challengeService } from './challengeService';
 
 class CreatorAnalyticsService {
   public getCreatorTierInfo(user: User): CreatorTierInfo {
-    const score = user.creatorScore || 80;
+    // The real value, including a real 0. This read `user.creatorScore || 80`, which
+    // silently promoted every falsy score — the SQL column's default, `INITIAL_USER`'s,
+    // and the cloud mapper's — to a Gold-adjacent 80, leaving Bronze unreachable and
+    // putting two different numbers on the same profile screen (§8.1). The `??` is for a
+    // stored user from an older build that predates the field, not for a zero.
+    const score = user.creatorScore ?? 0;
 
     if (score >= 98) {
       return {
@@ -168,6 +173,11 @@ class CreatorAnalyticsService {
     const myChallenges = challengeService.getMyChallenges();
 
     const totalCreated = myChallenges.length || user.createdChallengesCount || 0;
+    // The two figures `PerformanceSummaryGrid` used to hardcode ("↑ 100% active • Zero
+    // flagged"), now computed from the same counters everything else on the dashboard
+    // reads (§8.2).
+    const publishedCount = myChallenges.filter(c => c.status === 'published').length;
+    const flaggedCount = challengeService.getReportsAgainstMyChallenges();
     const totalAccepted = myChallenges.reduce((acc, c) => acc + c.acceptedCount, 0) || (user.totalParticipantsSum || 0);
     const totalCompleted = myChallenges.reduce((acc, c) => acc + c.completedCount, 0);
     const totalDumped = myChallenges.reduce((acc, c) => acc + c.dumpedCount, 0);
@@ -184,6 +194,8 @@ class CreatorAnalyticsService {
 
     return {
       totalCreated,
+      publishedCount,
+      flaggedCount,
       totalAccepted,
       totalCompleted,
       totalDumped,
@@ -214,7 +226,7 @@ class CreatorAnalyticsService {
     const completedCount = user.completedChallengesCount || userChallenges.filter(uc => uc.status === 'verified').length;
     const createdCount = myChallenges.length || user.createdChallengesCount || 0;
     const totalParticipants = myChallenges.reduce((acc, c) => acc + c.acceptedCount, 0) || (user.totalParticipantsSum || 0);
-    const creatorScore = user.creatorScore || 80;
+    const creatorScore = user.creatorScore ?? 0;
     const tierInfo = this.getCreatorTierInfo(user);
 
     // Calculate category breakdown using the REAL ChallengeCategory union.

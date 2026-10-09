@@ -2,6 +2,7 @@ import React from 'react';
 import type { RecommendedChallenge } from '../../services/recommendationService';
 import { Button } from '../common/Button';
 import { Sparkles, ArrowRight, Compass } from 'lucide-react';
+import { getCategoryColor } from '../../utils/colors';
 
 interface RecommendedForYouSectionProps {
   recommendations: RecommendedChallenge[];
@@ -33,22 +34,22 @@ export const RecommendedForYouSection: React.FC<RecommendedForYouSectionProps> =
               width: '28px',
               height: '28px',
               borderRadius: '50%',
-              background: 'var(--color-orbit-gradient)',
+              background: 'linear-gradient(135deg, var(--accent-purple) 0%, var(--accent-magenta) 100%)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
               color: '#FFFFFF',
-              boxShadow: '0 2px 8px rgba(109, 61, 245, 0.3)'
+              boxShadow: '0 2px 10px rgba(109, 61, 245, 0.4)'
             }}
           >
             <Sparkles size={14} />
           </div>
           <div>
-            <h2 className="text-h2" style={{ fontSize: '1.15rem', margin: 0, fontWeight: 800 }}>
+            <h2 className="text-h2" style={{ fontSize: '1.15rem', margin: 0, fontWeight: 800, color: 'var(--text-primary)' }}>
               Recommended For Your Orbit
             </h2>
-            <span style={{ fontSize: '11px', color: 'var(--color-text-muted)' }}>
-              Personalized AI match based on your completed categories & skills
+            <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+              Ranked by your interests, completed categories & streaks
             </span>
           </div>
         </div>
@@ -77,6 +78,7 @@ export const RecommendedForYouSection: React.FC<RecommendedForYouSectionProps> =
       >
         {recommendations.map(item => {
           const { challenge, matchScore, reason, badge } = item;
+          const catColor = getCategoryColor(challenge.category);
 
           return (
             <div
@@ -85,26 +87,26 @@ export const RecommendedForYouSection: React.FC<RecommendedForYouSectionProps> =
               style={{
                 padding: 'var(--space-4)',
                 borderRadius: 'var(--radius-xl)',
-                border: '1.5px solid var(--color-border)',
-                background: 'var(--color-surface)',
+                border: '1px solid var(--border-subtle)',
+                background: 'var(--bg-surface-elevated)',
                 display: 'flex',
                 flexDirection: 'column',
                 justifyContent: 'space-between',
                 gap: '12px',
                 position: 'relative',
                 overflow: 'hidden',
-                transition: 'all 0.2s ease'
+                transition: 'var(--transition-fast)'
               }}
             >
-              {/* Subtle top orbit accent border */}
+              {/* Category-themed top accent strip */}
               <div
                 style={{
                   position: 'absolute',
                   top: 0,
                   left: 0,
                   right: 0,
-                  height: '3px',
-                  background: 'var(--color-orbit-gradient)'
+                  height: '2.5px',
+                  background: `linear-gradient(90deg, transparent 0%, ${catColor.color} 50%, transparent 100%)`
                 }}
               />
 
@@ -115,9 +117,9 @@ export const RecommendedForYouSection: React.FC<RecommendedForYouSectionProps> =
                     style={{
                       fontSize: '11px',
                       fontWeight: 800,
-                      background: 'rgba(0, 255, 163, 0.12)',
-                      color: 'var(--color-text-primary)',
-                      border: '1px solid rgba(0, 255, 163, 0.35)',
+                      background: 'rgba(16, 185, 129, 0.12)',
+                      color: 'var(--accent-green)',
+                      border: '1px solid rgba(16, 185, 129, 0.35)',
                       padding: '2px 8px',
                       borderRadius: 'var(--radius-full)',
                       display: 'inline-flex',
@@ -125,7 +127,7 @@ export const RecommendedForYouSection: React.FC<RecommendedForYouSectionProps> =
                       gap: '4px'
                     }}
                   >
-                    <span style={{ color: 'var(--color-accent-neon)' }}>●</span>
+                    <span>●</span>
                     <span>{matchScore}% Match</span>
                   </span>
 
@@ -133,8 +135,8 @@ export const RecommendedForYouSection: React.FC<RecommendedForYouSectionProps> =
                     style={{
                       fontSize: '10px',
                       fontWeight: 700,
-                      color: 'var(--color-primary)',
-                      backgroundColor: 'var(--color-primary-bg)',
+                      color: 'var(--accent-purple)',
+                      backgroundColor: 'rgba(109, 61, 245, 0.12)',
                       padding: '2px 8px',
                       borderRadius: 'var(--radius-full)'
                     }}
@@ -147,7 +149,7 @@ export const RecommendedForYouSection: React.FC<RecommendedForYouSectionProps> =
                   style={{
                     fontSize: 'var(--text-sm)',
                     fontWeight: 800,
-                    color: 'var(--color-text-primary)',
+                    color: 'var(--text-primary)',
                     margin: '0 0 6px',
                     lineHeight: 1.35
                   }}
@@ -158,7 +160,7 @@ export const RecommendedForYouSection: React.FC<RecommendedForYouSectionProps> =
                 <p
                   style={{
                     fontSize: 'var(--text-xs)',
-                    color: 'var(--color-text-secondary)',
+                    color: 'var(--text-secondary)',
                     margin: '0 0 8px',
                     lineHeight: 1.4,
                     display: '-webkit-box',
@@ -173,15 +175,15 @@ export const RecommendedForYouSection: React.FC<RecommendedForYouSectionProps> =
                 {/* Reason Tag */}
                 <div
                   style={{
-                    fontSize: '10px',
+                    fontSize: '10.5px',
                     fontWeight: 600,
-                    color: 'var(--color-text-muted)',
+                    color: 'var(--text-muted)',
                     display: 'flex',
                     alignItems: 'center',
                     gap: '4px'
                   }}
                 >
-                  <Compass size={11} color="var(--color-primary)" />
+                  <Compass size={11} color={catColor.color} />
                   <span>{reason}</span>
                 </div>
               </div>
@@ -193,13 +195,26 @@ export const RecommendedForYouSection: React.FC<RecommendedForYouSectionProps> =
                   justifyContent: 'space-between',
                   alignItems: 'center',
                   paddingTop: '8px',
-                  borderTop: '1px solid var(--color-border)',
+                  borderTop: '1px solid var(--border-subtle)',
                   marginTop: 'auto'
                 }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <span className="badge" style={{ fontSize: '10px', padding: '2px 6px', background: 'var(--color-bg)', color: 'var(--color-primary)', fontWeight: 700, textTransform: 'capitalize' }}>
+                  <span
+                    style={{
+                      fontSize: '10px',
+                      padding: '2px 8px',
+                      borderRadius: 'var(--radius-full)',
+                      background: catColor.bg,
+                      color: catColor.color,
+                      fontWeight: 700,
+                      textTransform: 'capitalize'
+                    }}
+                  >
                     #{challenge.category}
+                  </span>
+                  <span style={{ fontSize: '10px', fontWeight: 800, color: 'var(--accent-gold)' }}>
+                    {challenge.difficulty === 'hard' ? '+150 XP' : challenge.difficulty === 'medium' ? '+100 XP' : '+50 XP'}
                   </span>
                 </div>
 

@@ -73,7 +73,7 @@ To maintain fair gamification and prevent impossible or unfair tasks:
 ## 6. Moderation, Rights & Creator Score
 
 * **Platform Rights:** SocialOP reserves the right to review, edit tags, de-index, quarantine, or delete challenges reported by participants or flagged by automated screening.
-* **Creator Trust Score:** Community downvotes, high dump rates, or safety reports will reduce the creator's score. Creators falling below trust thresholds will lose creation privileges.
+* **Creator Score:** High dump rates or safety reports filed against a creator's challenges reduce that creator's Creator Score. A low score is shown on the creator's own dashboard and does not by itself restrict publishing.
 
 ---
 

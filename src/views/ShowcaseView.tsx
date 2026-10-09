@@ -7,11 +7,12 @@ import { Flame, ShieldCheck, Clock, Play } from 'lucide-react';
 import { useToast } from '../context/ToastContext';
 import { useApp } from '../context/AppContext';
 import { EmptyState } from '../components/common/EmptyState';
+import { getPreference } from '../utils/preferences';
 
 type SortOption = 'fire' | 'verified' | 'recent';
 
 export const ShowcaseView: React.FC = () => {
-  const { navigateTo } = useApp();
+  const { navigateTo, refreshData } = useApp();
   const { showToast } = useToast();
   const [proofs, setProofs] = useState(() => challengeService.getCommunityProofs());
   const [sortBy, setSortBy] = useState<SortOption>('fire');
@@ -27,6 +28,12 @@ export const ShowcaseView: React.FC = () => {
         // a fire reaction is newly added, not when it is toggled off.
         if (updated.hasFired) {
           leaderboardService.recordQuestSignal('quest_03');
+          // Quest progress lives in `leaderboardService`, so nothing else on the screen
+          // knows it changed. Refreshing here re-renders the quest card, whose own
+          // `getDataVersion` memo then reads the new progress — without this the user
+          // finishes the quest and the Claim button does not appear until they navigate
+          // away and back.
+          refreshData();
         }
       }
     }
@@ -37,6 +44,21 @@ export const ShowcaseView: React.FC = () => {
     if (sortBy === 'verified') return b.confidenceScore - a.confidenceScore;
     return 0; // recent
   });
+
+  // Counted, not assumed. The badge below used to print `proofs.length` as "verified
+  // submissions", which was one word doing the work of a check: every proof it counted
+  // was `isVerified: false`. `isVerified` is now populated from the real outcome, so
+  // this number means what it says — and on a fresh install it is 0, which is the
+  // honest figure.
+  const verifiedCount = proofs.filter(p => p.isVerified).length;
+
+  /**
+   * Whether the empty grid below is empty because of the Settings "Community Showcase"
+   * preference rather than because nothing was ever submitted. The two look identical on
+   * screen and mean opposite things — one is a setting the user chose, the other is a
+   * task they have not done — so the copy differs and this is what decides between them.
+   */
+  const proofsKeptPrivate = !getPreference('publicShowcase') && challengeService.getOwnProofCount() > 0;
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-8)' }}>
@@ -53,10 +75,16 @@ export const ShowcaseView: React.FC = () => {
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
             <span style={{ fontSize: '1.5rem' }}>📸</span>
-            <h1 className="text-h1">COMMUNITY PROOF FEED</h1>
+            {/* Was "COMMUNITY PROOF FEED / Real submissions and responses from
+                community members across social media". There is no community feed:
+                `INITIAL_COMMUNITY_PROOFS` is empty, so the only proofs that ever exist
+                here are the ones this user's own completions published. The heading now
+                says whose work it is, matching the wording the mission screen uses for
+                the same situation. */}
+            <h1 className="text-h1">YOUR PROOF FEED</h1>
           </div>
           <p className="text-body-sm">
-            Real submissions and responses from community members across social media
+            The submissions your completed challenges published
           </p>
         </div>
 
@@ -80,7 +108,8 @@ export const ShowcaseView: React.FC = () => {
             </button>
           )}
 
-          {/* Live Ticker Badge */}
+          {/* Live Ticker Badge — the pulsing green dot is reserved for a state that
+              deserves it. It used to animate over a count of unverified proofs. */}
           <div
             style={{
               display: 'flex',
@@ -88,15 +117,29 @@ export const ShowcaseView: React.FC = () => {
               gap: '8px',
               padding: '8px 16px',
               borderRadius: 'var(--radius-full)',
-              backgroundColor: 'var(--color-success-bg)',
-              border: '1px solid rgba(16, 185, 129, 0.3)',
-              color: 'var(--color-success)',
+              backgroundColor: verifiedCount > 0 ? 'var(--color-success-bg)' : 'var(--color-bg)',
+              border: verifiedCount > 0 ? '1px solid rgba(16, 185, 129, 0.3)' : '1px solid var(--color-border)',
+              color: verifiedCount > 0 ? 'var(--color-success)' : 'var(--color-text-muted)',
               fontWeight: 800,
               fontSize: 'var(--text-xs)'
             }}
           >
-            <span style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: 'var(--color-success)', animation: 'pulse 1.5s infinite' }} />
-            <span>{proofs.length > 0 ? `${proofs.length} verified submissions` : 'Verification Engine Ready'}</span>
+            <span
+              style={{
+                width: '8px',
+                height: '8px',
+                borderRadius: '50%',
+                backgroundColor: verifiedCount > 0 ? 'var(--color-success)' : 'var(--color-text-muted)',
+                animation: verifiedCount > 0 ? 'pulse 1.5s infinite' : undefined
+              }}
+            />
+            <span>
+              {verifiedCount > 0
+                ? `${verifiedCount} verified submission${verifiedCount === 1 ? '' : 's'}`
+                : proofs.length > 0
+                ? `${proofs.length} submission${proofs.length === 1 ? '' : 's'}, none verified`
+                : 'No submissions yet'}
+            </span>
           </div>
         </div>
       </div>
@@ -153,16 +196,27 @@ export const ShowcaseView: React.FC = () => {
 
       {/* Proofs Grid */}
       {filteredProofs.length === 0 ? (
-        <EmptyState
-          variant="orbit"
-          icon="📷"
-          title="No verified creations yet"
-          description="Complete a challenge and submit your social post URL to be featured on the global community showcase!"
-          actionText="Find a Mission"
-          onAction={() => navigateTo('home')}
-          secondaryActionText="Active Mission"
-          onSecondaryAction={() => navigateTo('active')}
-        />
+        proofsKeptPrivate ? (
+          <EmptyState
+            variant="orbit"
+            icon="🕵️"
+            title="Your proofs are private"
+            description="Your Settings keep your submissions out of the community proof feed, so there is nothing to show here. Turn Community Showcase visibility back on to see them."
+            actionText="Open Settings"
+            onAction={() => navigateTo('settings')}
+          />
+        ) : (
+          <EmptyState
+            variant="orbit"
+            icon="📷"
+            title="No verified creations yet"
+            description="Complete a challenge and submit your social post URL to be featured on the global community showcase!"
+            actionText="Find a Mission"
+            onAction={() => navigateTo('home')}
+            secondaryActionText="Active Mission"
+            onSecondaryAction={() => navigateTo('active')}
+          />
+        )
       ) : (
         <div
           style={{

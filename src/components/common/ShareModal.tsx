@@ -24,11 +24,13 @@ export const ShareModal: React.FC<ShareModalProps> = ({ challenge, isOpen, onClo
   const [copiedText, setCopiedText] = useState(false);
   const [selectedPlatform, setSelectedPlatform] = useState<string>('x');
 
-  React.useEffect(() => {
+  const [prevIsOpen, setPrevIsOpen] = useState(isOpen);
+  if (isOpen !== prevIsOpen) {
+    setPrevIsOpen(isOpen);
     if (isOpen) {
       setActiveTab(initialTab);
     }
-  }, [isOpen, initialTab]);
+  }
 
   const isCreator = Boolean(
     user && (challenge.creatorHandle === user.username || challenge.creatorHandle === `@${user.username}`)
@@ -116,7 +118,11 @@ export const ShareModal: React.FC<ShareModalProps> = ({ challenge, isOpen, onClo
         padding: '24px',
         borderRadius: 'var(--radius-2xl)',
         maxHeight: '90vh',
-        overflowY: 'auto'
+        overflowY: 'auto',
+        background: 'var(--bg-surface-elevated)',
+        border: '1px solid var(--border-subtle)',
+        boxShadow: 'var(--shadow-lg), 0 0 40px rgba(0, 0, 0, 0.5)',
+        backdropFilter: 'blur(24px)'
       }}
     >
         {/* Modal Header */}
@@ -124,12 +130,12 @@ export const ShareModal: React.FC<ShareModalProps> = ({ challenge, isOpen, onClo
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
               <span style={{ fontSize: '1.4rem' }}>🚀</span>
-              <h3 id="share-modal-title" className="text-h2" style={{ margin: 0, fontSize: '1.3rem' }}>
+              <h3 id="share-modal-title" className="text-h2" style={{ margin: 0, fontSize: '1.3rem', color: 'var(--text-primary)' }}>
                 {isCreator ? 'Share Your Challenge' : 'Share Challenge'}
               </h3>
             </div>
-            <div style={{ fontSize: '11px', color: 'var(--color-text-secondary)', marginTop: '2px', display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <span style={{ color: 'var(--color-orange)', fontWeight: 800 }}>🔥 Shared {shareCount} times</span>
+            <div style={{ fontSize: '11px', color: 'var(--text-secondary)', marginTop: '2px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+              <span style={{ color: 'var(--accent-gold)', fontWeight: 800 }}>🔥 Shared {shareCount} times</span>
               <span>• Challenge your friends to beat it</span>
             </div>
           </div>
@@ -148,10 +154,10 @@ export const ShareModal: React.FC<ShareModalProps> = ({ challenge, isOpen, onClo
         <div
           style={{
             display: 'flex',
-            background: 'var(--color-bg)',
+            background: 'rgba(255, 255, 255, 0.03)',
             padding: '4px',
             borderRadius: 'var(--radius-lg)',
-            border: '1px solid var(--color-border)',
+            border: '1px solid var(--border-subtle)',
             marginBottom: '16px'
           }}
         >
@@ -161,9 +167,9 @@ export const ShareModal: React.FC<ShareModalProps> = ({ challenge, isOpen, onClo
               flex: 1,
               padding: '8px 12px',
               borderRadius: 'var(--radius-md)',
-              border: 'none',
-              background: activeTab === 'social' ? 'var(--color-surface)' : 'transparent',
-              color: activeTab === 'social' ? 'var(--color-primary)' : 'var(--color-text-secondary)',
+              border: activeTab === 'social' ? '1px solid var(--accent-purple)' : 'none',
+              background: activeTab === 'social' ? 'rgba(109, 61, 245, 0.18)' : 'transparent',
+              color: activeTab === 'social' ? 'var(--accent-purple)' : 'var(--text-secondary)',
               fontWeight: activeTab === 'social' ? 800 : 600,
               fontSize: '12px',
               cursor: 'pointer',
@@ -171,8 +177,8 @@ export const ShareModal: React.FC<ShareModalProps> = ({ challenge, isOpen, onClo
               alignItems: 'center',
               justifyContent: 'center',
               gap: '6px',
-              boxShadow: activeTab === 'social' ? '0 2px 8px rgba(0,0,0,0.06)' : 'none',
-              transition: 'all 0.15s'
+              boxShadow: activeTab === 'social' ? '0 0 12px rgba(109, 61, 245, 0.25)' : 'none',
+              transition: 'all 0.15s ease'
             }}
           >
             <Share2 size={15} />
@@ -185,9 +191,9 @@ export const ShareModal: React.FC<ShareModalProps> = ({ challenge, isOpen, onClo
               flex: 1,
               padding: '8px 12px',
               borderRadius: 'var(--radius-md)',
-              border: 'none',
-              background: activeTab === 'qr' ? 'var(--color-surface)' : 'transparent',
-              color: activeTab === 'qr' ? 'var(--color-primary)' : 'var(--color-text-secondary)',
+              border: activeTab === 'qr' ? '1px solid var(--accent-purple)' : 'none',
+              background: activeTab === 'qr' ? 'rgba(109, 61, 245, 0.18)' : 'transparent',
+              color: activeTab === 'qr' ? 'var(--accent-purple)' : 'var(--text-secondary)',
               fontWeight: activeTab === 'qr' ? 800 : 600,
               fontSize: '12px',
               cursor: 'pointer',
@@ -195,8 +201,8 @@ export const ShareModal: React.FC<ShareModalProps> = ({ challenge, isOpen, onClo
               alignItems: 'center',
               justifyContent: 'center',
               gap: '6px',
-              boxShadow: activeTab === 'qr' ? '0 2px 8px rgba(0,0,0,0.06)' : 'none',
-              transition: 'all 0.15s'
+              boxShadow: activeTab === 'qr' ? '0 0 12px rgba(109, 61, 245, 0.25)' : 'none',
+              transition: 'all 0.15s ease'
             }}
           >
             <QrCode size={15} />
@@ -454,15 +460,15 @@ export const ShareModal: React.FC<ShareModalProps> = ({ challenge, isOpen, onClo
               style={{
                 padding: '12px 14px',
                 borderRadius: 'var(--radius-lg)',
-                background: 'var(--color-bg)',
-                border: '1px solid var(--color-border)',
+                background: 'rgba(255, 255, 255, 0.03)',
+                border: '1px solid var(--border-subtle)',
                 display: 'flex',
                 flexDirection: 'column',
                 gap: '8px'
               }}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span className="text-caption" style={{ fontWeight: 800 }}>
+                <span className="text-caption" style={{ fontWeight: 800, color: 'var(--text-tertiary)' }}>
                   OPTIMIZED POST CAPTION ({activeConfig.name})
                 </span>
                 <button
@@ -470,7 +476,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({ challenge, isOpen, onClo
                   style={{
                     border: 'none',
                     background: 'transparent',
-                    color: 'var(--color-primary)',
+                    color: 'var(--accent-purple)',
                     fontSize: '11px',
                     fontWeight: 800,
                     cursor: 'pointer',
@@ -487,7 +493,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({ challenge, isOpen, onClo
               <div
                 style={{
                   fontSize: '12px',
-                  color: 'var(--color-text-secondary)',
+                  color: 'var(--text-secondary)',
                   lineHeight: 1.45,
                   whiteSpace: 'pre-line',
                   fontStyle: 'italic'
@@ -499,20 +505,20 @@ export const ShareModal: React.FC<ShareModalProps> = ({ challenge, isOpen, onClo
 
             {/* Direct Copy Link Bar */}
             <div className="input-group">
-              <label className="input-label" style={{ fontWeight: 800 }}>DIRECT CHALLENGE LINK</label>
+              <label className="input-label" style={{ fontWeight: 800, color: 'var(--text-primary)' }}>DIRECT CHALLENGE LINK</label>
               <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
                 <input
                   type="text"
                   readOnly
                   value={shareUrl}
                   className="input-field"
-                  style={{ fontSize: 'var(--text-sm)', background: 'var(--color-bg)' }}
+                  style={{ fontSize: 'var(--text-sm)', background: 'rgba(255, 255, 255, 0.03)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }}
                 />
                 <Button
                   variant={copied ? 'secondary' : 'primary'}
                   size="md"
                   onClick={handleCopyLink}
-                  icon={copied ? <Check size={18} color="var(--color-success)" /> : <Copy size={18} />}
+                  icon={copied ? <Check size={18} color="var(--accent-green)" /> : <Copy size={18} />}
                 >
                   {copied ? 'Copied' : 'Copy'}
                 </Button>

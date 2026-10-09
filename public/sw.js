@@ -49,6 +49,17 @@ self.addEventListener('fetch', event => {
   const url = new URL(request.url);
   const sameOrigin = url.origin === self.location.origin;
 
+  // Never intercept Vite's dev-server module graph: /src/…, /@vite/…,
+  // /@react-refresh and /node_modules/.vite/… are compiled per request with
+  // cache-busting query strings, so caching them is pointless — and while the
+  // dev server is restarting, the 504 fallback below turns a retryable network
+  // error into a fatal failed request for a <script type="module">.
+  const isDevServerModule =
+    url.pathname.startsWith('/src/') ||
+    url.pathname.startsWith('/@') ||
+    url.pathname.startsWith('/node_modules/');
+  if (isDevServerModule) return;
+
   // Navigations: network-first, fall back to the cached app shell offline (A104).
   if (request.mode === 'navigate') {
     event.respondWith(

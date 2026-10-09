@@ -35,9 +35,8 @@ import { TrophyRoomModal } from '../components/gamification/TrophyRoomModal';
 import { CosmicBadgeCard } from '../components/gamification/CosmicBadgeCard';
 import { PersonaSelectorModal } from '../components/common/PersonaSelectorModal';
 import { ConfirmationDialog } from '../components/common/ConfirmationDialog';
-import { Modal } from '../components/common/Modal';
 import type { AvatarPreset } from '../utils/personaAvatars';
-import type { Achievement, AuthProvider } from '../types';
+import type { Achievement } from '../types';
 import { useToast } from '../context/ToastContext';
 import { usePwaInstall } from '../hooks/usePwaInstall';
 
@@ -50,10 +49,9 @@ export const ProfileView: React.FC = () => {
     achievements, 
     navigateTo, 
     refreshData, 
-    connectSocialAccount, 
-    disconnectSocialAccount, 
+    connectSocialAccount,
+    disconnectSocialAccount,
     toggleSocialVisibility,
-    addLoginMethod,
     logout,
     requireAuth,
     updateUserProfile
@@ -63,9 +61,6 @@ export const ProfileView: React.FC = () => {
 
   const [activeTab, setActiveTab] = useState<ProfileTab>('trophies');
   const [selectedAchievement, setSelectedAchievement] = useState<Achievement | null>(null);
-  const [showAddLoginModal, setShowAddLoginModal] = useState(false);
-  const [newLoginProvider, setNewLoginProvider] = useState<AuthProvider>('apple');
-  const [newLoginIdentifier, setNewLoginIdentifier] = useState('');
   const [showTrophyRoom, setShowTrophyRoom] = useState(false);
   const [selectedTrophyId, setSelectedTrophyId] = useState<string | undefined>(undefined);
   const [showPersonaModal, setShowPersonaModal] = useState(false);
@@ -112,17 +107,6 @@ export const ProfileView: React.FC = () => {
     }
   };
 
-  const handleAddLoginSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newLoginIdentifier.trim()) return;
-
-    sounds.playHoloShine();
-    addLoginMethod(newLoginProvider, newLoginIdentifier.trim());
-    setShowAddLoginModal(false);
-    setNewLoginIdentifier('');
-    showToast(`Added ${newLoginProvider.toUpperCase()} login method! 🔐`, 'success');
-  };
-
   const handleTabChange = (tab: ProfileTab) => {
     sounds.playPop();
     setActiveTab(tab);
@@ -141,10 +125,11 @@ export const ProfileView: React.FC = () => {
             style={{
               padding: 'clamp(28px, 6vw, 44px)',
               borderRadius: 'var(--radius-2xl)',
-              background: 'linear-gradient(135deg, rgba(109, 61, 245, 0.08) 0%, rgba(236, 72, 153, 0.06) 50%, rgba(0, 240, 255, 0.06) 100%)',
-              border: '1.5px solid var(--color-border)',
-              boxShadow: 'var(--shadow-xl)',
-              textAlign: 'center'
+              background: 'linear-gradient(135deg, rgba(109, 61, 245, 0.12) 0%, rgba(236, 72, 153, 0.08) 50%, rgba(0, 240, 255, 0.06) 100%)',
+              border: '1px solid var(--border-subtle)',
+              boxShadow: 'var(--shadow-card)',
+              textAlign: 'center',
+              backdropFilter: 'blur(20px)'
             }}
           >
             <div
@@ -152,28 +137,29 @@ export const ProfileView: React.FC = () => {
                 width: '76px',
                 height: '76px',
                 borderRadius: '50%',
-                backgroundColor: 'var(--color-primary-bg)',
-                color: 'var(--color-primary)',
+                backgroundColor: 'rgba(109, 61, 245, 0.15)',
+                border: '1px solid rgba(109, 61, 245, 0.3)',
+                color: 'var(--accent-purple)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 fontSize: '2.2rem',
                 margin: '0 auto var(--space-4)',
-                boxShadow: '0 8px 24px rgba(109, 61, 245, 0.25)'
+                boxShadow: '0 0 30px rgba(109, 61, 245, 0.35)'
               }}
             >
               👤
             </div>
 
-            <span className="badge" style={{ backgroundColor: 'var(--color-primary-bg)', color: 'var(--color-primary)', fontWeight: 800, marginBottom: '10px' }}>
+            <span className="badge" style={{ backgroundColor: 'rgba(109, 61, 245, 0.15)', color: 'var(--accent-purple)', border: '1px solid rgba(109, 61, 245, 0.3)', fontWeight: 800, marginBottom: '10px' }}>
               GUEST MODE
             </span>
 
-            <h1 className="text-h1" style={{ marginBottom: 'var(--space-2)' }}>
+            <h1 className="text-h1" style={{ marginBottom: 'var(--space-2)', color: 'var(--text-primary)' }}>
               Join the SocialOP Network
             </h1>
 
-            <p className="text-body" style={{ maxWidth: '540px', margin: '0 auto var(--space-6)', color: 'var(--color-text-secondary)' }}>
+            <p className="text-body" style={{ maxWidth: '540px', margin: '0 auto var(--space-6)', color: 'var(--text-secondary)' }}>
               Sign in to save your Social XP, keep streaks alive, unlock Cosmic Trophies, connect social accounts for instant proof verification, and launch challenges in Creator Lab.
             </p>
 
@@ -202,11 +188,12 @@ export const ProfileView: React.FC = () => {
             style={{
               padding: 'clamp(24px, 5vw, 36px)',
               borderRadius: 'var(--radius-2xl)',
-              background: 'linear-gradient(135deg, rgba(109, 61, 245, 0.07) 0%, rgba(236, 72, 153, 0.05) 50%, rgba(20, 16, 45, 0.02) 100%)',
-              border: '1.5px solid var(--color-border)',
-              boxShadow: 'var(--shadow-xl)',
+              background: 'linear-gradient(135deg, rgba(26, 16, 51, 0.8) 0%, rgba(15, 12, 34, 0.9) 100%)',
+              border: '1px solid var(--border-subtle)',
+              boxShadow: 'var(--shadow-card), 0 0 30px rgba(109, 61, 245, 0.15)',
               position: 'relative',
-              overflow: 'hidden'
+              overflow: 'hidden',
+              backdropFilter: 'blur(20px)'
             }}
           >
             {/* Ambient Background Glow Banner */}
@@ -217,12 +204,13 @@ export const ProfileView: React.FC = () => {
                 left: 0,
                 right: 0,
                 height: '90px',
-                background: 'linear-gradient(90deg, rgba(109, 61, 245, 0.25) 0%, rgba(236, 72, 153, 0.25) 50%, rgba(0, 240, 255, 0.2) 100%)',
-                opacity: 0.6
+                background: 'linear-gradient(90deg, rgba(109, 61, 245, 0.3) 0%, rgba(236, 72, 153, 0.25) 50%, rgba(0, 240, 255, 0.2) 100%)',
+                opacity: 0.7,
+                pointerEvents: 'none'
               }}
             />
 
-            <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', gap: 'var(--space-5)' }}>
+            <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', gap: 'var(--space-5)', zIndex: 1 }}>
               {/* Avatar, Details & Quick Action Buttons */}
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 'var(--space-4)', paddingTop: '10px' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-4)' }}>
@@ -248,8 +236,8 @@ export const ProfileView: React.FC = () => {
                         height: '84px',
                         borderRadius: '50%',
                         objectFit: 'cover',
-                        border: '3px solid var(--color-surface)',
-                        boxShadow: '0 8px 24px rgba(109, 61, 245, 0.3)',
+                        border: '3px solid var(--accent-purple)',
+                        boxShadow: '0 0 28px rgba(109, 61, 245, 0.45)',
                         transition: 'transform 0.2s cubic-bezier(0.16, 1, 0.3, 1)'
                       }}
                     />
@@ -258,17 +246,17 @@ export const ProfileView: React.FC = () => {
                         position: 'absolute',
                         bottom: '0px',
                         right: '0px',
-                        backgroundColor: 'var(--color-primary)',
+                        backgroundColor: 'var(--accent-purple)',
                         color: 'white',
-                        width: '26px',
-                        height: '26px',
+                        width: '28px',
+                        height: '28px',
                         borderRadius: '50%',
-                        border: '2.5px solid var(--color-surface)',
-                        boxShadow: '0 2px 8px rgba(0,0,0,0.3)',
+                        border: '2px solid rgba(15, 12, 34, 0.9)',
+                        boxShadow: '0 0 10px rgba(109, 61, 245, 0.6)',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
-                        fontSize: '12px'
+                        fontSize: '13px'
                       }}
                       title="Switch Persona"
                     >
@@ -278,28 +266,28 @@ export const ProfileView: React.FC = () => {
 
                   <div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                      <h1 className="text-h2" style={{ color: 'var(--color-text-primary)', margin: 0, fontSize: '1.5rem', fontWeight: 900 }}>
+                      <h1 className="text-h2" style={{ color: 'var(--text-primary)', margin: 0, fontSize: '1.5rem', fontWeight: 900 }}>
                         {user.displayName}
                       </h1>
                       <span
                         className="badge"
                         style={{
-                          backgroundColor: 'var(--color-primary-bg)',
-                          color: 'var(--color-primary)',
+                          backgroundColor: 'rgba(109, 61, 245, 0.15)',
+                          color: 'var(--accent-purple)',
                           fontWeight: 800,
                           fontSize: '11px',
-                          border: '1px solid rgba(109, 61, 245, 0.2)'
+                          border: '1px solid rgba(109, 61, 245, 0.3)'
                         }}
                       >
                         LEVEL {levelInfo.level}
                       </span>
                     </div>
 
-                    <div className="text-caption" style={{ color: 'var(--color-primary)', fontWeight: 800, margin: '3px 0 4px', fontSize: '12px' }}>
+                    <div className="text-caption" style={{ color: 'var(--accent-purple)', fontWeight: 800, margin: '3px 0 4px', fontSize: '12px' }}>
                       @{user.username} • {levelInfo.title}
                     </div>
 
-                    <p className="text-body-sm" style={{ color: 'var(--color-text-secondary)', margin: 0, maxWidth: '420px', lineHeight: 1.4 }}>
+                    <p className="text-body-sm" style={{ color: 'var(--text-secondary)', margin: 0, maxWidth: '420px', lineHeight: 1.4 }}>
                       {user.bio}
                     </p>
                   </div>
@@ -357,27 +345,27 @@ export const ProfileView: React.FC = () => {
               <div
                 style={{
                   padding: '14px 18px',
-                  background: 'var(--color-surface)',
+                  background: 'rgba(255, 255, 255, 0.03)',
                   borderRadius: 'var(--radius-xl)',
-                  border: '1px solid var(--color-border)',
+                  border: '1px solid var(--border-subtle)',
                   boxShadow: 'var(--shadow-sm)'
                 }}
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '12px', fontWeight: 800, marginBottom: '8px' }}>
-                  <span style={{ color: 'var(--color-primary)', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <span style={{ color: 'var(--accent-purple)', display: 'flex', alignItems: 'center', gap: '6px' }}>
                     <Zap size={15} /> LEVEL {levelInfo.level} PROGRESS • {levelInfo.title}
                   </span>
-                  <span style={{ color: 'var(--color-text-secondary)', fontSize: '11px' }}>
-                    <strong>{user.xp.toLocaleString()}</strong> / {levelInfo.nextLevelXp.toLocaleString()} XP ({levelInfo.progressPercent}%)
+                  <span style={{ color: 'var(--text-secondary)', fontSize: '11px' }}>
+                    <strong style={{ color: 'var(--text-primary)' }}>{user.xp.toLocaleString()}</strong> / {levelInfo.nextLevelXp.toLocaleString()} XP ({levelInfo.progressPercent}%)
                   </span>
                 </div>
 
-                <div style={{ width: '100%', height: '8px', backgroundColor: 'var(--color-border)', borderRadius: 'var(--radius-full)', overflow: 'hidden' }}>
+                <div style={{ width: '100%', height: '8px', backgroundColor: 'rgba(255, 255, 255, 0.08)', borderRadius: 'var(--radius-full)', overflow: 'hidden' }}>
                   <div
                     style={{
                       width: `${levelInfo.progressPercent}%`,
                       height: '100%',
-                      background: 'linear-gradient(90deg, var(--color-primary) 0%, var(--color-pink) 100%)',
+                      background: 'linear-gradient(90deg, var(--accent-purple) 0%, var(--accent-magenta) 50%, var(--accent-green) 100%)',
                       borderRadius: 'var(--radius-full)',
                       transition: 'width 0.4s cubic-bezier(0.16, 1, 0.3, 1)'
                     }}
@@ -398,15 +386,15 @@ export const ProfileView: React.FC = () => {
                   style={{
                     padding: '12px 14px',
                     textAlign: 'center',
-                    background: 'var(--color-surface)',
+                    background: 'rgba(255, 255, 255, 0.03)',
                     borderRadius: 'var(--radius-lg)',
-                    border: '1px solid var(--color-border)'
+                    border: '1px solid var(--border-subtle)'
                   }}
                 >
-                  <div style={{ fontSize: '1.45rem', fontWeight: 900, color: 'var(--color-primary)', lineHeight: 1.2 }}>
+                  <div style={{ fontSize: '1.45rem', fontWeight: 900, color: 'var(--accent-purple)', lineHeight: 1.2 }}>
                     {user.completedChallengesCount}
                   </div>
-                  <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--color-text-secondary)', marginTop: '2px' }}>
+                  <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-tertiary)', marginTop: '2px' }}>
                     Missions Done
                   </div>
                 </div>
@@ -416,16 +404,16 @@ export const ProfileView: React.FC = () => {
                   style={{
                     padding: '12px 14px',
                     textAlign: 'center',
-                    background: 'var(--color-surface)',
+                    background: 'rgba(255, 255, 255, 0.03)',
                     borderRadius: 'var(--radius-lg)',
-                    border: '1px solid var(--color-border)'
+                    border: '1px solid var(--border-subtle)'
                   }}
                 >
-                  <div style={{ fontSize: '1.45rem', fontWeight: 900, color: 'var(--color-orange)', lineHeight: 1.2, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '3px' }}>
-                    <Flame size={20} color="var(--color-orange)" />
+                  <div style={{ fontSize: '1.45rem', fontWeight: 900, color: 'var(--accent-gold)', lineHeight: 1.2, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '4px' }}>
+                    <Flame size={20} color="var(--accent-gold)" />
                     {user.streakDays}
                   </div>
-                  <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--color-text-secondary)', marginTop: '2px' }}>
+                  <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-tertiary)', marginTop: '2px' }}>
                     Day Streak
                   </div>
                 </div>
@@ -435,15 +423,15 @@ export const ProfileView: React.FC = () => {
                   style={{
                     padding: '12px 14px',
                     textAlign: 'center',
-                    background: 'var(--color-surface)',
+                    background: 'rgba(255, 255, 255, 0.03)',
                     borderRadius: 'var(--radius-lg)',
-                    border: '1px solid var(--color-border)'
+                    border: '1px solid var(--border-subtle)'
                   }}
                 >
-                  <div style={{ fontSize: '1.45rem', fontWeight: 900, color: 'var(--color-pink)', lineHeight: 1.2 }}>
+                  <div style={{ fontSize: '1.45rem', fontWeight: 900, color: 'var(--accent-magenta)', lineHeight: 1.2 }}>
                     {unlockedTrophies.length}
                   </div>
-                  <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--color-text-secondary)', marginTop: '2px' }}>
+                  <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-tertiary)', marginTop: '2px' }}>
                     Cosmic Trophies
                   </div>
                 </div>
@@ -453,15 +441,15 @@ export const ProfileView: React.FC = () => {
                   style={{
                     padding: '12px 14px',
                     textAlign: 'center',
-                    background: 'var(--color-surface)',
+                    background: 'rgba(255, 255, 255, 0.03)',
                     borderRadius: 'var(--radius-lg)',
-                    border: '1px solid var(--color-border)'
+                    border: '1px solid var(--border-subtle)'
                   }}
                 >
-                  <div style={{ fontSize: '1.45rem', fontWeight: 900, color: 'var(--color-mint)', lineHeight: 1.2 }}>
+                  <div style={{ fontSize: '1.45rem', fontWeight: 900, color: 'var(--accent-green)', lineHeight: 1.2 }}>
                     {user.creatorScore}
                   </div>
-                  <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--color-text-secondary)', marginTop: '2px' }}>
+                  <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-tertiary)', marginTop: '2px' }}>
                     Creator Score
                   </div>
                 </div>
@@ -478,7 +466,7 @@ export const ProfileView: React.FC = () => {
             display: 'flex',
             gap: '8px',
             overflowX: 'auto',
-            paddingBottom: '2px',
+            paddingBottom: '4px',
             scrollbarWidth: 'none'
           }}
         >
@@ -495,11 +483,11 @@ export const ProfileView: React.FC = () => {
                 type="button"
                 onClick={() => handleTabChange(tab.id as ProfileTab)}
                 style={{
-                  padding: '9px 16px',
+                  padding: '9px 18px',
                   borderRadius: 'var(--radius-full)',
-                  border: isSelected ? '1.5px solid var(--color-primary)' : '1px solid var(--color-border)',
-                  backgroundColor: isSelected ? 'var(--color-primary-bg)' : 'var(--color-surface)',
-                  color: isSelected ? 'var(--color-primary)' : 'var(--color-text-secondary)',
+                  border: isSelected ? '1px solid var(--accent-purple)' : '1px solid var(--border-subtle)',
+                  backgroundColor: isSelected ? 'rgba(109, 61, 245, 0.18)' : 'var(--bg-surface-elevated)',
+                  color: isSelected ? 'var(--accent-purple)' : 'var(--text-secondary)',
                   fontWeight: 800,
                   fontSize: '12px',
                   cursor: 'pointer',
@@ -508,7 +496,7 @@ export const ProfileView: React.FC = () => {
                   alignItems: 'center',
                   gap: '6px',
                   transition: 'all 0.15s ease',
-                  boxShadow: isSelected ? 'var(--shadow-sm)' : 'none'
+                  boxShadow: isSelected ? '0 0 16px rgba(109, 61, 245, 0.25)' : 'none'
                 }}
               >
                 {tab.icon}
@@ -517,10 +505,10 @@ export const ProfileView: React.FC = () => {
                   <span
                     style={{
                       fontSize: '10px',
-                      padding: '1px 6px',
+                      padding: '2px 7px',
                       borderRadius: 'var(--radius-full)',
-                      backgroundColor: isSelected ? 'var(--color-primary)' : 'var(--color-bg)',
-                      color: isSelected ? '#FFFFFF' : 'var(--color-text-muted)',
+                      backgroundColor: isSelected ? 'var(--accent-purple)' : 'rgba(255, 255, 255, 0.08)',
+                      color: isSelected ? '#FFFFFF' : 'var(--text-tertiary)',
                       fontWeight: 800
                     }}
                   >
@@ -543,17 +531,17 @@ export const ProfileView: React.FC = () => {
             <div
               className="card"
               style={{
-                backgroundColor: 'var(--color-surface)',
+                backgroundColor: 'var(--bg-surface-elevated)',
                 borderRadius: 'var(--radius-2xl)',
-                border: '1.5px solid var(--color-border)',
+                border: '1px solid var(--border-subtle)',
                 padding: '22px 24px',
-                boxShadow: 'var(--shadow-sm)'
+                boxShadow: 'var(--shadow-card)'
               }}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexWrap: 'wrap', gap: '10px' }}>
                 <div>
-                  <h3 style={{ fontSize: '16px', fontWeight: 900, margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <Trophy size={18} color="var(--color-primary)" />
+                  <h3 style={{ fontSize: '16px', fontWeight: 900, margin: 0, display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--text-primary)' }}>
+                    <Trophy size={18} color="var(--accent-purple)" />
                     Cosmic Trophy Chamber
                   </h3>
                 </div>
@@ -599,17 +587,17 @@ export const ProfileView: React.FC = () => {
             <div
               className="card"
               style={{
-                backgroundColor: 'var(--color-surface)',
+                backgroundColor: 'var(--bg-surface-elevated)',
                 borderRadius: 'var(--radius-2xl)',
-                border: '1.5px solid var(--color-border)',
+                border: '1px solid var(--border-subtle)',
                 padding: '22px 24px',
-                boxShadow: 'var(--shadow-sm)'
+                boxShadow: 'var(--shadow-card)'
               }}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexWrap: 'wrap', gap: '8px' }}>
                 <div>
-                  <h3 style={{ fontSize: '16px', fontWeight: 900, margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <Zap size={18} color="var(--color-orange)" />
+                  <h3 style={{ fontSize: '16px', fontWeight: 900, margin: 0, display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--text-primary)' }}>
+                    <Zap size={18} color="var(--accent-gold)" />
                     Orbit Milestone Badges
                   </h3>
                 </div>
@@ -618,8 +606,9 @@ export const ProfileView: React.FC = () => {
                   style={{
                     fontSize: '11px',
                     fontWeight: 800,
-                    backgroundColor: 'var(--color-orange-bg)',
-                    color: 'var(--color-orange)',
+                    backgroundColor: 'rgba(245, 158, 11, 0.15)',
+                    color: 'var(--accent-gold)',
+                    border: '1px solid rgba(245, 158, 11, 0.3)',
                     padding: '3px 10px',
                     borderRadius: 'var(--radius-full)'
                   }}
@@ -659,22 +648,22 @@ export const ProfileView: React.FC = () => {
                     style={{
                       padding: '12px 14px',
                       borderRadius: 'var(--radius-xl)',
-                      background: !isGuest && ach.isUnlocked ? 'var(--color-bg)' : 'rgba(0,0,0,0.02)',
+                      background: !isGuest && ach.isUnlocked ? 'rgba(109, 61, 245, 0.08)' : 'rgba(255, 255, 255, 0.02)',
                       opacity: !isGuest && ach.isUnlocked ? 1 : 0.6,
-                      border: `1.5px solid ${!isGuest && ach.isUnlocked ? 'rgba(109, 61, 245, 0.25)' : 'var(--color-border)'}`,
+                      border: `1px solid ${!isGuest && ach.isUnlocked ? 'rgba(109, 61, 245, 0.35)' : 'var(--border-subtle)'}`,
                       display: 'flex',
                       alignItems: 'center',
                       gap: '12px',
                       cursor: 'pointer',
-                      transition: 'all 0.15s ease'
+                      transition: 'all 0.15s cubic-bezier(0.16, 1, 0.3, 1)'
                     }}
                     onMouseEnter={e => {
                       e.currentTarget.style.transform = 'translateY(-2px)';
-                      e.currentTarget.style.borderColor = 'var(--color-primary)';
+                      e.currentTarget.style.borderColor = 'var(--accent-purple)';
                     }}
                     onMouseLeave={e => {
                       e.currentTarget.style.transform = 'translateY(0)';
-                      e.currentTarget.style.borderColor = !isGuest && ach.isUnlocked ? 'rgba(109, 61, 245, 0.25)' : 'var(--color-border)';
+                      e.currentTarget.style.borderColor = !isGuest && ach.isUnlocked ? 'rgba(109, 61, 245, 0.35)' : 'var(--border-subtle)';
                     }}
                   >
                     <div
@@ -687,13 +676,13 @@ export const ProfileView: React.FC = () => {
                     </div>
 
                     <div style={{ minWidth: 0 }}>
-                      <div style={{ fontWeight: 800, fontSize: '13px', color: 'var(--color-text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      <div style={{ fontWeight: 800, fontSize: '13px', color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                         {ach.title}
                       </div>
-                      <div style={{ fontSize: '11px', color: 'var(--color-text-secondary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      <div style={{ fontSize: '11px', color: 'var(--text-secondary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                         {ach.description}
                       </div>
-                      <div style={{ marginTop: '2px', fontSize: '10px', fontWeight: 800, color: 'var(--color-primary)' }}>
+                      <div style={{ marginTop: '2px', fontSize: '10px', fontWeight: 800, color: 'var(--accent-purple)' }}>
                         +{ach.rewardXp} XP Reward
                       </div>
                     </div>
@@ -710,22 +699,23 @@ export const ProfileView: React.FC = () => {
             {/* Why Connect Explanation Banner */}
             <div
               style={{
-                padding: '16px 20px',
+                padding: '18px 22px',
                 borderRadius: 'var(--radius-xl)',
-                background: 'linear-gradient(135deg, rgba(109, 61, 245, 0.08) 0%, rgba(0, 240, 255, 0.06) 100%)',
-                border: '1.5px solid rgba(109, 61, 245, 0.3)',
+                background: 'linear-gradient(135deg, rgba(109, 61, 245, 0.12) 0%, rgba(0, 240, 255, 0.08) 100%)',
+                border: '1px solid rgba(109, 61, 245, 0.3)',
                 display: 'flex',
                 alignItems: 'flex-start',
-                gap: '12px'
+                gap: '14px',
+                boxShadow: 'var(--shadow-card)'
               }}
             >
               <div
                 style={{
-                  width: '36px',
-                  height: '36px',
+                  width: '38px',
+                  height: '38px',
                   borderRadius: '50%',
-                  backgroundColor: 'var(--color-primary-bg)',
-                  color: 'var(--color-primary)',
+                  backgroundColor: 'rgba(109, 61, 245, 0.2)',
+                  color: 'var(--accent-purple)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -735,11 +725,11 @@ export const ProfileView: React.FC = () => {
                 <Link2 size={18} />
               </div>
               <div>
-                <div style={{ fontSize: '13px', fontWeight: 800, color: 'var(--color-text-primary)' }}>
+                <div style={{ fontSize: '13px', fontWeight: 800, color: 'var(--text-primary)' }}>
                   How Social Link Verification Works on SocialOP
                 </div>
-                <div style={{ fontSize: '12px', color: 'var(--color-text-secondary)', marginTop: '2px', lineHeight: 1.4 }}>
-                  When completing a challenge, you paste a public URL from <strong>TikTok, Instagram, X (Twitter), or YouTube</strong>. Connecting your profile handles below allows the platform to verify that the submitted post belongs to you, awarding instant XP and displaying your verified badge in the Community Showcase!
+                <div style={{ fontSize: '12px', color: 'var(--text-secondary)', marginTop: '3px', lineHeight: 1.5 }}>
+                  When completing a challenge, you paste a public URL from <strong>TikTok, Instagram, X (Twitter), or YouTube</strong>. Our server checks that the link is reachable and belongs to a supported platform — that is what earns your XP. It does <strong>not</strong> read the post or confirm who published it, and the handles you add below are shown on your profile only; they are not used to verify anything.
                 </div>
               </div>
             </div>
@@ -761,36 +751,27 @@ export const ProfileView: React.FC = () => {
                 style={{
                   padding: '22px 24px',
                   borderRadius: 'var(--radius-2xl)',
-                  background: 'var(--color-surface)',
-                  border: '1.5px solid var(--color-border)',
-                  boxShadow: 'var(--shadow-sm)'
+                  background: 'var(--bg-surface-elevated)',
+                  border: '1px solid var(--border-subtle)',
+                  boxShadow: 'var(--shadow-card)'
                 }}
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexWrap: 'wrap', gap: '8px' }}>
                   <div>
-                    <h3 style={{ fontSize: '15px', fontWeight: 800, margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <ShieldCheck size={20} color="var(--color-primary)" />
-                      SocialOP Authentication & Recovery
+                    <h3 style={{ fontSize: '15px', fontWeight: 800, margin: 0, display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--text-primary)' }}>
+                      <ShieldCheck size={20} color="var(--accent-purple)" />
+                      Sign-in Methods
                     </h3>
-                    <div style={{ fontSize: '12px', color: 'var(--color-text-muted)', marginTop: '2px' }}>
-                      Supported login credentials linked to your account for safe multi-device sign in
+                    <div style={{ fontSize: '12px', color: 'var(--text-tertiary)', marginTop: '2px' }}>
+                      The providers your account can sign in with. Read from your account — add or remove one from your provider's own settings.
                     </div>
                   </div>
-
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => {
-                      sounds.playPop();
-                      setShowAddLoginModal(true);
-                    }}
-                    icon={<Plus size={14} />}
-                    style={{ fontSize: '11px', padding: '6px 14px' }}
-                  >
-                    Add Login Method
-                  </Button>
                 </div>
 
+                {/* Read-only. This list used to be whatever the user typed into a
+                    "Add Login Method" modal, shown as if it had been verified. It
+                    now comes from the auth server's own identity records, so there
+                    is nothing to add by hand and nothing to edit. */}
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                   {(user.loginMethods || []).map(method => (
                     <div
@@ -801,24 +782,27 @@ export const ProfileView: React.FC = () => {
                         justifyContent: 'space-between',
                         padding: '10px 14px',
                         borderRadius: 'var(--radius-lg)',
-                        backgroundColor: 'var(--color-bg)',
-                        border: '1px solid var(--color-border)',
+                        backgroundColor: 'rgba(255, 255, 255, 0.03)',
+                        border: '1px solid var(--border-subtle)',
                         fontSize: '12px'
                       }}
                     >
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        <span style={{ fontWeight: 800, color: 'var(--color-primary)' }}>
+                        <span style={{ fontWeight: 800, color: 'var(--accent-purple)' }}>
                           {method.provider.toUpperCase()}
                         </span>
-                        <span style={{ color: 'var(--color-text-secondary)' }}>
+                        <span style={{ color: 'var(--text-secondary)' }}>
                           ({method.emailOrIdentifier})
                         </span>
                       </div>
-                      <span className="badge" style={{ backgroundColor: 'var(--color-success-bg)', color: 'var(--color-success)', fontSize: '10px', fontWeight: 800 }}>
-                        Active ✓
-                      </span>
                     </div>
                   ))}
+
+                  {(user.loginMethods || []).length === 0 && (
+                    <div style={{ fontSize: '12px', color: 'var(--text-tertiary)', padding: '10px 0' }}>
+                      No linked sign-in methods reported by your account yet.
+                    </div>
+                  )}
                 </div>
               </div>
             )}
@@ -838,15 +822,16 @@ export const ProfileView: React.FC = () => {
                 style={{
                   padding: '24px',
                   borderRadius: 'var(--radius-2xl)',
-                  background: 'linear-gradient(135deg, #160D2E 0%, #2A1550 100%)',
+                  background: 'linear-gradient(135deg, rgba(26, 16, 51, 0.95) 0%, rgba(15, 12, 34, 0.95) 100%)',
                   color: 'white',
                   border: '1.5px solid rgba(109, 61, 245, 0.4)',
-                  boxShadow: '0 8px 30px rgba(22, 13, 46, 0.35)',
+                  boxShadow: '0 8px 30px rgba(0, 0, 0, 0.4), 0 0 30px rgba(109, 61, 245, 0.2)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
                   flexWrap: 'wrap',
-                  gap: '16px'
+                  gap: '16px',
+                  backdropFilter: 'blur(20px)'
                 }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
@@ -855,12 +840,12 @@ export const ProfileView: React.FC = () => {
                       width: '52px',
                       height: '52px',
                       borderRadius: 'var(--radius-xl)',
-                      background: 'linear-gradient(135deg, var(--color-primary), var(--color-pink))',
+                      background: 'linear-gradient(135deg, var(--accent-purple), var(--accent-magenta))',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
                       color: 'white',
-                      boxShadow: '0 8px 20px rgba(109, 61, 245, 0.4)'
+                      boxShadow: '0 0 24px rgba(109, 61, 245, 0.45)'
                     }}
                   >
                     <BarChart2 size={26} />
@@ -910,67 +895,67 @@ export const ProfileView: React.FC = () => {
                   gap: '12px'
                 }}
               >
-                <div style={{ padding: '16px', borderRadius: 'var(--radius-xl)', backgroundColor: 'var(--color-surface)', border: '1.5px solid var(--color-border)' }}>
-                  <div style={{ fontSize: '11px', color: 'var(--color-text-muted)', fontWeight: 800, textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: '5px' }}>
-                    <Flame size={13} color="var(--color-orange)" />
+                <div style={{ padding: '16px', borderRadius: 'var(--radius-xl)', backgroundColor: 'var(--bg-surface-elevated)', border: '1px solid var(--border-subtle)', boxShadow: 'var(--shadow-card)' }}>
+                  <div style={{ fontSize: '11px', color: 'var(--text-tertiary)', fontWeight: 800, textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: '5px' }}>
+                    <Flame size={13} color="var(--accent-gold)" />
                     <span>Orbit Streak</span>
                   </div>
-                  <div style={{ fontSize: '1.5rem', fontWeight: 900, color: 'var(--color-orange)', marginTop: '4px' }}>
+                  <div style={{ fontSize: '1.5rem', fontWeight: 900, color: 'var(--accent-gold)', marginTop: '4px' }}>
                     {creatorStats.streakDays} Days
                   </div>
-                  <div style={{ fontSize: '10px', color: 'var(--color-text-secondary)', marginTop: '4px' }}>
+                  <div style={{ fontSize: '10px', color: 'var(--text-secondary)', marginTop: '4px' }}>
                     Active creation consistency
                   </div>
                 </div>
 
-                <div style={{ padding: '16px', borderRadius: 'var(--radius-xl)', backgroundColor: 'var(--color-surface)', border: '1.5px solid var(--color-border)' }}>
-                  <div style={{ fontSize: '11px', color: 'var(--color-text-muted)', fontWeight: 800, textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: '5px' }}>
-                    <CheckCircle2 size={13} color="var(--color-mint)" />
+                <div style={{ padding: '16px', borderRadius: 'var(--radius-xl)', backgroundColor: 'var(--bg-surface-elevated)', border: '1px solid var(--border-subtle)', boxShadow: 'var(--shadow-card)' }}>
+                  <div style={{ fontSize: '11px', color: 'var(--text-tertiary)', fontWeight: 800, textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: '5px' }}>
+                    <CheckCircle2 size={13} color="var(--accent-green)" />
                     <span>Completed</span>
                   </div>
-                  <div style={{ fontSize: '1.5rem', fontWeight: 900, color: 'var(--color-mint)', marginTop: '4px' }}>
+                  <div style={{ fontSize: '1.5rem', fontWeight: 900, color: 'var(--accent-green)', marginTop: '4px' }}>
                     {creatorStats.completedCount}
                   </div>
-                  <div style={{ fontSize: '10px', color: 'var(--color-text-secondary)', marginTop: '4px' }}>
+                  <div style={{ fontSize: '10px', color: 'var(--text-secondary)', marginTop: '4px' }}>
                     Verified social challenges
                   </div>
                 </div>
 
-                <div style={{ padding: '16px', borderRadius: 'var(--radius-xl)', backgroundColor: 'var(--color-surface)', border: '1.5px solid var(--color-border)' }}>
-                  <div style={{ fontSize: '11px', color: 'var(--color-text-muted)', fontWeight: 800, textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: '5px' }}>
-                    <Sparkles size={13} color="var(--color-pink)" />
+                <div style={{ padding: '16px', borderRadius: 'var(--radius-xl)', backgroundColor: 'var(--bg-surface-elevated)', border: '1px solid var(--border-subtle)', boxShadow: 'var(--shadow-card)' }}>
+                  <div style={{ fontSize: '11px', color: 'var(--text-tertiary)', fontWeight: 800, textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: '5px' }}>
+                    <Sparkles size={13} color="var(--accent-magenta)" />
                     <span>Created Missions</span>
                   </div>
-                  <div style={{ fontSize: '1.5rem', fontWeight: 900, color: 'var(--color-pink)', marginTop: '4px' }}>
+                  <div style={{ fontSize: '1.5rem', fontWeight: 900, color: 'var(--accent-magenta)', marginTop: '4px' }}>
                     {creatorStats.createdCount}
                   </div>
-                  <div style={{ fontSize: '10px', color: 'var(--color-text-secondary)', marginTop: '4px' }}>
+                  <div style={{ fontSize: '10px', color: 'var(--text-secondary)', marginTop: '4px' }}>
                     Published in Explore feed
                   </div>
                 </div>
 
-                <div style={{ padding: '16px', borderRadius: 'var(--radius-xl)', backgroundColor: 'var(--color-surface)', border: '1.5px solid var(--color-border)' }}>
-                  <div style={{ fontSize: '11px', color: 'var(--color-text-muted)', fontWeight: 800, textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: '5px' }}>
-                    <Users size={13} color="var(--color-primary)" />
+                <div style={{ padding: '16px', borderRadius: 'var(--radius-xl)', backgroundColor: 'var(--bg-surface-elevated)', border: '1px solid var(--border-subtle)', boxShadow: 'var(--shadow-card)' }}>
+                  <div style={{ fontSize: '11px', color: 'var(--text-tertiary)', fontWeight: 800, textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: '5px' }}>
+                    <Users size={13} color="var(--accent-purple)" />
                     <span>Audience Reach</span>
                   </div>
-                  <div style={{ fontSize: '1.5rem', fontWeight: 900, color: 'var(--color-primary)', marginTop: '4px' }}>
+                  <div style={{ fontSize: '1.5rem', fontWeight: 900, color: 'var(--accent-purple)', marginTop: '4px' }}>
                     {creatorStats.totalParticipants > 0 ? `${creatorStats.totalParticipants.toLocaleString()}+` : '0'}
                   </div>
-                  <div style={{ fontSize: '10px', color: 'var(--color-text-secondary)', marginTop: '4px' }}>
+                  <div style={{ fontSize: '10px', color: 'var(--text-secondary)', marginTop: '4px' }}>
                     Participants on your missions
                   </div>
                 </div>
 
-                <div style={{ padding: '16px', borderRadius: 'var(--radius-xl)', backgroundColor: 'var(--color-surface)', border: '1.5px solid var(--color-border)' }}>
-                  <div style={{ fontSize: '11px', color: 'var(--color-text-muted)', fontWeight: 800, textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: '5px' }}>
-                    <Zap size={13} color="#00B4D8" />
+                <div style={{ padding: '16px', borderRadius: 'var(--radius-xl)', backgroundColor: 'var(--bg-surface-elevated)', border: '1px solid var(--border-subtle)', boxShadow: 'var(--shadow-card)' }}>
+                  <div style={{ fontSize: '11px', color: 'var(--text-tertiary)', fontWeight: 800, textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: '5px' }}>
+                    <Zap size={13} color="#00F0FF" />
                     <span>Creator Credits</span>
                   </div>
-                  <div style={{ fontSize: '1.5rem', fontWeight: 900, color: '#00B4D8', marginTop: '4px' }}>
+                  <div style={{ fontSize: '1.5rem', fontWeight: 900, color: '#00F0FF', marginTop: '4px' }}>
                     {user.creatorCredits} ✦
                   </div>
-                  <div style={{ fontSize: '10px', color: 'var(--color-text-secondary)', marginTop: '4px' }}>
+                  <div style={{ fontSize: '10px', color: 'var(--text-secondary)', marginTop: '4px' }}>
                     Available broadcast fuel
                   </div>
                 </div>
@@ -990,15 +975,16 @@ export const ProfileView: React.FC = () => {
                   style={{
                     padding: '20px',
                     borderRadius: 'var(--radius-2xl)',
-                    background: 'var(--color-surface)',
-                    border: '1.5px solid var(--color-border)'
+                    background: 'var(--bg-surface-elevated)',
+                    border: '1px solid var(--border-subtle)',
+                    boxShadow: 'var(--shadow-card)'
                   }}
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-                    <div style={{ fontWeight: 800, fontSize: 'var(--text-sm)', color: 'var(--color-text-primary)' }}>
+                    <div style={{ fontWeight: 800, fontSize: 'var(--text-sm)', color: 'var(--text-primary)' }}>
                       Top Creator Styles
                     </div>
-                    <span style={{ fontSize: '10px', color: 'var(--color-text-muted)', fontWeight: 600 }}>
+                    <span style={{ fontSize: '10px', color: 'var(--text-tertiary)', fontWeight: 600 }}>
                       Based on missions & activity
                     </span>
                   </div>
@@ -1007,8 +993,8 @@ export const ProfileView: React.FC = () => {
                     {creatorStats.topStyles.map(style => (
                       <div key={style.category} style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '12px' }}>
-                          <span style={{ fontWeight: 700, color: 'var(--color-text-primary)' }}>
-                            #{style.category} <span style={{ color: 'var(--color-text-muted)', fontWeight: 500 }}>({style.label})</span>
+                          <span style={{ fontWeight: 700, color: 'var(--text-primary)' }}>
+                            #{style.category} <span style={{ color: 'var(--text-tertiary)', fontWeight: 500 }}>({style.label})</span>
                           </span>
                           <span style={{ fontWeight: 800, color: style.color }}>
                             {style.percentage}%
@@ -1019,7 +1005,7 @@ export const ProfileView: React.FC = () => {
                             height: '6px',
                             width: '100%',
                             borderRadius: '999px',
-                            background: 'var(--color-bg)',
+                            background: 'rgba(255, 255, 255, 0.08)',
                             overflow: 'hidden'
                           }}
                         >
@@ -1029,7 +1015,7 @@ export const ProfileView: React.FC = () => {
                               width: `${style.percentage}%`,
                               borderRadius: '999px',
                               background: style.color,
-                              transition: 'width 0.6s ease'
+                              transition: 'width 0.6s cubic-bezier(0.16, 1, 0.3, 1)'
                             }}
                           />
                         </div>
@@ -1044,8 +1030,9 @@ export const ProfileView: React.FC = () => {
                   style={{
                     padding: '20px',
                     borderRadius: 'var(--radius-2xl)',
-                    background: 'var(--color-surface)',
-                    border: '1.5px solid var(--color-border)',
+                    background: 'var(--bg-surface-elevated)',
+                    border: '1px solid var(--border-subtle)',
+                    boxShadow: 'var(--shadow-card)',
                     display: 'flex',
                     flexDirection: 'column',
                     justifyContent: 'space-between'
@@ -1053,16 +1040,17 @@ export const ProfileView: React.FC = () => {
                 >
                   <div>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
-                      <div style={{ fontWeight: 800, fontSize: 'var(--text-sm)', color: 'var(--color-text-primary)', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                        <Trophy size={16} color="var(--color-primary)" />
+                      <div style={{ fontWeight: 800, fontSize: 'var(--text-sm)', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                        <Trophy size={16} color="var(--accent-purple)" />
                         <span>Trophy & Badge Collection</span>
                       </div>
                       <span
                         style={{
                           padding: '2px 8px',
                           borderRadius: 'var(--radius-full)',
-                          background: 'var(--color-primary-bg)',
-                          color: 'var(--color-primary)',
+                          background: 'rgba(109, 61, 245, 0.15)',
+                          color: 'var(--accent-purple)',
+                          border: '1px solid rgba(109, 61, 245, 0.3)',
                           fontWeight: 800,
                           fontSize: '11px'
                         }}
@@ -1071,7 +1059,7 @@ export const ProfileView: React.FC = () => {
                       </span>
                     </div>
 
-                    <p style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-secondary)', margin: '0 0 16px 0', lineHeight: 1.5 }}>
+                    <p style={{ fontSize: 'var(--text-xs)', color: 'var(--text-secondary)', margin: '0 0 16px 0', lineHeight: 1.5 }}>
                       Earn permanent XP bonuses and exclusive profile badges by completing missions, hitting streaks, and publishing community challenges.
                     </p>
 
@@ -1082,7 +1070,7 @@ export const ProfileView: React.FC = () => {
                           height: '8px',
                           width: '100%',
                           borderRadius: '999px',
-                          background: 'var(--color-bg)',
+                          background: 'rgba(255, 255, 255, 0.08)',
                           overflow: 'hidden'
                         }}
                       >
@@ -1091,12 +1079,12 @@ export const ProfileView: React.FC = () => {
                             height: '100%',
                             width: `${Math.round((unlockedTrophies.length / Math.max(1, allTrophies.length)) * 100)}%`,
                             borderRadius: '999px',
-                            background: 'linear-gradient(90deg, var(--color-primary), var(--color-pink))',
-                            transition: 'width 0.6s ease'
+                            background: 'linear-gradient(90deg, var(--accent-purple), var(--accent-magenta))',
+                            transition: 'width 0.6s cubic-bezier(0.16, 1, 0.3, 1)'
                           }}
                         />
                       </div>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '10px', color: 'var(--color-text-muted)', marginTop: '4px', fontWeight: 600 }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '10px', color: 'var(--text-tertiary)', marginTop: '4px', fontWeight: 600 }}>
                         <span>Progress: {Math.round((unlockedTrophies.length / Math.max(1, allTrophies.length)) * 100)}%</span>
                         <span>{allTrophies.length - unlockedTrophies.length} remaining</span>
                       </div>
@@ -1121,25 +1109,26 @@ export const ProfileView: React.FC = () => {
                 style={{
                   padding: '20px',
                   borderRadius: 'var(--radius-2xl)',
-                  background: 'var(--color-surface)',
-                  border: '1.5px solid var(--color-border)'
+                  background: 'var(--bg-surface-elevated)',
+                  border: '1px solid var(--border-subtle)',
+                  boxShadow: 'var(--shadow-card)'
                 }}
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
-                  <div style={{ fontWeight: 800, fontSize: 'var(--text-sm)', color: 'var(--color-text-primary)' }}>
+                  <div style={{ fontWeight: 800, fontSize: 'var(--text-sm)', color: 'var(--text-primary)' }}>
                     Recent Creator Activity
                   </div>
                   <button
                     onClick={() => navigateTo('activity')}
                     className="btn btn-ghost btn-sm"
-                    style={{ fontSize: '11px', color: 'var(--color-primary)', fontWeight: 700, padding: '2px 8px' }}
+                    style={{ fontSize: '11px', color: 'var(--accent-purple)', fontWeight: 700, padding: '2px 8px' }}
                   >
                     View All →
                   </button>
                 </div>
 
                 {recentActivities.length === 0 ? (
-                  <div style={{ padding: 'var(--space-6)', textAlign: 'center', color: 'var(--color-text-muted)', fontSize: '12px' }}>
+                  <div style={{ padding: 'var(--space-6)', textAlign: 'center', color: 'var(--text-tertiary)', fontSize: '12px' }}>
                     No recent activity recorded yet.
                   </div>
                 ) : (
@@ -1151,10 +1140,10 @@ export const ProfileView: React.FC = () => {
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'space-between',
-                          padding: '10px 12px',
+                          padding: '10px 14px',
                           borderRadius: 'var(--radius-lg)',
-                          background: 'var(--color-bg)',
-                          border: '1px solid var(--color-border)'
+                          background: 'rgba(255, 255, 255, 0.03)',
+                          border: '1px solid var(--border-subtle)'
                         }}
                       >
                         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
@@ -1162,10 +1151,10 @@ export const ProfileView: React.FC = () => {
                             {event.type === 'complete' ? '✅' : event.type === 'accept' ? '🎯' : event.type === 'create' ? '🚀' : '⚡'}
                           </span>
                           <div>
-                            <div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--color-text-primary)' }}>
+                            <div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--text-primary)' }}>
                               {event.title || event.challengeTitle || event.description || 'Orbit Activity'}
                             </div>
-                            <div style={{ fontSize: '10px', color: 'var(--color-text-muted)' }}>
+                            <div style={{ fontSize: '10px', color: 'var(--text-tertiary)' }}>
                               {event.type.toUpperCase()} • {formatRelativeTime(event.timestamp)}
                             </div>
                           </div>
@@ -1176,8 +1165,9 @@ export const ProfileView: React.FC = () => {
                             style={{
                               padding: '2px 8px',
                               borderRadius: 'var(--radius-full)',
-                              background: 'var(--color-primary-bg)',
-                              color: 'var(--color-primary)',
+                              background: 'rgba(109, 61, 245, 0.15)',
+                              color: 'var(--accent-purple)',
+                              border: '1px solid rgba(109, 61, 245, 0.3)',
                               fontSize: '11px',
                               fontWeight: 800
                             }}
@@ -1203,14 +1193,14 @@ export const ProfileView: React.FC = () => {
               style={{
                 padding: '20px 24px',
                 borderRadius: 'var(--radius-2xl)',
-                background: 'var(--color-surface)',
-                border: '1.5px solid var(--color-border)',
+                background: 'var(--bg-surface-elevated)',
+                border: '1px solid var(--border-subtle)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
                 flexWrap: 'wrap',
                 gap: '14px',
-                boxShadow: 'var(--shadow-sm)'
+                boxShadow: 'var(--shadow-card)'
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
@@ -1219,23 +1209,24 @@ export const ProfileView: React.FC = () => {
                     width: '46px',
                     height: '46px',
                     borderRadius: 'var(--radius-lg)',
-                    background: 'var(--color-primary-bg)',
+                    background: 'rgba(109, 61, 245, 0.15)',
+                    border: '1px solid rgba(109, 61, 245, 0.3)',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    color: 'var(--color-primary)'
+                    color: 'var(--accent-purple)'
                   }}
                 >
                   <Smartphone size={24} />
                 </div>
                 <div>
-                  <div style={{ fontWeight: 900, fontSize: '14px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <div style={{ fontWeight: 900, fontSize: '14px', display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--text-primary)' }}>
                     <span>SocialOP Progressive Web App</span>
-                    <span className="badge" style={{ backgroundColor: 'var(--color-primary-bg)', color: 'var(--color-primary)', fontSize: '10px', fontWeight: 800 }}>
+                    <span className="badge" style={{ backgroundColor: 'rgba(109, 61, 245, 0.15)', color: 'var(--accent-purple)', border: '1px solid rgba(109, 61, 245, 0.3)', fontSize: '10px', fontWeight: 800 }}>
                       {isInstalled ? 'Installed ✓' : 'Installable'}
                     </span>
                   </div>
-                  <div style={{ fontSize: '12px', color: 'var(--color-text-secondary)', marginTop: '2px' }}>
+                  <div style={{ fontSize: '12px', color: 'var(--text-secondary)', marginTop: '2px' }}>
                     {isInstalled
                       ? 'Installed as a standalone native-feeling app on this device.'
                       : 'Add to home screen for fullscreen immersion, fast offline caching & instant access.'}
@@ -1256,23 +1247,25 @@ export const ProfileView: React.FC = () => {
 
             {/* Quick Account Switcher & Reset */}
             <div
+              className="card"
               style={{
                 padding: '20px 24px',
                 borderRadius: 'var(--radius-2xl)',
-                border: '1.5px solid var(--color-border)',
-                backgroundColor: 'var(--color-surface)',
+                border: '1px solid var(--border-subtle)',
+                backgroundColor: 'var(--bg-surface-elevated)',
                 display: 'flex',
                 justifyContent: 'space-between',
                 alignItems: 'center',
                 flexWrap: 'wrap',
-                gap: '14px'
+                gap: '14px',
+                boxShadow: 'var(--shadow-card)'
               }}
             >
               <div>
-                <div style={{ fontSize: '14px', fontWeight: 800, color: 'var(--color-text-primary)' }}>
+                <div style={{ fontSize: '14px', fontWeight: 800, color: 'var(--text-primary)' }}>
                   {isGuest ? 'Guest Session' : `Signed in as @${user.username}`}
                 </div>
-                <div style={{ fontSize: '12px', color: 'var(--color-text-muted)', marginTop: '2px' }}>
+                <div style={{ fontSize: '12px', color: 'var(--text-tertiary)', marginTop: '2px' }}>
                   {isGuest ? 'Create an account to save your progress and badges across devices' : 'Manage your account and stored data'}
                 </div>
               </div>
@@ -1311,56 +1304,6 @@ export const ProfileView: React.FC = () => {
         isOpen={!!selectedAchievement}
         onClose={() => setSelectedAchievement(null)}
       />
-
-      {/* Add Login Method Modal */}
-      <Modal
-        isOpen={showAddLoginModal}
-        onClose={() => setShowAddLoginModal(false)}
-        labelledBy="add-login-method-modal-title"
-        contentStyle={{ maxWidth: '420px' }}
-      >
-            <h3 id="add-login-method-modal-title" className="text-h2" style={{ marginBottom: 'var(--space-4)' }}>Add Login Method</h3>
-
-            <form onSubmit={handleAddLoginSubmit}>
-              <div className="input-group" style={{ marginBottom: 'var(--space-3)' }}>
-                <label className="input-label">Provider</label>
-                <select
-                  value={newLoginProvider}
-                  onChange={e => setNewLoginProvider(e.target.value as AuthProvider)}
-                  className="input-field"
-                  style={{ cursor: 'pointer' }}
-                >
-                  <option value="apple">Apple</option>
-                  <option value="google">Google</option>
-                  <option value="instagram">Instagram</option>
-                  <option value="tiktok">TikTok</option>
-                  <option value="x">X</option>
-                  <option value="email">Email</option>
-                </select>
-              </div>
-
-              <div className="input-group" style={{ marginBottom: 'var(--space-5)' }}>
-                <label className="input-label">Account or Email</label>
-                <input
-                  type="text"
-                  value={newLoginIdentifier}
-                  onChange={e => setNewLoginIdentifier(e.target.value)}
-                  placeholder="Email or username"
-                  className="input-field"
-                  required
-                />
-              </div>
-
-              <div style={{ display: 'flex', gap: 'var(--space-3)' }}>
-                <Button type="button" variant="ghost" fullWidth onClick={() => setShowAddLoginModal(false)}>
-                  Cancel
-                </Button>
-                <Button type="submit" variant="primary" fullWidth disabled={!newLoginIdentifier.trim()}>
-                  Save Login Method
-                </Button>
-              </div>
-            </form>
-      </Modal>
 
       {/* Cosmic Trophy Room 3D Chamber Modal */}
       <TrophyRoomModal

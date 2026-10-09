@@ -1,28 +1,39 @@
 import React, { useState, useEffect } from 'react';
-import { Timer, Pause, Play } from 'lucide-react';
+import { Timer } from 'lucide-react';
 
 interface MissionTimerProps {
   acceptedAt: string; // ISO timestamp
 }
 
+/**
+ * Time since the challenge was accepted.
+ *
+ * There is no pause control. There used to be one, and it was never true of
+ * anything: this component keeps no running total — `elapsed` is recomputed from
+ * the `acceptedAt` timestamp on every tick — so pausing only stopped the display
+ * from updating. The count kept accruing and the flag was component state, so the
+ * timer resumed as if nothing had happened the moment you navigated away and back.
+ * A "TIMER PAUSED" label over a clock that had not paused is worse than no control,
+ * and there is no honest pause to offer: the elapsed time is a fact about a stored
+ * timestamp, not a stopwatch the app owns.
+ */
 export const MissionTimer: React.FC<MissionTimerProps> = ({ acceptedAt }) => {
   const [elapsed, setElapsed] = useState(0);
-  const [isPaused, setIsPaused] = useState(false);
 
-  // Single source of truth for the ticking interval, keyed on BOTH acceptedAt
-  // and isPaused. This fixes the prior two-effect design where an acceptedAt
-  // change would recreate the interval and resume ticking despite being paused (A20).
+  // A single effect owns the interval (A20). It was previously split across two,
+  // which recreated the interval on an `acceptedAt` change and resumed ticking
+  // behind a paused display; the second effect has since lost its subject entirely,
+  // so one effect keyed on the timestamp is now the whole of it.
   useEffect(() => {
     const startTime = new Date(acceptedAt).getTime();
     const tick = () => setElapsed(Math.floor((Date.now() - startTime) / 1000));
 
     // Always reflect the current elapsed value immediately.
     tick();
-    if (isPaused) return;
 
     const interval = setInterval(tick, 1000);
     return () => clearInterval(interval);
-  }, [acceptedAt, isPaused]);
+  }, [acceptedAt]);
 
   const formatTime = (totalSeconds: number) => {
     const hours = Math.floor(totalSeconds / 3600);
@@ -75,19 +86,17 @@ export const MissionTimer: React.FC<MissionTimerProps> = ({ acceptedAt }) => {
               display: 'block'
             }}
           />
-          {!isPaused && (
-            <span
-              style={{
-                position: 'absolute',
-                width: '8px',
-                height: '8px',
-                borderRadius: '50%',
-                backgroundColor: urgencyColor,
-                opacity: 0.5,
-                animation: 'pulseSlow 1.5s ease-in-out infinite'
-              }}
-            />
-          )}
+          <span
+            style={{
+              position: 'absolute',
+              width: '8px',
+              height: '8px',
+              borderRadius: '50%',
+              backgroundColor: urgencyColor,
+              opacity: 0.5,
+              animation: 'pulseSlow 1.5s ease-in-out infinite'
+            }}
+          />
         </div>
 
         <Timer size={16} color={urgencyColor} />
@@ -103,7 +112,7 @@ export const MissionTimer: React.FC<MissionTimerProps> = ({ acceptedAt }) => {
               lineHeight: 1
             }}
           >
-            {isPaused ? 'TIMER PAUSED' : 'TIME ELAPSED'}
+            TIME ELAPSED
           </div>
           <div
             style={{
@@ -118,31 +127,6 @@ export const MissionTimer: React.FC<MissionTimerProps> = ({ acceptedAt }) => {
             {formatTime(elapsed)}
           </div>
         </div>
-      </div>
-
-      <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-        <button
-          onClick={() => setIsPaused(!isPaused)}
-          style={{
-            width: '32px',
-            height: '32px',
-            borderRadius: '50%',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            background: 'var(--color-surface)',
-            border: `1px solid var(--color-border)`,
-            cursor: 'pointer',
-            transition: 'all 0.15s ease'
-          }}
-          title={isPaused ? 'Resume timer' : 'Pause timer'}
-        >
-          {isPaused ? (
-            <Play size={14} color={urgencyColor} />
-          ) : (
-            <Pause size={14} color="var(--color-text-muted)" />
-          )}
-        </button>
       </div>
     </div>
   );

@@ -1,19 +1,40 @@
 import React from 'react';
 import type { Challenge } from '../../types';
 import { Zap, Users, Sparkles } from 'lucide-react';
+import { getCategoryColor } from '../../utils/colors';
 
 interface SharePreviewCardProps {
   challenge: Challenge;
 }
 
+/**
+ * `creatorAvatar` holds an image URL for a real account (the persona SVGs in
+ * utils/personaAvatars), but a single emoji for the SocialOP seed creator ('🌐').
+ * Feeding that emoji to an `<img src>` rendered a broken-image icon on every
+ * seed challenge's share card — which, on a fresh install, is every challenge
+ * there is. The emoji is still worth showing; it just has to be text.
+ */
+const isImageUrl = (value?: string): boolean =>
+  !!value && (/^https?:\/\//.test(value) || value.startsWith('/') || value.startsWith('data:image/'));
+
+const AVATAR_STYLE: React.CSSProperties = {
+  width: '28px',
+  height: '28px',
+  borderRadius: '50%',
+  objectFit: 'cover',
+  border: '1.5px solid rgba(255, 255, 255, 0.4)'
+};
+
 export const SharePreviewCard: React.FC<SharePreviewCardProps> = ({ challenge }) => {
+  const categoryDef = getCategoryColor(challenge.category);
+
   return (
     <div
       style={{
         borderRadius: 'var(--radius-xl)',
-        background: 'linear-gradient(135deg, #100C24 0%, #20133D 100%)',
-        border: '1.5px solid rgba(109, 61, 245, 0.4)',
-        boxShadow: '0 12px 30px rgba(0, 0, 0, 0.35)',
+        background: 'linear-gradient(135deg, rgba(16, 12, 36, 0.95) 0%, rgba(32, 19, 61, 0.95) 100%)',
+        border: `1px solid ${categoryDef.border}`,
+        boxShadow: `var(--shadow-lg), 0 0 30px ${categoryDef.glow}`,
         overflow: 'hidden',
         color: '#FFFFFF',
         display: 'flex',
@@ -27,10 +48,10 @@ export const SharePreviewCard: React.FC<SharePreviewCardProps> = ({ challenge })
           position: 'absolute',
           top: '-30px',
           right: '-30px',
-          width: '160px',
-          height: '160px',
+          width: '180px',
+          height: '180px',
           borderRadius: '50%',
-          background: 'radial-gradient(circle, rgba(236, 72, 153, 0.4) 0%, transparent 70%)',
+          background: `radial-gradient(circle, ${categoryDef.color}40 0%, transparent 70%)`,
           filter: 'blur(30px)',
           pointerEvents: 'none'
         }}
@@ -67,7 +88,7 @@ export const SharePreviewCard: React.FC<SharePreviewCardProps> = ({ challenge })
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-          <span className="badge" style={{ fontSize: '11px', fontWeight: 800, padding: '3px 8px', background: 'rgba(255, 255, 255, 0.2)', color: 'white', textTransform: 'capitalize' }}>
+          <span className="badge" style={{ fontSize: '11px', fontWeight: 800, padding: '3px 9px', background: categoryDef.bg, border: `1px solid ${categoryDef.border}`, color: categoryDef.color, textTransform: 'capitalize' }}>
             #{challenge.category}
           </span>
         </div>
@@ -98,40 +119,67 @@ export const SharePreviewCard: React.FC<SharePreviewCardProps> = ({ challenge })
         {/* Creator & Social Stats Pill */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <img
-              src={challenge.creatorAvatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=80'}
-              alt={challenge.creatorName}
-              style={{
-                width: '28px',
-                height: '28px',
-                borderRadius: '50%',
-                objectFit: 'cover',
-                border: '1.5px solid rgba(255, 255, 255, 0.4)'
-              }}
-            />
+            {isImageUrl(challenge.creatorAvatar) ? (
+              <img
+                src={challenge.creatorAvatar}
+                alt={challenge.creatorName}
+                style={AVATAR_STYLE}
+              />
+            ) : (
+              // No stock photograph stands in here. The old `||` fallback was an
+              // Unsplash portrait of a real person — the same image the
+              // participant avatar stacks used — shown for any creator with no
+              // picture. An initial, or the creator's own emoji, claims nothing.
+              <div
+                aria-hidden="true"
+                style={{
+                  ...AVATAR_STYLE,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  background: 'rgba(255, 255, 255, 0.15)',
+                  fontSize: '12px',
+                  fontWeight: 800,
+                  color: 'white'
+                }}
+              >
+                {challenge.creatorAvatar || challenge.creatorName.charAt(0).toUpperCase()}
+              </div>
+            )}
             <div style={{ fontSize: '11px' }}>
               <div style={{ fontWeight: 800, color: 'white' }}>{challenge.creatorName}</div>
               <div style={{ color: 'rgba(255, 255, 255, 0.65)' }}>{challenge.creatorHandle}</div>
             </div>
           </div>
 
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '5px',
-              fontSize: '11px',
-              fontWeight: 800,
-              padding: '3px 9px',
-              borderRadius: '999px',
-              background: 'rgba(255, 255, 255, 0.12)',
-              backdropFilter: 'blur(8px)',
-              color: 'var(--color-mint)'
-            }}
-          >
-            <Users size={12} />
-            <span>{challenge.acceptedCount.toLocaleString()} Orbiters</span>
-          </div>
+          {/* Only rendered once someone has actually accepted. `acceptedCount` is a
+              local counter with no server behind it (§0.2), so it is 0 on every
+              challenge until you accept one yourself — which made "0 Orbiters" the
+              string on every share, and "1 Orbiters" the string afterwards. A share
+              card is the growth loop, so an empty social-proof badge is worse than
+              no badge: it advertises that nobody is here. */}
+          {challenge.acceptedCount > 0 && (
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '5px',
+                fontSize: '11px',
+                fontWeight: 800,
+                padding: '3px 9px',
+                borderRadius: '999px',
+                background: 'rgba(255, 255, 255, 0.12)',
+                backdropFilter: 'blur(8px)',
+                color: 'var(--color-mint)'
+              }}
+            >
+              <Users size={12} />
+              <span>
+                {challenge.acceptedCount.toLocaleString()}{' '}
+                {challenge.acceptedCount === 1 ? 'Orbiter' : 'Orbiters'}
+              </span>
+            </div>
+          )}
         </div>
       </div>
 
@@ -149,8 +197,8 @@ export const SharePreviewCard: React.FC<SharePreviewCardProps> = ({ challenge })
         }}
       >
         <span>socialop.app • Tap to enter orbit</span>
-        <span style={{ color: 'var(--color-pink)', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '3px' }}>
-          <Sparkles size={11} /> +10 Social XP
+        <span style={{ color: 'var(--accent-purple)', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '4px' }}>
+          <Sparkles size={11} color="var(--accent-purple)" /> +{challenge.difficulty === 'hard' ? 150 : challenge.difficulty === 'medium' ? 100 : 50} Bounty XP
         </span>
       </div>
     </div>

@@ -333,10 +333,10 @@ export const CreatorTermsModal: React.FC<CreatorTermsModalProps> = ({
               </div>
               <div style={{ flex: 1 }}>
                 <h4 style={{ margin: '0 0 4px 0', fontSize: 'var(--text-sm)', fontWeight: 800 }}>
-                  Moderation & Creator Trust Score
+                  Moderation & Creator Score
                 </h4>
                 <p style={{ margin: 0, fontSize: 'var(--text-xs)', color: 'var(--color-text-secondary)', lineHeight: 1.5 }}>
-                  SocialOP reserves the right to unlist, quarantine, or remove any challenge that receives community reports. High dump rates or safety flags will penalize the creator&apos;s Trust Score.
+                  SocialOP reserves the right to unlist, quarantine, or remove any challenge that receives community reports. High dump rates or safety flags will penalize the creator&apos;s Creator Score.
                 </p>
               </div>
             </div>

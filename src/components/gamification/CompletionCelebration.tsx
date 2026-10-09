@@ -6,6 +6,7 @@ import type { Challenge } from '../../types';
 import { useApp } from '../../context/AppContext';
 import { useToast } from '../../context/ToastContext';
 import { calculateLevel } from '../../services/gamificationService';
+import { challengeService } from '../../services/challengeService';
 import { shareService } from '../../services/shareService';
 import { ShareModal } from '../common/ShareModal';
 import { sounds } from '../../utils/soundEffects';
@@ -15,6 +16,22 @@ interface CompletionCelebrationProps {
   xpEarned: number;
   creditsEarned: number;
   unlockedCreator: boolean;
+  /**
+   * What happened to the submitted proof.
+   *
+   * Required, not optional, and that is the point: this component renders a certificate
+   * that says "OFFICIALLY VERIFIED" and "PASSED ✓", so it must not be constructible
+   * without an outcome to base those claims on. `isVerified: false` is the self-attested
+   * case and the certificate says so instead (D23).
+   */
+  proofOutcome: { confidenceScore: number; isVerified: boolean };
+  /**
+   * Whether this completion levelled the user up, as reported by the XP grants
+   * themselves (D22). Passed in rather than re-derived: the previous calculation —
+   * `calculateLevel(user.xp - xpEarned)` — compared against a total that may have come
+   * from the server and ignored trophy XP granted outside `xpEarned`.
+   */
+  leveledUp: boolean;
   onCreateChallenge: () => void;
   onNextChallenge: () => void;
 }
@@ -24,6 +41,8 @@ export const CompletionCelebration: React.FC<CompletionCelebrationProps> = ({
   xpEarned,
   creditsEarned,
   unlockedCreator,
+  proofOutcome,
+  leveledUp,
   onCreateChallenge,
   onNextChallenge
 }) => {
@@ -37,8 +56,9 @@ export const CompletionCelebration: React.FC<CompletionCelebrationProps> = ({
   const [shareModalTab, setShareModalTab] = useState<'social' | 'qr'>('social');
 
   const levelInfo = calculateLevel(user.xp);
-  const prevLevelInfo = calculateLevel(user.xp - xpEarned);
-  const didLevelUp = levelInfo.level > prevLevelInfo.level;
+  // The `didLevelUp` this replaced was `calculateLevel(user.xp).level >
+  // calculateLevel(user.xp - xpEarned).level` — see the prop's comment.
+  const multiplier = challengeService.getStreakMultiplier();
 
   // Mount-only celebration. All timers and the rAF confetti loop are tracked and
   // cancelled on unmount so nothing runs after the view is left (A18/A19).
@@ -76,7 +96,7 @@ export const CompletionCelebration: React.FC<CompletionCelebrationProps> = ({
     const shareTimer = setTimeout(() => setShowShareSection(true), 1500);
 
     let levelTimer: ReturnType<typeof setTimeout> | undefined;
-    if (didLevelUp) {
+    if (leveledUp) {
       levelTimer = setTimeout(() => {
         setShowLevelUp(true);
         sounds.playLevelUp();
@@ -191,7 +211,14 @@ export const CompletionCelebration: React.FC<CompletionCelebrationProps> = ({
       </h1>
 
       <p className="text-body" style={{ marginBottom: 'var(--space-6)', maxWidth: '440px', margin: '0 auto var(--space-6)' }}>
-        Your proof for <strong style={{ color: 'var(--color-text-primary)' }}>"{challenge.title.slice(0, 45)}..."</strong> was verified!
+        Your proof for <strong style={{ color: 'var(--color-text-primary)' }}>"{challenge.title.slice(0, 45)}..."</strong>{' '}
+        {/* Two different facts, so two sentences. This read "was verified!" for every
+            completion — including the local pipeline, which simulates a result without
+            fetching anything and therefore verifies nothing. The self-attested wording
+            is §6's, kept identical to `ProofStoryModal`'s so the two screens agree. */}
+        {proofOutcome.isVerified
+          ? `was verified — confidence ${Math.round(proofOutcome.confidenceScore)}%.`
+          : 'was submitted. SocialOP does not fetch your post, so nothing verified it.'}
       </p>
 
       {/* Rewards Row */}
@@ -216,7 +243,7 @@ export const CompletionCelebration: React.FC<CompletionCelebrationProps> = ({
         >
           <div style={{ fontSize: '1.8rem' }}>⭐</div>
           <div style={{ textAlign: 'left' }}>
-            <div className="text-caption" style={{ color: 'var(--color-primary)' }}>EXPERIENCE</div>
+            <div className="text-caption" style={{ color: 'var(--color-primary)' }}>CHALLENGE XP</div>
             <div style={{ fontWeight: 800, fontSize: '1.25rem', color: 'var(--color-primary)' }}>
               +{xpEarned} Social XP
             </div>
@@ -264,7 +291,7 @@ export const CompletionCelebration: React.FC<CompletionCelebrationProps> = ({
           <span style={{ fontSize: 'var(--text-sm)', fontWeight: 800, color: 'var(--color-orange)' }}>
             🔥 {user.streakDays}-DAY STREAK!
           </span>
-          {user.streakDays >= 3 && (
+          {multiplier > 1 && (
             <span style={{
               padding: '2px 8px',
               borderRadius: 'var(--radius-full)',
@@ -273,14 +300,21 @@ export const CompletionCelebration: React.FC<CompletionCelebrationProps> = ({
               fontWeight: 800,
               color: 'var(--color-orange)'
             }}>
-              {user.streakDays >= 14 ? '3×' : user.streakDays >= 7 ? '2×' : '1.5×'} XP MULTIPLIER
+              {/* The service's tiers, not a copy of them. This was an inline
+                  `>= 14 ? '3×' : >= 7 ? '2×' : '1.5×'` — a third table that agreed with
+                  neither the service nor the server, and understated nothing while
+                  overstating every tier: at a 3-day streak it claimed 1.5× for an award
+                  the user was paid 1.25× for. `streak_multiplier()` in the database is
+                  documented to match `getStreakMultiplier()` exactly, so there is one
+                  table and this reads it. */}
+              {multiplier}× XP MULTIPLIER
             </span>
           )}
         </div>
       )}
 
       {/* Level Up Animation */}
-      {showLevelUp && didLevelUp && (
+      {showLevelUp && leveledUp && (
         <div
           style={{
             padding: 'var(--space-5)',
@@ -395,18 +429,33 @@ export const CompletionCelebration: React.FC<CompletionCelebrationProps> = ({
                     width: '32px',
                     height: '32px',
                     borderRadius: '50%',
-                    background: 'linear-gradient(135deg, #00D2B4 0%, #2979FF 100%)',
+                    background: proofOutcome.isVerified
+                      ? 'linear-gradient(135deg, #00D2B4 0%, #2979FF 100%)'
+                      : 'linear-gradient(135deg, #6B7280 0%, #4B5563 100%)',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    boxShadow: '0 0 12px rgba(0, 210, 180, 0.5)'
+                    boxShadow: proofOutcome.isVerified ? '0 0 12px rgba(0, 210, 180, 0.5)' : 'none'
                   }}
                 >
                   <ShieldCheck size={18} color="white" strokeWidth={2.5} />
                 </div>
                 <div style={{ textAlign: 'left' }}>
-                  <div style={{ fontSize: '10px', fontWeight: 900, letterSpacing: '0.12em', color: '#00D2B4', textTransform: 'uppercase' }}>
-                    Officially Verified
+                  {/* "Officially Verified" was unconditional — the green seal and all —
+                      on a card that is shown for every completion, most of which the
+                      local pipeline produced without fetching anything. The seal is the
+                      verified treatment; the neutral one is for a submission that was
+                      recorded and not checked. */}
+                  <div
+                    style={{
+                      fontSize: '10px',
+                      fontWeight: 900,
+                      letterSpacing: '0.12em',
+                      color: proofOutcome.isVerified ? '#00D2B4' : '#D1D5DB',
+                      textTransform: 'uppercase'
+                    }}
+                  >
+                    {proofOutcome.isVerified ? 'Officially Verified' : 'Self-Attested'}
                   </div>
                   <div style={{ fontSize: '12px', fontWeight: 700, color: 'rgba(255, 255, 255, 0.8)' }}>
                     SocialOP Challenge Proof
@@ -444,6 +493,14 @@ export const CompletionCelebration: React.FC<CompletionCelebrationProps> = ({
               <h3 style={{ fontSize: '1.25rem', fontWeight: 800, color: 'white', margin: 0, lineHeight: 1.3 }}>
                 {challenge.title}
               </h3>
+              {/* Awarded to. The register's row 5 is exactly this: the card carried an
+                  ID, a title and a status, and never said whose proof it was — which is
+                  what a certificate is for. `user` is already read from the context
+                  above, so this needed no new plumbing. */}
+              <div style={{ marginTop: '8px', fontSize: '12px', color: 'rgba(255, 255, 255, 0.85)', fontWeight: 700 }}>
+                Awarded to {user.displayName}
+                <span style={{ color: 'rgba(255, 255, 255, 0.5)', fontWeight: 600 }}> @{user.username}</span>
+              </div>
             </div>
 
             {/* Certificate Metrics Row */}
@@ -460,7 +517,11 @@ export const CompletionCelebration: React.FC<CompletionCelebrationProps> = ({
               }}
             >
               <div style={{ textAlign: 'center' }}>
-                <div style={{ fontSize: '10px', color: 'rgba(255, 255, 255, 0.5)', fontWeight: 700 }}>XP EARNED</div>
+                {/* "XP EARNED" read as the total for the completion. It is the challenge
+                    award: trophy XP is granted separately by `AppContext` and arrives
+                    with its own toast (B5), so the label narrows to what the number is
+                    rather than the number inflating to match the label. */}
+                <div style={{ fontSize: '10px', color: 'rgba(255, 255, 255, 0.5)', fontWeight: 700 }}>CHALLENGE XP</div>
                 <div style={{ fontSize: '15px', fontWeight: 900, color: '#FFB800' }}>+{xpEarned}</div>
               </div>
               <div style={{ textAlign: 'center', borderLeft: '1px solid rgba(255, 255, 255, 0.1)', borderRight: '1px solid rgba(255, 255, 255, 0.1)' }}>
@@ -469,7 +530,16 @@ export const CompletionCelebration: React.FC<CompletionCelebrationProps> = ({
               </div>
               <div style={{ textAlign: 'center' }}>
                 <div style={{ fontSize: '10px', color: 'rgba(255, 255, 255, 0.5)', fontWeight: 700 }}>STATUS</div>
-                <div style={{ fontSize: '13px', fontWeight: 900, color: '#00D2B4' }}>PASSED ✓</div>
+                {/* "PASSED ✓" is a verdict, and nothing passed anything on the local
+                    path. The verified case keeps it and can name the score; the
+                    self-attested case states the other fact. */}
+                {proofOutcome.isVerified ? (
+                  <div style={{ fontSize: '13px', fontWeight: 900, color: '#00D2B4' }}>
+                    VERIFIED {Math.round(proofOutcome.confidenceScore)}%
+                  </div>
+                ) : (
+                  <div style={{ fontSize: '13px', fontWeight: 900, color: '#D1D5DB' }}>SUBMITTED</div>
+                )}
               </div>
             </div>
 

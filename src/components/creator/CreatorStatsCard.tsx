@@ -1,22 +1,50 @@
 import React, { useState } from 'react';
-import type { Challenge } from '../../types';
+import type { Challenge, ChallengeCreationStatus } from '../../types';
 import { Share2, Play, Pause, BarChart2 } from 'lucide-react';
 import { Button } from '../common/Button';
 import { ShareModal } from '../common/ShareModal';
 import { ChallengeAnalyticsModal } from './ChallengeAnalyticsModal';
-import { useToast } from '../../context/ToastContext';
 import { activateOnKey } from '../../utils/a11y';
 
 interface CreatorStatsCardProps {
   challenge: Challenge;
-  onToggleStatus?: (id: string) => void;
+  /**
+   * Required, and the only thing this card changes. It used to be optional and **neither**
+   * call site passed it, so the Pause button moved a `useState` and toasted a success that
+   * had not happened (§8.3). Making it required means the next call site cannot repeat that
+   * by omission.
+   */
+  onToggleStatus: (challengeId: string, next: ChallengeCreationStatus) => void;
 }
 
 export const CreatorStatsCard: React.FC<CreatorStatsCardProps> = ({ challenge, onToggleStatus }) => {
-  const { showToast } = useToast();
   const [showShare, setShowShare] = useState(false);
   const [showAnalytics, setShowAnalytics] = useState(false);
-  const [isPaused, setIsPaused] = useState(challenge.status === 'paused');
+
+  // Read from the record, not snapshotted into state. The `useState` this replaced was
+  // initialised once and never re-synced with the prop, so any status change made
+  // elsewhere left the card showing the old one.
+  const isPaused = challenge.status === 'paused';
+  const isLive = challenge.status === 'published';
+
+  // The real lifecycle status, for all five values it can hold. This read
+  // `isPaused ? '⏸ PAUSED' : isTrending ? '🔥 TRENDING' : '🟢 LIVE'`, so a draft, an
+  // archived challenge and a rejected one were all advertised as LIVE (§8.3).
+  const statusLabel =
+    challenge.status === 'paused' ? '⏸ PAUSED'
+      : challenge.status === 'draft' ? '📝 DRAFT'
+        : challenge.status === 'archived' ? '📦 ARCHIVED'
+          : challenge.status === 'rejected' ? '🚫 REJECTED'
+            : challenge.isTrending ? '🔥 TRENDING' : '🟢 LIVE';
+
+  const statusStyle = isPaused
+    ? { backgroundColor: 'var(--color-warning-bg)', color: 'var(--color-warning)' }
+    : isLive
+      ? { backgroundColor: 'var(--color-success-bg)', color: 'var(--color-success)' }
+      : { backgroundColor: 'var(--color-bg)', color: 'var(--color-text-secondary)' };
+
+  /** Only a published challenge can be paused, and only a paused one resumed. */
+  const canToggle = isLive || isPaused;
 
   const totalInteractions = challenge.completedCount + challenge.dumpedCount;
   const completionRate = totalInteractions > 0 
@@ -25,9 +53,9 @@ export const CreatorStatsCard: React.FC<CreatorStatsCardProps> = ({ challenge, o
 
   const handleToggle = (e: React.MouseEvent) => {
     e.stopPropagation();
-    setIsPaused(!isPaused);
-    showToast(isPaused ? 'Challenge resumed! 🚀' : 'Challenge paused ⏸', 'info');
-    if (onToggleStatus) onToggleStatus(challenge.id);
+    // Asks for the next status and says nothing itself: the outcome, the toast and the
+    // refresh belong to whoever owns the record (§8.3).
+    onToggleStatus(challenge.id, isPaused ? 'published' : 'paused');
   };
 
   return (
@@ -41,21 +69,22 @@ export const CreatorStatsCard: React.FC<CreatorStatsCardProps> = ({ challenge, o
         style={{
           padding: 'var(--space-6)',
           borderRadius: 'var(--radius-xl)',
-          background: 'var(--color-surface)',
-          border: '1.5px solid var(--color-border)',
+          background: 'var(--bg-surface-elevated)',
+          border: '1px solid var(--border-subtle)',
+          boxShadow: 'var(--shadow-card)',
           display: 'flex',
           flexDirection: 'column',
           justifyContent: 'space-between',
           gap: 'var(--space-4)',
           cursor: 'pointer',
-          transition: 'all 0.2s ease'
+          transition: 'all 0.2s cubic-bezier(0.16, 1, 0.3, 1)'
         }}
         onMouseEnter={e => {
-          e.currentTarget.style.borderColor = 'var(--color-primary-light)';
+          e.currentTarget.style.borderColor = 'var(--border-strong)';
           e.currentTarget.style.transform = 'translateY(-2px)';
         }}
         onMouseLeave={e => {
-          e.currentTarget.style.borderColor = 'var(--color-border)';
+          e.currentTarget.style.borderColor = 'var(--border-subtle)';
           e.currentTarget.style.transform = 'translateY(0)';
         }}
       >
@@ -66,12 +95,11 @@ export const CreatorStatsCard: React.FC<CreatorStatsCardProps> = ({ challenge, o
               <span
                 className="badge"
                 style={{
-                  backgroundColor: isPaused ? 'var(--color-warning-bg)' : 'var(--color-success-bg)',
-                  color: isPaused ? 'var(--color-warning)' : 'var(--color-success)',
+                  ...statusStyle,
                   fontWeight: 800
                 }}
               >
-                {isPaused ? '⏸ PAUSED' : challenge.isTrending ? '🔥 TRENDING' : '🟢 LIVE'}
+                {statusLabel}
               </span>
             </div>
 
@@ -118,16 +146,16 @@ export const CreatorStatsCard: React.FC<CreatorStatsCardProps> = ({ challenge, o
             gridTemplateColumns: 'repeat(2, 1fr)',
             gap: 'var(--space-3)',
             padding: 'var(--space-4)',
-            backgroundColor: 'var(--color-bg)',
+            backgroundColor: 'rgba(255, 255, 255, 0.03)',
             borderRadius: 'var(--radius-lg)',
-            border: '1px solid var(--color-border)'
+            border: '1px solid var(--border-subtle)'
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <span style={{ fontSize: '1.1rem' }}>👥</span>
             <div>
-              <div className="text-caption">ACCEPTED</div>
-              <div style={{ fontWeight: 800, fontSize: 'var(--text-base)' }}>
+              <div className="text-caption" style={{ color: 'var(--text-tertiary)', fontSize: '10px' }}>ACCEPTED</div>
+              <div style={{ fontWeight: 800, fontSize: 'var(--text-base)', color: 'var(--text-primary)' }}>
                 {challenge.acceptedCount.toLocaleString()}
               </div>
             </div>
@@ -136,8 +164,8 @@ export const CreatorStatsCard: React.FC<CreatorStatsCardProps> = ({ challenge, o
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <span style={{ fontSize: '1.1rem' }}>🏃</span>
             <div>
-              <div className="text-caption">DOING NOW</div>
-              <div style={{ fontWeight: 800, fontSize: 'var(--text-base)', color: 'var(--color-primary)' }}>
+              <div className="text-caption" style={{ color: 'var(--text-tertiary)', fontSize: '10px' }}>DOING NOW</div>
+              <div style={{ fontWeight: 800, fontSize: 'var(--text-base)', color: 'var(--accent-purple)' }}>
                 {challenge.activeCount.toLocaleString()}
               </div>
             </div>
@@ -146,8 +174,8 @@ export const CreatorStatsCard: React.FC<CreatorStatsCardProps> = ({ challenge, o
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <span style={{ fontSize: '1.1rem' }}>✅</span>
             <div>
-              <div className="text-caption">COMPLETED</div>
-              <div style={{ fontWeight: 800, fontSize: 'var(--text-base)', color: 'var(--color-success)' }}>
+              <div className="text-caption" style={{ color: 'var(--text-tertiary)', fontSize: '10px' }}>COMPLETED</div>
+              <div style={{ fontWeight: 800, fontSize: 'var(--text-base)', color: 'var(--accent-green)' }}>
                 {challenge.completedCount.toLocaleString()}
               </div>
             </div>
@@ -156,8 +184,8 @@ export const CreatorStatsCard: React.FC<CreatorStatsCardProps> = ({ challenge, o
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <span style={{ fontSize: '1.1rem' }}>❌</span>
             <div>
-              <div className="text-caption">DUMPED</div>
-              <div style={{ fontWeight: 800, fontSize: 'var(--text-base)', color: 'var(--color-danger)' }}>
+              <div className="text-caption" style={{ color: 'var(--text-tertiary)', fontSize: '10px' }}>DUMPED</div>
+              <div style={{ fontWeight: 800, fontSize: 'var(--text-base)', color: 'var(--accent-magenta)' }}>
                 {challenge.dumpedCount.toLocaleString()}
               </div>
             </div>
@@ -167,17 +195,17 @@ export const CreatorStatsCard: React.FC<CreatorStatsCardProps> = ({ challenge, o
         {/* Completion Rate Bar */}
         <div>
           <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 'var(--text-xs)', fontWeight: 700, marginBottom: '6px' }}>
-            <span style={{ color: 'var(--color-text-muted)' }}>COMPLETION RATE</span>
-            <span style={{ color: 'var(--color-primary)' }}>{completionRate}%</span>
+            <span style={{ color: 'var(--text-tertiary)' }}>COMPLETION RATE</span>
+            <span style={{ color: 'var(--accent-purple)', fontWeight: 800 }}>{completionRate}%</span>
           </div>
-          <div style={{ width: '100%', height: '8px', borderRadius: 'var(--radius-full)', backgroundColor: 'var(--color-border)', overflow: 'hidden' }}>
+          <div style={{ width: '100%', height: '8px', borderRadius: 'var(--radius-full)', backgroundColor: 'rgba(255, 255, 255, 0.08)', overflow: 'hidden' }}>
             <div
               style={{
                 width: `${completionRate}%`,
                 height: '100%',
-                background: 'linear-gradient(90deg, var(--color-primary) 0%, var(--color-mint) 100%)',
+                background: 'linear-gradient(90deg, var(--accent-purple) 0%, var(--accent-green) 100%)',
                 borderRadius: 'var(--radius-full)',
-                transition: 'width 0.5s ease'
+                transition: 'width 0.5s cubic-bezier(0.16, 1, 0.3, 1)'
               }}
             />
           </div>
@@ -185,15 +213,17 @@ export const CreatorStatsCard: React.FC<CreatorStatsCardProps> = ({ challenge, o
 
         {/* Footer Actions */}
         <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
-          <Button
-            variant={isPaused ? 'primary' : 'secondary'}
-            size="sm"
-            fullWidth
-            onClick={handleToggle}
-            icon={isPaused ? <Play size={14} /> : <Pause size={14} />}
-          >
-            {isPaused ? 'Resume Challenge' : 'Pause Challenge'}
-          </Button>
+          {canToggle && (
+            <Button
+              variant={isPaused ? 'primary' : 'secondary'}
+              size="sm"
+              fullWidth
+              onClick={handleToggle}
+              icon={isPaused ? <Play size={14} /> : <Pause size={14} />}
+            >
+              {isPaused ? 'Resume Challenge' : 'Pause Challenge'}
+            </Button>
+          )}
 
           <Button
             variant="ghost"
