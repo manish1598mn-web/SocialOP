@@ -21,7 +21,13 @@ import { render, screen, act, fireEvent } from '@testing-library/react';
  * error. `CreatorStatsCard.test.tsx` carries the same note.
  */
 
-const { refreshData } = vi.hoisted(() => ({ refreshData: vi.fn() }));
+const { refreshData, requireAuth, mockAppState } = vi.hoisted(() => ({
+  refreshData: vi.fn(),
+  requireAuth: vi.fn(),
+  mockAppState: {
+    isGuest: false
+  }
+}));
 const { showToast } = vi.hoisted(() => ({ showToast: vi.fn() }));
 
 vi.mock('../../context/AppContext', () => ({
@@ -35,10 +41,10 @@ vi.mock('../../context/AppContext', () => ({
       xp: 1234,
       streakDays: 6
     },
-    isGuest: false,
+    isGuest: mockAppState.isGuest,
     currentView: 'home',
     navigateTo: vi.fn(),
-    requireAuth: vi.fn(),
+    requireAuth,
     logout: vi.fn(),
     refreshData
   })
@@ -70,6 +76,8 @@ beforeEach(() => {
   localStorage.clear();
   vi.restoreAllMocks();
   refreshData.mockClear();
+  requireAuth.mockClear();
+  mockAppState.isGuest = false;
   challengeService.clearAllNotifications();
 });
 
@@ -169,6 +177,19 @@ describe('visual theme toggle in header', () => {
       expect.stringContaining('Deep Space Dark atmosphere activated'),
       'info'
     );
+  });
+});
+
+describe('guest mode sign in in header', () => {
+  it('renders the Sign In button when isGuest is true and invokes requireAuth on click', () => {
+    mockAppState.isGuest = true;
+    render(<Header />);
+
+    const signInBtn = screen.getByRole('button', { name: /sign in/i });
+    expect(signInBtn).toBeDefined();
+
+    fireEvent.click(signInBtn);
+    expect(requireAuth).toHaveBeenCalledTimes(1);
   });
 });
 

@@ -342,15 +342,48 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setIsPasswordRecovery(false);
   }, []);
 
+  const navigateTo = useCallback((view: AppView, challengeId?: string, meta?: { provider?: AuthProvider; email?: string; mode?: OnboardingMode; username?: string; displayName?: string; fromPopState?: boolean }) => {
+    if (challengeId) {
+      setSelectedChallengeId(challengeId);
+    }
+    // Carry onboarding provider/email through typed context state instead of
+    // window globals (A96).
+    if (view === 'onboarding' && meta) {
+      setOnboardingMeta({
+        provider: meta.provider || 'google',
+        email: meta.email,
+        mode: meta.mode,
+        username: meta.username,
+        displayName: meta.displayName
+      });
+    }
+    setCurrentView(view);
+
+    // Keep the address bar in sync so screens have real, shareable URLs and
+    // Back/Forward work (C10). Skip when we're reacting to a popstate/URL parse
+    // (that navigation is already reflected in history).
+    if (!meta?.fromPopState && typeof window !== 'undefined') {
+      const path = buildPath(view, challengeId);
+      if (path !== window.location.pathname) {
+        try {
+          window.history.pushState(null, '', path);
+        } catch {
+          /* pushState can throw in sandboxed contexts; non-critical */
+        }
+      }
+    }
+
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
   /** 
    * Redirect guest users to the full-page auth screen.
    * `returnTo` records the view they were trying to reach so we can send them back after auth.
    */
   const requireAuth = useCallback((returnTo?: AppView) => {
     setAuthReturnView(returnTo || 'home');
-    setCurrentView('auth');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, []);
+    navigateTo('auth');
+  }, [navigateTo]);
 
   const login = useCallback((provider: AuthProvider, identifier?: string) => {
     challengeService.login(provider, identifier);
@@ -396,40 +429,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     challengeService.toggleSocialVisibility(platform);
     refreshData();
   }, [refreshData]);
-
-  const navigateTo = useCallback((view: AppView, challengeId?: string, meta?: { provider?: AuthProvider; email?: string; mode?: OnboardingMode; username?: string; displayName?: string; fromPopState?: boolean }) => {
-    if (challengeId) {
-      setSelectedChallengeId(challengeId);
-    }
-    // Carry onboarding provider/email through typed context state instead of
-    // window globals (A96).
-    if (view === 'onboarding' && meta) {
-      setOnboardingMeta({
-        provider: meta.provider || 'google',
-        email: meta.email,
-        mode: meta.mode,
-        username: meta.username,
-        displayName: meta.displayName
-      });
-    }
-    setCurrentView(view);
-
-    // Keep the address bar in sync so screens have real, shareable URLs and
-    // Back/Forward work (C10). Skip when we're reacting to a popstate/URL parse
-    // (that navigation is already reflected in history).
-    if (!meta?.fromPopState && typeof window !== 'undefined') {
-      const path = buildPath(view, challengeId);
-      if (path !== window.location.pathname) {
-        try {
-          window.history.pushState(null, '', path);
-        } catch {
-          /* pushState can throw in sandboxed contexts; non-critical */
-        }
-      }
-    }
-
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, []);
 
   const acceptChallenge = useCallback(async (challengeId: string): Promise<boolean> => {
     // Gate here rather than at each of the six call sites, so a button added later
