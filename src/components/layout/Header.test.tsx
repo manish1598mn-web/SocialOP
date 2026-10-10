@@ -21,9 +21,10 @@ import { render, screen, act, fireEvent } from '@testing-library/react';
  * error. `CreatorStatsCard.test.tsx` carries the same note.
  */
 
-const { refreshData, requireAuth, mockAppState } = vi.hoisted(() => ({
+const { refreshData, requireAuth, navigateTo, mockAppState } = vi.hoisted(() => ({
   refreshData: vi.fn(),
   requireAuth: vi.fn(),
+  navigateTo: vi.fn(),
   mockAppState: {
     isGuest: false
   }
@@ -43,7 +44,7 @@ vi.mock('../../context/AppContext', () => ({
     },
     isGuest: mockAppState.isGuest,
     currentView: 'home',
-    navigateTo: vi.fn(),
+    navigateTo,
     requireAuth,
     logout: vi.fn(),
     refreshData
@@ -77,6 +78,7 @@ beforeEach(() => {
   vi.restoreAllMocks();
   refreshData.mockClear();
   requireAuth.mockClear();
+  navigateTo.mockClear();
   mockAppState.isGuest = false;
   challengeService.clearAllNotifications();
 });
@@ -189,7 +191,7 @@ describe('guest mode sign in in header', () => {
     expect(signInBtn).toBeDefined();
 
     fireEvent.click(signInBtn);
-    expect(requireAuth).toHaveBeenCalledTimes(1);
+    expect(navigateTo).toHaveBeenCalledWith('auth');
   });
 });
 

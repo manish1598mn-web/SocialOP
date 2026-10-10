@@ -35,7 +35,6 @@ export const Header: React.FC = () => {
     user,
     isGuest,
     navigateTo,
-    requireAuth,
     logout,
     refreshData,
     setSelectedCategory
@@ -497,7 +496,7 @@ export const Header: React.FC = () => {
               <Button
                 variant="primary"
                 size="sm"
-                onClick={() => requireAuth()}
+                onClick={() => navigateTo('auth')}
                 icon={<LogIn size={15} />}
                 style={{ borderRadius: 'var(--radius-full)', padding: '6px 16px', fontSize: 'var(--text-xs)' }}
               >

@@ -19,35 +19,25 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
   const isFullscreenView =
     currentView === 'auth' || currentView === 'onboarding' || currentView === 'reset-password';
 
-  if (isFullscreenView) {
-    return (
-      <div className="app-shell">
-        <SocialOrbitBackground />
-        <ToastContainer />
-        {children}
-      </div>
-    );
-  }
-
   return (
-    <div className="app-shell">
+    <div className={`app-shell ${isFullscreenView ? 'app-shell--fullscreen' : ''}`}>
       <SocialOrbitBackground />
       <ToastContainer />
-      <Header />
+      {!isFullscreenView && <Header />}
       
-      <div className="app-layout-wrapper">
-        <Sidebar />
+      <div className={isFullscreenView ? 'fullscreen-wrapper' : 'app-layout-wrapper'}>
+        {!isFullscreenView && <Sidebar />}
         
-        <main className="main-column">
-          <div className="main-content">
+        <main className={isFullscreenView ? 'fullscreen-main' : 'main-column'}>
+          <div className={isFullscreenView ? 'fullscreen-content' : 'main-content'}>
             {children}
-            <Footer />
+            {!isFullscreenView && <Footer />}
           </div>
         </main>
       </div>
 
-      <BottomNav />
-      <InstallPromptBanner />
+      {!isFullscreenView && <BottomNav />}
+      {!isFullscreenView && <InstallPromptBanner />}
     </div>
   );
 };
