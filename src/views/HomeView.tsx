@@ -10,9 +10,8 @@ import { Button } from '../components/common/Button';
 import { EmptyState } from '../components/common/EmptyState';
 import { challengeService } from '../services/challengeService';
 import type { Challenge, DumpFeedbackReason, CommunityProof } from '../types';
-import { Plus, ArrowRight, Sparkles, X, Tag, Camera, Flame, Compass, CheckCircle2, ShieldCheck, Zap, Star } from 'lucide-react';
+import { Plus, ArrowRight, Sparkles, X, Tag, Camera, Compass, CheckCircle2, ShieldCheck, Star, Flame, Zap } from 'lucide-react';
 import { OrbitPulseTicker } from '../components/common/OrbitPulseTicker';
-import { SocialOrbit } from '../components/common/SocialOrbit';
 import { PlatformStatsStrip } from '../components/common/PlatformStatsStrip';
 import { platformStatsService } from '../services/platformStatsService';
 import { activateOnKey } from '../utils/a11y';
@@ -362,41 +361,6 @@ export const HomeView: React.FC = () => {
                   <span className="hero-proof-subtext">
                     14,200+ Creators Active • Verified XP Proofs
                   </span>
-                </div>
-              </div>
-            </div>
-
-            {/* Right Column: Interactive Social Orbit Network & Floating Chips */}
-            <div className="hero-orbit-stage">
-              {/* Floating Gamified Badge 1: Top-Right */}
-              <div className="hero-floating-chip top-right" role="status" aria-label="Trending Mission POV Comedy with 14.2K orbiters">
-                <div
-                  className="hero-floating-chip-icon"
-                  style={{ background: 'rgba(255, 107, 0, 0.15)', color: 'var(--accent-orange)' }}
-                >
-                  <Flame size={17} />
-                </div>
-                <div className="hero-floating-chip-body">
-                  <span className="hero-floating-chip-label">Trending Now</span>
-                  <span className="hero-floating-chip-val">POV Comedy • 14.2K</span>
-                </div>
-              </div>
-
-              {/* Scalable Orbit Centerpiece (Container auto-measured via ResizeObserver).
-                  Size is the ceiling, not the size: the stage dictates the final square. */}
-              <SocialOrbit size={460} />
-
-              {/* Floating Gamified Badge 2: Bottom-Left */}
-              <div className="hero-floating-chip bottom-left" role="status" aria-label="Bounty reward +150 XP for verified proof">
-                <div
-                  className="hero-floating-chip-icon"
-                  style={{ background: 'rgba(6, 182, 212, 0.15)', color: 'var(--accent-cyan)' }}
-                >
-                  <Zap size={17} />
-                </div>
-                <div className="hero-floating-chip-body">
-                  <span className="hero-floating-chip-label">Active Bounty</span>
-                  <span className="hero-floating-chip-val">+150 XP • Verified</span>
                 </div>
               </div>
             </div>
