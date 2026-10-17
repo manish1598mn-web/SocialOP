@@ -12,7 +12,8 @@ import {
   Settings,
   Flame,
   Snowflake,
-  LogIn
+  LogIn,
+  ChevronDown
 } from 'lucide-react';
 
 import { calculateLevel } from '../../services/gamificationService';
@@ -57,6 +58,17 @@ export const Sidebar: React.FC = () => {
   const multiplier = challengeService.getStreakMultiplier();
   const isFrozen = !!user.streakFrozen;
   const freezeCount = user.streakFreezeCount ?? 1;
+
+  // Responsive Category Drawer: starts compact (top 6) unless active category is in overflow
+  const [showAllCategories, setShowAllCategories] = React.useState(() =>
+    CATEGORY_FILTERS.slice(6).some(c => c.id === selectedCategory)
+  );
+
+  React.useEffect(() => {
+    if (CATEGORY_FILTERS.slice(6).some(c => c.id === selectedCategory)) {
+      setShowAllCategories(true);
+    }
+  }, [selectedCategory]);
 
   // Where the running streak sits inside its current 7-day milestone cycle.
   // Derived, not invented: day k of the cycle the very next day continues.
@@ -164,18 +176,25 @@ export const Sidebar: React.FC = () => {
           </div>
         </section>
 
-        {/* Categories — one chip per filter, pressed state exposed to AT */}
+        {/* Categories — 2-column grid with smart Show More toggle */}
         <section className="sidebar-section" aria-label="Category filters">
-          <div className="sidebar-section-label">Categories</div>
-          <div className="sidebar-cat-grid">
-            {CATEGORY_FILTERS.map(cat => {
+          <div className="sidebar-section-label">
+            <span>Categories</span>
+            <span className="sidebar-section-count">{CATEGORY_FILTERS.length}</span>
+          </div>
+          <div
+            id="sidebar-cat-grid"
+            className={`sidebar-cat-grid${showAllCategories ? ' is-expanded' : ' is-collapsed'}`}
+          >
+            {CATEGORY_FILTERS.map((cat, idx) => {
               const isCatActive = selectedCategory === cat.id;
+              const isOverflow = idx >= 6;
               return (
                 <button
                   key={cat.id}
                   type="button"
                   onClick={() => handleCategoryClick(cat.id)}
-                  className={`sidebar-cat-chip${isCatActive ? ' is-active' : ''}`}
+                  className={`sidebar-cat-chip${isCatActive ? ' is-active' : ''}${isOverflow ? ' is-overflow' : ''}`}
                   aria-pressed={isCatActive}
                 >
                   <span className="sidebar-cat-emoji" aria-hidden="true">{cat.emoji}</span>
@@ -184,6 +203,17 @@ export const Sidebar: React.FC = () => {
               );
             })}
           </div>
+          <button
+            type="button"
+            className="sidebar-cat-toggle-btn"
+            onClick={() => setShowAllCategories(prev => !prev)}
+            aria-expanded={showAllCategories}
+            aria-controls="sidebar-cat-grid"
+            title={showAllCategories ? 'Show fewer categories' : 'Show all categories'}
+          >
+            <span>{showAllCategories ? 'Show Less' : `Show More (+${CATEGORY_FILTERS.length - 6})`}</span>
+            <ChevronDown size={13} className={`sidebar-toggle-chevron${showAllCategories ? ' is-rotated' : ''}`} aria-hidden="true" />
+          </button>
         </section>
 
         {/* Account — sign-in and settings for the guest state. A signed-in orbiter

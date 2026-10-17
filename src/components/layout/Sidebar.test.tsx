@@ -100,6 +100,20 @@ describe('Sidebar categories', () => {
     expect(screen.getByRole('button', { name: /trending/i }).getAttribute('aria-pressed')).toBe('true');
     expect(screen.getByRole('button', { name: /random/i }).getAttribute('aria-pressed')).toBe('false');
   });
+
+  it('toggles category expansion when the show more button is clicked', () => {
+    appState.selectedCategory = 'all';
+    render(<Sidebar />);
+
+    const toggleBtn = screen.getByRole('button', { name: /show more/i });
+    expect(toggleBtn.getAttribute('aria-expanded')).toBe('false');
+
+    fireEvent.click(toggleBtn);
+    expect(screen.getByRole('button', { name: /show less/i }).getAttribute('aria-expanded')).toBe('true');
+
+    fireEvent.click(screen.getByRole('button', { name: /show less/i }));
+    expect(screen.getByRole('button', { name: /show more/i }).getAttribute('aria-expanded')).toBe('false');
+  });
 });
 
 describe('Sidebar momentum', () => {
