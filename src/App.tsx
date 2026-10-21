@@ -34,7 +34,7 @@ import { scheduleIdlePreload } from './utils/viewPreload';
 const MainViewRouter: React.FC = () => {
   const { currentView, selectedChallengeId, navigateTo } = useApp();
 
-  // Warm up critical navigation chunks during browser idle
+  // Warm up critical navigation chunks during browser idle time
   useEffect(() => {
     scheduleIdlePreload();
   }, []);

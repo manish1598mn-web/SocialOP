@@ -34,13 +34,16 @@ export const DiscoveryFeedView: React.FC = () => {
   const [sortBy, setSortBy] = useState<SortOption>('viral');
   const [selectedShareChallenge, setSelectedShareChallenge] = useState<Challenge | null>(null);
 
-  const allChallenges = challengeService.getAllChallenges();
-
   // The data version, not `user`. `refreshData` rebuilds the user object on every
   // call, so its identity changed on refreshes where nothing the ranking reads had
   // moved. This counter is bumped by `saveToStorage`, which every mutation calls,
   // so it changes exactly when the ranking's inputs do.
   const dataVersion = challengeService.getDataVersion();
+
+  const allChallenges = useMemo(() => {
+    void dataVersion;
+    return challengeService.getAllChallenges();
+  }, [dataVersion]);
 
   /**
    * The ranked feed — computed ONLY when the For You sort is selected.

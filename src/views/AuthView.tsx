@@ -25,7 +25,7 @@ const GoogleLogoIcon: React.FC = () => (
 );
 
 export const AuthView: React.FC = () => {
-  const { navigateTo, login, signup, authReturnView } = useApp();
+  const { navigateTo, login, authReturnView } = useApp();
   const { showToast } = useToast();
 
   // Mode: 'signup' | 'login'
@@ -33,60 +33,8 @@ export const AuthView: React.FC = () => {
   const [authLoading, setAuthLoading] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
 
-  // Quick direct input for instant username/email access
-  const [quickHandle, setQuickHandle] = useState('');
-  const [showDirectInput, setShowDirectInput] = useState(false);
-
   // Trust & Safety Modal Tab (null = closed)
   const [trustModalTab, setTrustModalTab] = useState<TrustTab | null>(null);
-
-  // Instant 1-Click Action: generates/logs in in < 10ms with zero form friction
-  const handleInstantAction = () => {
-    setAuthError(null);
-    if (mode === 'signup') {
-      const suffix = Math.floor(1000 + Math.random() * 9000);
-      const generatedHandle = `orbiter_${suffix}`;
-      signup('google', {
-        username: generatedHandle,
-        displayName: 'Orbiter Challenger',
-        interests: ['fun', 'social', 'creative'],
-        bio: 'Ready for viral social challenges! 🚀'
-      });
-      showToast('Account created instantly! 🚀 (+100 XP Welcome Bounty)', 'success');
-      navigateTo(authReturnView || 'home');
-    } else {
-      login('google');
-      showToast('Welcome back to SocialOP! 👋', 'success');
-      navigateTo(authReturnView || 'home');
-    }
-  };
-
-  // Direct handle / email submit
-  const handleDirectSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const clean = quickHandle.trim();
-    if (!clean) {
-      showToast('Please enter a username or email', 'warning');
-      return;
-    }
-    setAuthError(null);
-    if (mode === 'signup') {
-      const rawName = clean.includes('@') ? clean.split('@')[0] : clean;
-      const normalized = rawName.toLowerCase().replace(/[^a-z0-9_]/g, '') || `user_${Math.floor(1000 + Math.random() * 9000)}`;
-      signup('email', {
-        username: normalized,
-        displayName: rawName,
-        interests: ['fun', 'social'],
-        bio: 'New challenger on SocialOP ✨'
-      });
-      showToast(`Welcome to SocialOP, @${normalized}! 🎉 (+100 XP Welcome Bounty)`, 'success');
-      navigateTo(authReturnView || 'home');
-    } else {
-      login('email', clean);
-      showToast('Welcome back to SocialOP! 👋', 'success');
-      navigateTo(authReturnView || 'home');
-    }
-  };
 
   const handleGoogleAuth = async () => {
     setAuthError(null);
@@ -107,7 +55,7 @@ export const AuthView: React.FC = () => {
       return;
     }
 
-    // Local mode fast fallback
+    // Local mode fallback
     setAuthLoading(true);
     if (mode === 'login') {
       login('google');
@@ -115,16 +63,13 @@ export const AuthView: React.FC = () => {
       showToast('Welcome back to SocialOP! 👋', 'success');
       navigateTo(authReturnView || 'home');
     } else {
-      // Immediate fast sign-up without multi-step wizard friction
-      signup('google', {
-        username: 'google_challenger',
-        displayName: 'Google Challenger',
-        interests: ['fun', 'social'],
-        bio: 'Connected with Google ✨'
-      });
       setAuthLoading(false);
-      showToast('Welcome to SocialOP! 🚀 (+100 XP Welcome Bounty)', 'success');
-      navigateTo(authReturnView || 'home');
+      navigateTo('onboarding', undefined, {
+        provider: 'google',
+        mode: 'complete',
+        username: 'google_challenger',
+        displayName: 'Google Challenger'
+      });
     }
   };
 
@@ -505,43 +450,7 @@ export const AuthView: React.FC = () => {
               </div>
             )}
 
-            {/* ⚡ High-Speed 1-Click Action Button (0ms instant access) */}
-            <button
-              type="button"
-              onClick={handleInstantAction}
-              disabled={authLoading}
-              className="btn"
-              style={{
-                width: '100%',
-                padding: '14px 20px',
-                borderRadius: 'var(--radius-lg)',
-                background: 'linear-gradient(135deg, var(--color-primary) 0%, #8b5cf6 100%)',
-                color: '#FFFFFF',
-                fontWeight: 800,
-                fontSize: '15px',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '10px',
-                cursor: authLoading ? 'not-allowed' : 'pointer',
-                boxShadow: '0 8px 24px rgba(109, 61, 245, 0.28)',
-                border: 'none',
-                transition: 'all 0.18s ease'
-              }}
-              onMouseEnter={e => {
-                e.currentTarget.style.transform = 'translateY(-2px)';
-                e.currentTarget.style.boxShadow = '0 12px 28px rgba(109, 61, 245, 0.38)';
-              }}
-              onMouseLeave={e => {
-                e.currentTarget.style.transform = 'translateY(0)';
-                e.currentTarget.style.boxShadow = '0 8px 24px rgba(109, 61, 245, 0.28)';
-              }}
-            >
-              <Zap size={18} fill="#FFFFFF" />
-              <span>{mode === 'signup' ? '⚡ 1-Click Fast Sign Up (Instant)' : '⚡ 1-Click Fast Sign In'}</span>
-            </button>
-
-            {/* Google Action Button */}
+            {/* Google One-Click Action Button */}
             <button
               type="button"
               onClick={handleGoogleAuth}
@@ -549,18 +458,18 @@ export const AuthView: React.FC = () => {
               className="btn google-auth-btn"
               style={{
                 width: '100%',
-                padding: '12px 20px',
+                padding: '14px 20px',
                 borderRadius: 'var(--radius-lg)',
                 backgroundColor: 'var(--color-surface)',
                 color: 'var(--color-text-primary)',
                 fontWeight: 800,
-                fontSize: '14.5px',
+                fontSize: '15px',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 gap: '12px',
                 cursor: authLoading ? 'not-allowed' : 'pointer',
-                boxShadow: '0 2px 10px rgba(18, 17, 26, 0.04)',
+                boxShadow: '0 4px 16px rgba(18, 17, 26, 0.06)',
                 border: '1.5px solid var(--color-border)',
                 opacity: authLoading ? 0.75 : 1
               }}
@@ -577,84 +486,6 @@ export const AuthView: React.FC = () => {
                 </>
               )}
             </button>
-
-            {/* Direct Handle / Email Option Toggle */}
-            {!showDirectInput ? (
-              <button
-                type="button"
-                onClick={() => setShowDirectInput(true)}
-                style={{
-                  background: 'none',
-                  border: 'none',
-                  color: 'var(--color-text-secondary)',
-                  fontSize: '12px',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                  padding: '4px',
-                  textDecoration: 'underline'
-                }}
-              >
-                Or type custom handle / email ✍️
-              </button>
-            ) : (
-              <form onSubmit={handleDirectSubmit} style={{ display: 'flex', gap: '8px', width: '100%' }}>
-                <input
-                  type="text"
-                  value={quickHandle}
-                  onChange={e => setQuickHandle(e.target.value)}
-                  placeholder={mode === 'signup' ? 'Choose handle (e.g. alex_99)' : 'Enter handle or email'}
-                  aria-label="Direct username or email"
-                  style={{
-                    flex: 1,
-                    padding: '10px 14px',
-                    borderRadius: 'var(--radius-md)',
-                    border: '1.5px solid var(--color-border)',
-                    backgroundColor: 'var(--color-surface)',
-                    color: 'var(--color-text-primary)',
-                    fontSize: '13px',
-                    fontWeight: 600,
-                    outline: 'none'
-                  }}
-                  autoFocus
-                />
-                <button
-                  type="submit"
-                  className="btn btn-primary"
-                  style={{
-                    padding: '10px 16px',
-                    borderRadius: 'var(--radius-md)',
-                    fontWeight: 700,
-                    fontSize: '12.5px',
-                    whiteSpace: 'nowrap'
-                  }}
-                >
-                  {mode === 'signup' ? 'Join 🚀' : 'Go 🚀'}
-                </button>
-              </form>
-            )}
-
-            {/* Optional full wizard link for signup */}
-            {mode === 'signup' && (
-              <div style={{ textAlign: 'center', fontSize: '11.5px', color: 'var(--color-text-muted)' }}>
-                Want to customize avatar & bio now?{' '}
-                <button
-                  type="button"
-                  onClick={() => navigateTo('onboarding', undefined, { provider: 'google', mode: 'complete' })}
-                  style={{
-                    background: 'none',
-                    border: 'none',
-                    color: 'var(--color-primary)',
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                    padding: 0,
-                    fontSize: '11.5px',
-                    textDecoration: 'underline'
-                  }}
-                >
-                  Setup Wizard ⚙️
-                </button>
-              </div>
-            )}
 
 
 

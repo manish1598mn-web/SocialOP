@@ -59,8 +59,18 @@ export const HomeView: React.FC = () => {
     };
   }, []);
 
-  const allChallenges = challengeService.getAllChallenges();
-  const trendingChallenges = challengeService.getTrendingChallenges().slice(0, 4);
+  // Bumped by every persisted mutation, so the ranking and challenge memos below depend
+  // on the data actually changing rather than on frequent component re-renders.
+  const dataVersion = challengeService.getDataVersion();
+
+  const allChallenges = React.useMemo(() => {
+    void dataVersion;
+    return challengeService.getAllChallenges();
+  }, [dataVersion]);
+  const trendingChallenges = React.useMemo(() => {
+    void dataVersion;
+    return challengeService.getTrendingChallenges().slice(0, 4);
+  }, [dataVersion]);
 
   // `getTrendingChallenges` ranks by accepted/completed counts, and every seed
   // ships those at 0 — so with no engagement `Array.sort` is stable and this row
@@ -73,12 +83,6 @@ export const HomeView: React.FC = () => {
   )
     ? 'Trending Now'
     : 'Official Challenges';
-
-  // Bumped by every persisted mutation, so the ranking memos below depend on the
-  // data actually changing rather than on `user`'s object identity — which
-  // `refreshData` rebuilds on every call, including refreshes where nothing the
-  // ranking reads had moved.
-  const dataVersion = challengeService.getDataVersion();
 
   // Synchronize hero challenge: if heroChallenge matches the user's active challenge,
   // or if heroChallenge is empty while other challenges are available, fetch the next challenge.
@@ -105,18 +109,12 @@ export const HomeView: React.FC = () => {
     return getPersonalizedRecommendations(user, 3);
   }, [user]);
 
-
-  // These two memoised calls above are deliberately NOT merged into one ranking
-  // pass. They would agree today only because `RankingPipelineOptions.mode` is
-  // never read by the engine — all five modes return the same order — so `limit` is
-  // the sole variable and the interleave is prefix-stable. Collapsing them would
-  // hard-code that quirk into this view and silently break the day `mode` starts
-  // meaning something.
-
   // Filtered challenges if user selected a category in the sidebar
-  const categoryFilteredChallenges = selectedCategory !== 'all' 
-    ? allChallenges.filter(c => c.category === selectedCategory) 
-    : [];
+  const categoryFilteredChallenges = React.useMemo(() => {
+    return selectedCategory !== 'all' 
+      ? allChallenges.filter(c => c.category === selectedCategory) 
+      : [];
+  }, [allChallenges, selectedCategory]);
 
   const handleHeroDump = useCallback((challengeId: string, reason?: DumpFeedbackReason) => {
     // Read the live value via ref so rapid key-repeats don't slip past a stale

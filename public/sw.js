@@ -79,6 +79,27 @@ self.addEventListener('fetch', event => {
   // Only handle same-origin GETs; leave cross-origin (Supabase, fonts) to the network.
   if (!sameOrigin) return;
 
+  // For versioned, content-hashed Vite assets in /assets/, serve cache-first for instant loads
+  if (url.pathname.startsWith('/assets/')) {
+    event.respondWith(
+      (async () => {
+        const cache = await caches.open(CACHE_NAME);
+        const cached = await cache.match(request);
+        if (cached) return cached;
+        try {
+          const response = await fetch(request);
+          if (response && response.status === 200 && response.type === 'basic') {
+            cache.put(request, response.clone()).then(() => trimCache(cache)).catch(() => {});
+          }
+          return response;
+        } catch {
+          return new Response('', { status: 504, statusText: 'Offline and not cached' });
+        }
+      })()
+    );
+    return;
+  }
+
   event.respondWith(
     (async () => {
       try {

@@ -135,24 +135,48 @@ class PlatformStatsService {
 
   // ─── Aggregated Snapshot ──────────────────────────────────────────
 
-  /** Returns a snapshot of all key stats for components that need multiple values. */
+  /** Returns a snapshot of all key stats in a single high-efficiency O(N) pass. */
   getSnapshot() {
+    const all = challengeService.getAllChallenges();
+    let activeChallenges = 0;
+    let totalCompletions = 0;
+    let totalAccepted = 0;
+    let totalDumped = 0;
+    let totalActiveParticipants = 0;
+    const creatorIds = new Set<string>();
+
+    for (let i = 0; i < all.length; i++) {
+      const c = all[i];
+      if (c.activeCount > 0) activeChallenges++;
+      totalCompletions += c.completedCount;
+      totalAccepted += c.acceptedCount;
+      totalDumped += c.dumpedCount;
+      totalActiveParticipants += c.activeCount;
+      creatorIds.add(c.creatorId);
+    }
+
+    const totalOutcomes = totalCompletions + totalDumped;
+    const completionRate = totalOutcomes === 0 ? 0 : Math.round((totalCompletions / totalOutcomes) * 100);
+    const activeCreators = creatorIds.size;
+    const totalUsers = Math.max(activeCreators, totalAccepted);
+    const user = challengeService.getUser();
+
     return {
-      totalChallenges: this.getTotalChallenges(),
-      activeChallenges: this.getActiveChallenges(),
-      totalCompletions: this.getTotalCompletions(),
-      totalAccepted: this.getTotalAccepted(),
-      totalDumped: this.getTotalDumped(),
-      totalActiveParticipants: this.getTotalActiveParticipants(),
-      completionRate: this.getCompletionRate(),
-      verifiedProofs: this.getVerifiedProofsCount(),
-      activeCreators: this.getActiveCreators(),
-      totalUsers: this.getTotalUsers(),
-      userCompleted: this.getUserCompletedCount(),
-      userCreated: this.getUserCreatedCount(),
-      userStreak: this.getUserStreakDays(),
-      userXP: this.getUserXP(),
-      userLevel: this.getUserLevel(),
+      totalChallenges: all.length,
+      activeChallenges,
+      totalCompletions,
+      totalAccepted,
+      totalDumped,
+      totalActiveParticipants,
+      completionRate,
+      verifiedProofs: challengeService.getCommunityProofs().length,
+      activeCreators,
+      totalUsers,
+      userCompleted: user.completedChallengesCount,
+      userCreated: user.createdChallengesCount,
+      userStreak: user.streakDays,
+      userXP: user.xp,
+      userLevel: user.level,
     };
   }
 }
