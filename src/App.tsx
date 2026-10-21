@@ -29,9 +29,15 @@ import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { PageLoadingState } from './components/common/PageLoadingState';
 import { analyticsService } from './services/analyticsService';
 import { parseLocation } from './utils/router';
+import { scheduleIdlePreload } from './utils/viewPreload';
 
 const MainViewRouter: React.FC = () => {
   const { currentView, selectedChallengeId, navigateTo } = useApp();
+
+  // Warm up critical navigation chunks during browser idle
+  useEffect(() => {
+    scheduleIdlePreload();
+  }, []);
 
   // Track page views in telemetry
   useEffect(() => {

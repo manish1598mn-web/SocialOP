@@ -31,6 +31,8 @@ export default defineConfig({
     strictPort: false
   },
   build: {
+    target: 'es2022',
+    cssCodeSplit: true,
     rollupOptions: {
       output: {
         manualChunks(id) {
@@ -39,6 +41,9 @@ export default defineConfig({
           }
           if (id.includes('node_modules/@supabase/')) {
             return 'vendor-supabase';
+          }
+          if (id.includes('node_modules/lucide-react/')) {
+            return 'vendor-icons';
           }
           if (id.includes('node_modules/canvas-confetti/') || id.includes('node_modules/qrcode/')) {
             return 'vendor-utils';

@@ -770,8 +770,32 @@ export const OnboardingView: React.FC = () => {
       <header className="onboarding-header">
         <OrbitLogo onClick={() => navigateTo('home')} size={34} textSize="1.25rem" />
 
-        {/* Step Breadcrumb Indicator */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+        {/* Step Breadcrumb Indicator & Quick Skip */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+          {!isEdit && (
+            <button
+              type="button"
+              onClick={() => void handleComplete()}
+              style={{
+                borderRadius: 'var(--radius-full)',
+                backgroundColor: 'var(--color-primary-bg)',
+                color: 'var(--color-primary)',
+                border: '1.5px solid rgba(109, 61, 245, 0.3)',
+                fontWeight: 800,
+                fontSize: '11.5px',
+                padding: '6px 12px',
+                cursor: 'pointer',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '5px',
+                transition: 'all 0.15s ease'
+              }}
+            >
+              <Zap size={13} fill="currentColor" />
+              <span>Quick Skip & Play 🚀</span>
+            </button>
+          )}
+
           {stepConfig.map((s, i) => {
             const stepNum = i + 1;
             const isActive = stepNum === step;

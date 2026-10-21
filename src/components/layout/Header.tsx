@@ -24,6 +24,7 @@ import { useChallengeDataVersion } from '../../hooks/useChallengeDataVersion';
 import { useToast } from '../../context/ToastContext';
 import { sounds } from '../../utils/soundEffects';
 import { useTheme } from '../../hooks/useTheme';
+import { preloadAuthView } from '../../utils/viewPreload';
 
 export const Header: React.FC = () => {
   const {
@@ -209,6 +210,8 @@ export const Header: React.FC = () => {
                 variant="primary"
                 size="sm"
                 onClick={() => navigateTo('auth')}
+                onMouseEnter={preloadAuthView}
+                onTouchStart={preloadAuthView}
                 icon={<LogIn size={15} />}
                 style={{ borderRadius: 'var(--radius-full)', padding: '6px 16px', fontSize: 'var(--text-xs)' }}
               >
