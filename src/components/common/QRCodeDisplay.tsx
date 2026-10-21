@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { generateQRCodeDataUrl } from '../../utils/qrCodeGenerator';
 import { Camera, Zap, Download, Copy, Check, ExternalLink } from 'lucide-react';
 import { useToast } from '../../context/ToastContext';
@@ -23,6 +23,13 @@ export const QRCodeDisplay: React.FC<QRCodeDisplayProps> = ({
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [hasError, setHasError] = useState<boolean>(false);
   const [copied, setCopied] = useState<boolean>(false);
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+    };
+  }, []);
 
   useEffect(() => {
     let isMounted = true;
@@ -53,7 +60,8 @@ export const QRCodeDisplay: React.FC<QRCodeDisplayProps> = ({
     navigator.clipboard.writeText(url);
     setCopied(true);
     showToast('Link copied to clipboard! 📋', 'success', { duration: 1500 });
-    setTimeout(() => setCopied(false), 2000);
+    if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+    copyTimerRef.current = setTimeout(() => setCopied(false), 2000);
   };
 
   const handleDownload = () => {

@@ -6,7 +6,7 @@ import { MissionTimer } from '../components/challenge/MissionTimer';
 import { ProofCard } from '../components/showcase/ProofCard';
 import { Button } from '../components/common/Button';
 import { EmptyState } from '../components/common/EmptyState';
-import { ArrowLeft, CheckCircle2, RotateCcw, Share2, ShieldAlert, Lock } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, RotateCcw, Share2, ShieldAlert, Sparkles } from 'lucide-react';
 import { ShareModal } from '../components/common/ShareModal';
 import { ReportModal } from '../components/safety/ReportModal';
 import { ChallengeProgressPipeline } from '../components/challenge/ChallengeProgressPipeline';
@@ -17,10 +17,8 @@ export const ActiveChallengeView: React.FC = () => {
     activeChallenge,
     activeUserChallenge,
     updateChallengeProgress,
-    isGuest,
     navigateTo,
     dumpChallenge,
-    requireAuth,
     refreshData
   } = useApp();
   const { requestAccept, replaceDialog } = useAcceptChallenge();
@@ -50,9 +48,12 @@ export const ActiveChallengeView: React.FC = () => {
   // Land on the new challenge's title when the mission changes. Keyed on the id
   // rather than run inside the switch handler, so it fires only once the switch has
   // actually happened — a cancelled replacement must not move the page.
+  const activeMissionId = activeChallenge?.id;
   useEffect(() => {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, [activeChallenge?.id]);
+    if (activeMissionId) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }, [activeMissionId]);
 
   const currentStage = activeUserChallenge?.progressStage || 'accepted';
   const stageCtaLabel = currentStage === 'posted'
@@ -110,14 +111,10 @@ export const ActiveChallengeView: React.FC = () => {
   };
 
   const handleCompleteClick = () => {
-    if (isGuest) {
-      requireAuth('verify');
-    } else {
-      setCtaPressed(true);
-      navTimerRef.current = setTimeout(() => {
-        navigateTo('verify');
-      }, 200);
-    }
+    setCtaPressed(true);
+    navTimerRef.current = setTimeout(() => {
+      navigateTo('verify');
+    }, 200);
   };
 
   const handleSwitchMission = (challengeId: string) => {
@@ -252,27 +249,25 @@ export const ActiveChallengeView: React.FC = () => {
             />
           </div>
 
-          {/* Guest conversion banner hint */}
-          {isGuest && (
-            <div
-              style={{
-                padding: '10px 14px',
-                borderRadius: 'var(--radius-md)',
-                backgroundColor: 'var(--color-primary-bg)',
-                border: '1px solid rgba(109, 61, 245, 0.25)',
-                marginBottom: 'var(--space-6)',
-                fontSize: 'var(--text-xs)',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '8px',
-                color: 'var(--color-primary)',
-                fontWeight: 600
-              }}
-            >
-              <Lock size={15} style={{ flexShrink: 0 }} />
-              <span>Complete on your social account and submit your link to claim your +100 Social XP reward.</span>
-            </div>
-          )}
+          {/* Mission submission tip */}
+          <div
+            style={{
+              padding: '10px 14px',
+              borderRadius: 'var(--radius-md)',
+              backgroundColor: 'var(--color-primary-bg)',
+              border: '1px solid rgba(109, 61, 245, 0.25)',
+              marginBottom: 'var(--space-6)',
+              fontSize: 'var(--text-xs)',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px',
+              color: 'var(--color-primary)',
+              fontWeight: 600
+            }}
+          >
+            <Sparkles size={15} style={{ flexShrink: 0, color: 'var(--accent-gold)' }} />
+            <span>Complete on your social account and submit your link to claim your +{activeChallenge.difficulty === 'hard' ? 200 : activeChallenge.difficulty === 'medium' ? 100 : 50} Social XP reward.</span>
+          </div>
 
           {/* Desktop Action CTAs */}
           <div className="desktop-actions" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>

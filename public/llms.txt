@@ -1,0 +1,16 @@
+# SocialOP
+
+> The Social Orbit Platform for viral creative challenges, verified public proofs, and creator momentum.
+
+SocialOP is a privacy-first web application where creators discover missions, submit verifiable proof across major social media platforms (TikTok, Instagram, YouTube, and X), climb the leaderboard, and unlock creator tiers.
+
+## Core Resources
+- [Discovery Feed](/): Explore active viral challenges, trending missions, and orbital velocity.
+- [Proof Showcase](/): Real-time community proof stream with verification scores and badges.
+- [Global Leaderboard](/): Top creators ranked by Social XP, streaks, and tier prestige.
+- [Creator Studio](/): Mission authoring suite with platform verification rules and prize bounties.
+- [Verification Desk](/): Multi-factor URL verification engine analyzing public social evidence.
+
+## Guidelines & Documentation
+- [Community Guidelines](https://github.com/manish1598mn-web/SocialOP#guidelines): Safety policies, content moderation, and anti-harassment safeguards.
+- [Open Source Repository](https://github.com/manish1598mn-web/SocialOP): Architecture overview, test suites, and contributor guide.

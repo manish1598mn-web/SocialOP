@@ -41,7 +41,14 @@ export const TrophyRoomModal: React.FC<TrophyRoomModalProps> = ({
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
   const [selectedTrophy, setSelectedTrophy] = useState<CosmicTrophy | null>(null);
   const [copiedShare, setCopiedShare] = useState(false);
+  const shareTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [isAudioMuted, setIsAudioMuted] = useState(() => sounds.getIsMuted());
+
+  useEffect(() => {
+    return () => {
+      if (shareTimerRef.current) clearTimeout(shareTimerRef.current);
+    };
+  }, []);
 
   // 3D Tilt state for the Inspection Chamber
   const chamberRef = useRef<HTMLDivElement>(null);
@@ -147,7 +154,8 @@ export const TrophyRoomModal: React.FC<TrophyRoomModalProps> = ({
     navigator.clipboard.writeText(shareText).then(() => {
       setCopiedShare(true);
       showToast(`✨ Holographic badge card copied to clipboard!`, 'success');
-      setTimeout(() => setCopiedShare(false), 2200);
+      if (shareTimerRef.current) clearTimeout(shareTimerRef.current);
+      shareTimerRef.current = setTimeout(() => setCopiedShare(false), 2200);
     }).catch(() => {
       showToast(shareText, 'info');
     });

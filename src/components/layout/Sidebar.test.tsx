@@ -80,6 +80,38 @@ describe('Sidebar navigation stack', () => {
 
     expect(appState.navigateTo).toHaveBeenCalledWith('discovery');
   });
+
+  it('navigates to create view when the standout create action CTA is clicked', () => {
+    render(<Sidebar />);
+
+    const createBtn = screen.getByRole('button', { name: /create/i });
+    fireEvent.click(createBtn);
+
+    expect(appState.navigateTo).toHaveBeenCalledWith('create');
+  });
+
+  it('marks the create action button with aria-current when on create view', () => {
+    appState.currentView = 'create';
+    render(<Sidebar />);
+
+    expect(screen.getByRole('button', { name: /create/i }).getAttribute('aria-current')).toBe('page');
+  });
+
+  it('navigates via number and letter keyboard shortcuts (2 for Explore, c for Create)', () => {
+    render(<Sidebar />);
+
+    fireEvent.keyDown(window, { key: '2' });
+    expect(appState.navigateTo).toHaveBeenCalledWith('discovery');
+
+    fireEvent.keyDown(window, { key: 'c' });
+    expect(appState.navigateTo).toHaveBeenCalledWith('create');
+  });
+
+  it('renders keyboard shortcut hints on rail items', () => {
+    const { container } = render(<Sidebar />);
+    const kbds = container.querySelectorAll('.sidebar-kbd');
+    expect(kbds.length).toBeGreaterThanOrEqual(6);
+  });
 });
 
 describe('Sidebar categories', () => {
@@ -116,24 +148,6 @@ describe('Sidebar categories', () => {
   });
 });
 
-describe('Sidebar momentum', () => {
-  it('lights the streak cycle dots from the real streak position', () => {
-    appState.user = { ...appState.user, streakDays: 9 };
-    const { container } = render(<Sidebar />);
-
-    // A 9-day streak is on day 2 of its current 7-day milestone cycle.
-    expect(container.querySelectorAll('.sidebar-streak-dot.is-lit').length).toBe(2);
-    expect(container.querySelector('.sidebar-streak-dots')?.getAttribute('aria-label'))
-      .toBe('7-day streak cycle, day 2 of 7');
-  });
-
-  it('leaves every dot dark with no active streak', () => {
-    const { container } = render(<Sidebar />);
-
-    expect(container.querySelectorAll('.sidebar-streak-dot.is-lit').length).toBe(0);
-    expect(container.querySelector('.sidebar-streak-dots')?.getAttribute('aria-label')).toBe('No active streak');
-  });
-});
 
 describe('Sidebar identity dock', () => {
   it('gives a guest the account section: sign in and settings, no identity dock', () => {

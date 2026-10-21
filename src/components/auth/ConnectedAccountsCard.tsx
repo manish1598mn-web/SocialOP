@@ -43,7 +43,7 @@ export const ConnectedAccountsCard: React.FC<ConnectedAccountsCardProps> = ({
 
     const handle = handleInput.trim();
     onConnect(connectingPlatform, handle);
-    showToast(`Added ${handle} to your profile 🔗`, 'success');
+    showToast(`Added ${handle} to your profile`, 'success');
     setConnectingPlatform(null);
     setHandleInput('');
   };

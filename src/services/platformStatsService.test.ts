@@ -82,4 +82,12 @@ describe('platformStatsService', () => {
     // At or above 10K it switches to whole thousands, so this is "12K", not "12.3K".
     expect(stats.formatStat(12_345)).toBe('12K');
   });
+
+  it('hides public platform stats until reaching 1000 users', async () => {
+    const { stats } = await freshServices();
+
+    // In initial/fresh seed state, user count is well below 1,000
+    expect(stats.getTotalUsers()).toBeLessThan(1000);
+    expect(stats.hasSufficientUsersForStats()).toBe(false);
+  });
 });

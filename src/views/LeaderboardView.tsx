@@ -26,8 +26,9 @@ export const LeaderboardView: React.FC = () => {
    * cloud ranking is unavailable or still loading.
    */
   const offlineEntries = useMemo(() => {
-    void stealthMode;
-    return leaderboardService.getLeaderboard(category, 'all-time', user);
+    return stealthMode !== undefined
+      ? leaderboardService.getLeaderboard(category, 'all-time', user)
+      : [];
   }, [category, user, stealthMode]);
 
   /**

@@ -1,14 +1,10 @@
 import React, { useState } from 'react';
 import {
-  ArrowRight,
   ArrowLeft,
   ShieldCheck,
   Flame,
   Trophy,
   Zap,
-  Mail,
-  Lock,
-  User as UserIcon,
   Loader2
 } from 'lucide-react';
 import { useApp, writePendingOnboardingFlag, clearPendingOnboardingFlag } from '../context/AppContext';
@@ -16,7 +12,7 @@ import { useToast } from '../context/ToastContext';
 import { isCloudConfigured } from '../services/supabaseClient';
 import { cloudAuthService } from '../services/cloudAuthService';
 import { OrbitLogo } from '../components/common/OrbitLogo';
-import { HowItWorksModal } from '../components/common/HowItWorksModal';
+import { TrustCenterModal, type TrustTab } from '../components/common/TrustCenterModal';
 import { platformStatsService } from '../services/platformStatsService';
 
 const GoogleLogoIcon: React.FC = () => (
@@ -29,164 +25,50 @@ const GoogleLogoIcon: React.FC = () => (
 );
 
 export const AuthView: React.FC = () => {
-  const { navigateTo, login, adoptCloudUser, authReturnView } = useApp();
+  const { navigateTo, login, authReturnView } = useApp();
   const { showToast } = useToast();
 
   // Mode: 'signup' | 'login'
   const [mode, setMode] = useState<'signup' | 'login'>('signup');
-
-  // Email/Password form state
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [displayName, setDisplayName] = useState('');
-  const [username, setUsername] = useState('');
   const [authLoading, setAuthLoading] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
 
-  // Modals
-  const [showHowItWorks, setShowHowItWorks] = useState(false);
+  // Trust & Safety Modal Tab (null = closed)
+  const [trustModalTab, setTrustModalTab] = useState<TrustTab | null>(null);
 
   const handleGoogleAuth = async () => {
+    setAuthError(null);
     if (isCloudConfigured()) {
       // Armed BEFORE the redirect: sign-in with Google leaves the page, so by the
       // time the session lands this component no longer exists to decide where the
       // user goes. Only for sign-up — an existing user signing in has a profile.
       if (mode === 'signup') writePendingOnboardingFlag('google');
+      setAuthLoading(true);
       showToast('Connecting to Google...', 'info');
       const res = await cloudAuthService.signInWithGoogle();
       if (!res.success && res.error) {
+        setAuthLoading(false);
         clearPendingOnboardingFlag();
+        setAuthError(res.error);
         showToast(res.error, 'danger');
       }
       return;
     }
 
+    // Local mode fallback
+    setAuthLoading(true);
     if (mode === 'login') {
       login('google');
+      setAuthLoading(false);
       showToast('Welcome back to SocialOP! 👋', 'success');
       navigateTo(authReturnView || 'home');
     } else {
-      navigateTo('onboarding', undefined, { provider: 'google' });
-    }
-  };
-
-  /**
-   * Send a recovery link. The copy is identical whether or not the address has an
-   * account — `requestPasswordReset` guarantees that — so this is not a way to
-   * discover which emails are registered.
-   */
-  const handleForgotPassword = async () => {
-    const cleanEmail = email.trim();
-    if (!cleanEmail || !cleanEmail.includes('@')) {
-      setAuthError('Enter your email address above, then tap "Forgot password?" again.');
-      return;
-    }
-    if (!isCloudConfigured()) {
-      setAuthError('Password recovery needs a connected account, which this build has not configured.');
-      return;
-    }
-
-    setAuthError(null);
-    setAuthLoading(true);
-    const res = await cloudAuthService.requestPasswordReset(cleanEmail);
-    setAuthLoading(false);
-
-    if (res.success) {
-      showToast(res.message || 'Check your inbox for the reset link.', 'success');
-    } else {
-      setAuthError(res.error || 'Could not send the reset email.');
-    }
-  };
-
-  const handleEmailAuth = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setAuthError(null);
-
-    const cleanEmail = email.trim();
-    if (!cleanEmail || !cleanEmail.includes('@')) {
-      setAuthError('Please enter a valid email address.');
-      return;
-    }
-
-    if (!password || password.length < 6) {
-      setAuthError('Password must be at least 6 characters long.');
-      return;
-    }
-
-    setAuthLoading(true);
-
-    if (isCloudConfigured()) {
-      if (mode === 'signup') {
-        const cleanUser = (username.trim() || cleanEmail.split('@')[0]).toLowerCase().replace(/[^a-z0-9_]/g, '');
-        const cleanName = displayName.trim() || cleanUser;
-        const res = await cloudAuthService.signUpWithEmail(cleanEmail, password, cleanUser, cleanName);
-        if (res.success) {
-          if (res.user) {
-            // Adopt the profile the sign-up RPC already returned. Deliberately NOT
-            // the local login(): that would write an auth method onto the guest
-            // user that is about to be replaced, and the session listener is
-            // adopting the same account concurrently — two writers, one object.
-            await adoptCloudUser(res.user);
-            setAuthLoading(false);
-            showToast('Account created! Welcome to SocialOP! 🚀', 'success');
-            // Straight into the wizard: the account exists but its profile is only
-            // the username and display name collected above — no avatar, bio, age or
-            // interests. This component is still mounted, so unlike the Google path
-            // there is nothing to survive a redirect and no flag to arm.
-            navigateTo('onboarding', undefined, { provider: 'email', mode: 'complete' });
-            return;
-          }
-
-          // No session returned, which means email confirmation is enabled. Sign-in
-          // is not possible yet, so say only that — the previous copy told the user
-          // to go change a setting in the Supabase dashboard.
-          const loginRes = await cloudAuthService.signInWithPassword(cleanEmail, password);
-          setAuthLoading(false);
-          if (loginRes.success && loginRes.user) {
-            await adoptCloudUser(loginRes.user);
-            showToast('Welcome to SocialOP! 🚀', 'success');
-            navigateTo('onboarding', undefined, { provider: 'email', mode: 'complete' });
-          } else {
-            setAuthError('Account created. Check your inbox to confirm your email, then sign in.');
-          }
-        } else {
-          setAuthLoading(false);
-          setAuthError(res.error || 'Sign up failed');
-          showToast(res.error || 'Sign up failed', 'danger');
-        }
-      } else {
-        const res = await cloudAuthService.signInWithPassword(cleanEmail, password);
-        setAuthLoading(false);
-        if (res.success && res.user) {
-          await adoptCloudUser(res.user);
-          showToast('Welcome back to SocialOP! 👋', 'success');
-          navigateTo(authReturnView || 'home');
-        } else {
-          setAuthError(res.error || 'Invalid email or password');
-          showToast(res.error || 'Invalid email or password', 'danger');
-        }
-      }
-      return;
-    }
-
-    // Local mode fallback
-    setAuthLoading(false);
-    if (mode === 'login') {
-      login('email', cleanEmail);
-      showToast('Welcome back to SocialOP! 👋', 'success');
-      navigateTo(authReturnView || 'home');
-    } else {
-      // The account is created by the wizard, not here. `signup()` would mint a
-      // throwaway `usr_<uuid>` that the wizard then replaced with a second one, and
-      // routing through onboarding is what gives the offline build the same avatar,
-      // bio, age and interests the cloud path collects. The username and display
-      // name typed above are handed over as the prefill, since there is no account
-      // yet for the wizard to read them from.
+      setAuthLoading(false);
       navigateTo('onboarding', undefined, {
-        provider: 'email',
+        provider: 'google',
         mode: 'complete',
-        username: (username.trim() || cleanEmail.split('@')[0]).toLowerCase(),
-        displayName: displayName.trim() || cleanEmail.split('@')[0]
+        username: 'google_challenger',
+        displayName: 'Google Challenger'
       });
     }
   };
@@ -296,7 +178,7 @@ export const AuthView: React.FC = () => {
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
           {/* How It Works Modal Trigger */}
           <button
-            onClick={() => setShowHowItWorks(true)}
+            onClick={() => setTrustModalTab('how')}
             style={{
               borderRadius: 'var(--radius-full)',
               backgroundColor: 'var(--color-surface)',
@@ -516,8 +398,13 @@ export const AuthView: React.FC = () => {
           <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
             <div>
               <h2 style={{ fontSize: '1.45rem', fontWeight: 800, margin: '0 0 4px 0', color: 'var(--color-text-primary)', letterSpacing: '-0.02em' }}>
-                {mode === 'signup' ? 'Create your Account' : 'Sign In'}
+                {mode === 'signup' ? 'Create your Account' : 'Welcome Back'}
               </h2>
+              <p style={{ margin: 0, fontSize: '13px', color: 'var(--color-text-secondary)', lineHeight: 1.5 }}>
+                {mode === 'signup'
+                  ? 'Connect with Google to instantly create your profile. We automatically sync your name, email, and avatar.'
+                  : 'Sign in with your Google account to access your challenges, streaks, and creator profile.'}
+              </p>
             </div>
 
             {mode === 'signup' && (
@@ -526,8 +413,8 @@ export const AuthView: React.FC = () => {
                 style={{
                   padding: '12px 16px',
                   borderRadius: 'var(--radius-lg)',
-                  background: 'linear-gradient(135deg, #FFF0F5 0%, #F5F0FF 100%)',
-                  border: '1.5px solid rgba(255, 77, 141, 0.25)',
+                  background: 'linear-gradient(135deg, var(--color-pink-bg) 0%, var(--color-primary-bg) 100%)',
+                  border: '1.5px solid var(--color-pink-glow)',
                   display: 'flex',
                   alignItems: 'center',
                   gap: '12px'
@@ -544,41 +431,6 @@ export const AuthView: React.FC = () => {
                 </div>
               </div>
             )}
-
-            {/* Continue with Google */}
-            <button
-              type="button"
-              onClick={handleGoogleAuth}
-              className="btn google-auth-btn"
-              style={{
-                width: '100%',
-                padding: '13px 20px',
-                borderRadius: 'var(--radius-lg)',
-                backgroundColor: 'var(--color-surface)',
-                color: 'var(--color-text-primary)',
-                fontWeight: 800,
-                fontSize: '14.5px',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '12px',
-                cursor: 'pointer',
-                boxShadow: '0 2px 10px rgba(18, 17, 26, 0.06)',
-                border: '1.5px solid var(--color-border)'
-              }}
-            >
-              <GoogleLogoIcon />
-              <span>{mode === 'signup' ? 'Continue with Google' : 'Sign in with Google'}</span>
-            </button>
-
-            {/* Divider */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: '12px', margin: '4px 0' }}>
-              <div style={{ flex: 1, height: '1px', backgroundColor: 'var(--color-border)' }} />
-              <span style={{ fontSize: '11px', fontWeight: 800, color: 'var(--color-text-muted)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                Or with Email
-              </span>
-              <div style={{ flex: 1, height: '1px', backgroundColor: 'var(--color-border)' }} />
-            </div>
 
             {/* Error Banner */}
             {authError && (
@@ -598,157 +450,44 @@ export const AuthView: React.FC = () => {
               </div>
             )}
 
-            {/* Email / Password Form */}
-            <form onSubmit={handleEmailAuth} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-              {mode === 'signup' && (
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
-                  <div>
-                    <label style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: 'var(--color-text-muted)', marginBottom: '4px', textTransform: 'uppercase' }}>
-                      Name
-                    </label>
-                    <div style={{ position: 'relative' }}>
-                      <UserIcon size={14} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--color-text-muted)' }} />
-                      <input
-                        type="text"
-                        placeholder="Manish Negi"
-                        value={displayName}
-                        onChange={e => setDisplayName(e.target.value)}
-                        style={{
-                          width: '100%',
-                          padding: '10px 12px 10px 32px',
-                          borderRadius: 'var(--radius-md)',
-                          border: '1.5px solid var(--color-border)',
-                          backgroundColor: 'var(--color-bg)',
-                          color: 'var(--color-text-primary)',
-                          fontSize: '13px',
-                          outline: 'none'
-                        }}
-                      />
-                    </div>
-                  </div>
-                  <div>
-                    <label style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: 'var(--color-text-muted)', marginBottom: '4px', textTransform: 'uppercase' }}>
-                      Username
-                    </label>
-                    <input
-                      type="text"
-                      placeholder="manish_negi"
-                      value={username}
-                      onChange={e => setUsername(e.target.value)}
-                      style={{
-                        width: '100%',
-                        padding: '10px 12px',
-                        borderRadius: 'var(--radius-md)',
-                        border: '1.5px solid var(--color-border)',
-                        backgroundColor: 'var(--color-bg)',
-                        color: 'var(--color-text-primary)',
-                        fontSize: '13px',
-                        outline: 'none'
-                      }}
-                    />
-                  </div>
-                </div>
+            {/* Google One-Click Action Button */}
+            <button
+              type="button"
+              onClick={handleGoogleAuth}
+              disabled={authLoading}
+              className="btn google-auth-btn"
+              style={{
+                width: '100%',
+                padding: '14px 20px',
+                borderRadius: 'var(--radius-lg)',
+                backgroundColor: 'var(--color-surface)',
+                color: 'var(--color-text-primary)',
+                fontWeight: 800,
+                fontSize: '15px',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '12px',
+                cursor: authLoading ? 'not-allowed' : 'pointer',
+                boxShadow: '0 4px 16px rgba(18, 17, 26, 0.06)',
+                border: '1.5px solid var(--color-border)',
+                opacity: authLoading ? 0.75 : 1
+              }}
+            >
+              {authLoading ? (
+                <>
+                  <Loader2 size={18} className="anim-spin" />
+                  <span>Connecting to Google...</span>
+                </>
+              ) : (
+                <>
+                  <GoogleLogoIcon />
+                  <span>{mode === 'signup' ? 'Continue with Google' : 'Sign in with Google'}</span>
+                </>
               )}
+            </button>
 
-              <div>
-                <label style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: 'var(--color-text-muted)', marginBottom: '4px', textTransform: 'uppercase' }}>
-                  Email Address
-                </label>
-                <div style={{ position: 'relative' }}>
-                  <Mail size={14} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--color-text-muted)' }} />
-                  <input
-                    type="email"
-                    required
-                    placeholder="you@gmail.com"
-                    value={email}
-                    onChange={e => setEmail(e.target.value)}
-                    style={{
-                      width: '100%',
-                      padding: '10px 12px 10px 32px',
-                      borderRadius: 'var(--radius-md)',
-                      border: '1.5px solid var(--color-border)',
-                      backgroundColor: 'var(--color-bg)',
-                      color: 'var(--color-text-primary)',
-                      fontSize: '13px',
-                      outline: 'none'
-                    }}
-                  />
-                </div>
-              </div>
 
-              <div>
-                <label style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: 'var(--color-text-muted)', marginBottom: '4px', textTransform: 'uppercase' }}>
-                  Password
-                </label>
-                <div style={{ position: 'relative' }}>
-                  <Lock size={14} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--color-text-muted)' }} />
-                  <input
-                    type="password"
-                    required
-                    minLength={6}
-                    placeholder="At least 6 characters"
-                    value={password}
-                    onChange={e => setPassword(e.target.value)}
-                    style={{
-                      width: '100%',
-                      padding: '10px 12px 10px 32px',
-                      borderRadius: 'var(--radius-md)',
-                      border: '1.5px solid var(--color-border)',
-                      backgroundColor: 'var(--color-bg)',
-                      color: 'var(--color-text-primary)',
-                      fontSize: '13px',
-                      outline: 'none'
-                    }}
-                  />
-                </div>
-                {mode === 'login' && (
-                  <button
-                    type="button"
-                    onClick={handleForgotPassword}
-                    disabled={authLoading}
-                    style={{
-                      background: 'none',
-                      border: 'none',
-                      padding: '8px 0 0 0',
-                      color: 'var(--color-primary)',
-                      fontWeight: 700,
-                      fontSize: '12px',
-                      cursor: authLoading ? 'not-allowed' : 'pointer'
-                    }}
-                  >
-                    Forgot password?
-                  </button>
-                )}
-              </div>
-
-              <button
-                type="submit"
-                disabled={authLoading}
-                className="btn btn-primary"
-                style={{
-                  width: '100%',
-                  padding: '12px 20px',
-                  borderRadius: 'var(--radius-lg)',
-                  fontWeight: 800,
-                  fontSize: '14px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '8px',
-                  cursor: authLoading ? 'not-allowed' : 'pointer',
-                  marginTop: '4px'
-                }}
-              >
-                {authLoading ? (
-                  <>
-                    <Loader2 size={16} className="anim-spin" />
-                    <span>Processing...</span>
-                  </>
-                ) : (
-                  <span>{mode === 'signup' ? 'Create Account' : 'Sign In'}</span>
-                )}
-              </button>
-            </form>
 
             {/* Switch Mode */}
             <div style={{ textAlign: 'center', fontSize: '12.5px', color: 'var(--color-text-muted)', paddingTop: '4px' }}>
@@ -770,40 +509,117 @@ export const AuthView: React.FC = () => {
                   fontSize: '12.5px'
                 }}
               >
-                {mode === 'signup' ? 'Sign in' : 'Create Account'}
+                {mode === 'signup' ? 'Sign In' : 'Create Account'}
+              </button>
+            </div>
+
+            {/* Guest Mode Alternative */}
+            <div style={{ textAlign: 'center', fontSize: '12px', color: 'var(--color-text-muted)' }}>
+              <span>Want to take a look first? </span>
+              <button
+                type="button"
+                onClick={() => navigateTo('home')}
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  color: 'var(--color-text-secondary)',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  padding: 0,
+                  textDecoration: 'underline',
+                  fontSize: '12px'
+                }}
+              >
+                Explore as Guest
               </button>
             </div>
           </div>
 
-          {/* Interactive How It Works Button */}
-          <div style={{ display: 'flex', justifyContent: 'center', paddingTop: '4px' }}>
-            <button
-              type="button"
-              onClick={() => setShowHowItWorks(true)}
+          {/* Platform Trust & Essential Resources */}
+          <div
+            style={{
+              paddingTop: '10px',
+              borderTop: '1px solid var(--color-border)',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '10px'
+            }}
+          >
+            <div
               style={{
-                background: 'none',
-                border: 'none',
-                color: 'var(--color-primary)',
-                fontWeight: 700,
-                fontSize: '12.5px',
-                cursor: 'pointer',
-                display: 'inline-flex',
+                display: 'flex',
                 alignItems: 'center',
-                gap: '6px',
-                padding: '6px 14px',
-                borderRadius: 'var(--radius-full)',
-                backgroundColor: 'var(--color-primary-bg)'
+                justifyContent: 'center',
+                gap: '10px',
+                flexWrap: 'wrap',
+                fontSize: '12px',
+                fontWeight: 600
               }}
             >
-              <span>See How It Works</span>
-              <ArrowRight size={14} />
-            </button>
-          </div>
-
-          {/* Terms Footer */}
-          <div style={{ fontSize: '11px', color: 'var(--color-text-muted)', lineHeight: 1.45, textAlign: 'center' }}>
-            SocialOP is a pre-release project. Published Terms of Service, Privacy Policy
-            and Community Guidelines are not yet available.
+              <button
+                type="button"
+                onClick={() => setTrustModalTab('how')}
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  color: 'var(--color-primary)',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  padding: '4px 6px',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '4px'
+                }}
+              >
+                <span>💡</span>
+                <span>How to Use</span>
+              </button>
+              <span style={{ color: 'var(--color-border)' }}>•</span>
+              <button
+                type="button"
+                onClick={() => setTrustModalTab('privacy')}
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  color: 'var(--color-text-secondary)',
+                  cursor: 'pointer',
+                  padding: '4px 6px'
+                }}
+              >
+                Privacy Policy
+              </button>
+              <span style={{ color: 'var(--color-border)' }}>•</span>
+              <button
+                type="button"
+                onClick={() => setTrustModalTab('safety')}
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  color: 'var(--color-text-secondary)',
+                  cursor: 'pointer',
+                  padding: '4px 6px'
+                }}
+              >
+                Safety Guidelines
+              </button>
+              <span style={{ color: 'var(--color-border)' }}>•</span>
+              <button
+                type="button"
+                onClick={() => setTrustModalTab('help')}
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  color: 'var(--color-text-secondary)',
+                  cursor: 'pointer',
+                  padding: '4px 6px'
+                }}
+              >
+                Help & Support
+              </button>
+            </div>
+            <div style={{ fontSize: '11px', color: 'var(--color-text-muted)', lineHeight: 1.45, textAlign: 'center' }}>
+              Built for safe, positive real-world challenges. Protected with community moderation standards.
+            </div>
           </div>
         </div>
       </main>
@@ -815,24 +631,53 @@ export const AuthView: React.FC = () => {
           maxWidth: '1180px',
           margin: '20px auto 0 auto',
           display: 'flex',
-          justifyContent: 'center',
+          justifyContent: 'space-between',
           alignItems: 'center',
+          flexWrap: 'wrap',
+          gap: '12px',
           fontSize: '12px',
           color: 'var(--color-text-muted)',
           zIndex: 10
         }}
       >
-        {/* The Privacy / Terms / Community Guidelines spans that used to sit here
-            were dead text: there are no such pages, so they looked like links and
-            did nothing. The line above the footer says so instead. */}
-        <div>© 2026 SocialOP</div>
+        <div>© 2026 SocialOP • Real-World Challenge Platform</div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '14px', flexWrap: 'wrap' }}>
+          <button
+            type="button"
+            onClick={() => setTrustModalTab('how')}
+            style={{ background: 'none', border: 'none', color: 'var(--color-text-secondary)', cursor: 'pointer', fontSize: '12px' }}
+          >
+            How to Use
+          </button>
+          <button
+            type="button"
+            onClick={() => setTrustModalTab('privacy')}
+            style={{ background: 'none', border: 'none', color: 'var(--color-text-secondary)', cursor: 'pointer', fontSize: '12px' }}
+          >
+            Privacy
+          </button>
+          <button
+            type="button"
+            onClick={() => setTrustModalTab('safety')}
+            style={{ background: 'none', border: 'none', color: 'var(--color-text-secondary)', cursor: 'pointer', fontSize: '12px' }}
+          >
+            Safety
+          </button>
+          <button
+            type="button"
+            onClick={() => setTrustModalTab('help')}
+            style={{ background: 'none', border: 'none', color: 'var(--color-text-secondary)', cursor: 'pointer', fontSize: '12px' }}
+          >
+            Help & Support
+          </button>
+        </div>
       </footer>
 
-      {/* Full Interactive How It Works Walkthrough Modal */}
-      <HowItWorksModal
-        isOpen={showHowItWorks}
-        onClose={() => setShowHowItWorks(false)}
-        onStart={() => setShowHowItWorks(false)}
+      {/* Trust & Platform Resource Modal */}
+      <TrustCenterModal
+        isOpen={trustModalTab !== null}
+        initialTab={trustModalTab || 'how'}
+        onClose={() => setTrustModalTab(null)}
       />
     </div>
   );

@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useRef, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import {
   Bell,
@@ -8,12 +8,9 @@ import {
   User as UserIcon,
   Target,
   LogOut,
-  RotateCcw,
   Sparkles,
   MoreVertical,
   BarChart2,
-  Search,
-  X,
   Sun,
   Moon
 } from 'lucide-react';
@@ -22,11 +19,9 @@ import { OrbitLogo } from '../common/OrbitLogo';
 import { HowItWorksModal } from '../common/HowItWorksModal';
 import { NotificationDrawer } from '../notifications/NotificationDrawer';
 import { MobileFeaturesDrawer } from './MobileFeaturesDrawer';
-import { ConfirmationDialog } from '../common/ConfirmationDialog';
 import { challengeService } from '../../services/challengeService';
 import { useChallengeDataVersion } from '../../hooks/useChallengeDataVersion';
 import { useToast } from '../../context/ToastContext';
-import { getCategoryColor } from '../../utils/colors';
 import { sounds } from '../../utils/soundEffects';
 import { useTheme } from '../../hooks/useTheme';
 
@@ -35,9 +30,7 @@ export const Header: React.FC = () => {
     user,
     isGuest,
     navigateTo,
-    logout,
-    refreshData,
-    setSelectedCategory
+    logout
   } = useApp();
   const { showToast } = useToast();
   const { isDark, toggleTheme } = useTheme();
@@ -46,7 +39,6 @@ export const Header: React.FC = () => {
   const [showNotifications, setShowNotifications] = useState(false);
   const [showMobileDrawer, setShowMobileDrawer] = useState(false);
   const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
-  const [showResetDialog, setShowResetDialog] = useState(false);
 
   const handleToggleTheme = () => {
     sounds.playPop();
@@ -59,83 +51,11 @@ export const Header: React.FC = () => {
     );
   };
 
-
-  // Universal Search State (Phase 9)
-  const [searchQuery, setSearchQuery] = useState('');
-  const [isSearchOpen, setIsSearchOpen] = useState(false);
-  const searchInputRef = useRef<HTMLInputElement>(null);
-  const searchContainerRef = useRef<HTMLDivElement>(null);
-
-  // Keyboard shortcut Ctrl+K / Cmd+K
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault();
-        searchInputRef.current?.focus();
-        setIsSearchOpen(true);
-      } else if (e.key === 'Escape') {
-        setIsSearchOpen(false);
-        searchInputRef.current?.blur();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
-
-  // Click outside to close dropdown
-  useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (searchContainerRef.current && !searchContainerRef.current.contains(e.target as Node)) {
-        setIsSearchOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
-
-  // Filtered search results
-  const searchResults = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    if (!q) return { challenges: [], categories: [], creators: [] };
-
-    const all = challengeService.getAllChallenges();
-    const challenges = all
-      .filter(c => c.title.toLowerCase().includes(q) || c.description.toLowerCase().includes(q))
-      .slice(0, 4);
-
-    const categories = ['creative', 'fun', 'social', 'fitness', 'wildcard']
-      .filter(cat => cat.includes(q));
-
-    const creators = Array.from(new Set(all.map(c => c.creatorHandle).filter(Boolean)))
-      .filter(h => (h as string).toLowerCase().includes(q))
-      .slice(0, 3) as string[];
-
-    return { challenges, categories, creators };
-  }, [searchQuery]);
-
-  const hasResults =
-    searchResults.challenges.length > 0 ||
-    searchResults.categories.length > 0 ||
-    searchResults.creators.length > 0;
-
   // The badge is a value this component *draws*, so reading the count is not enough — the
   // read has to be paired with a subscription, or a notification written by a path that
   // never calls `refreshData()` leaves the bell showing a stale number (§10).
   useChallengeDataVersion();
   const unreadNotifCount = challengeService.getUnreadNotificationCount();
-
-  const handleResetData = () => {
-    setProfileDropdownOpen(false);
-    setShowResetDialog(true);
-  };
-
-  const handleConfirmReset = () => {
-    challengeService.resetAllData();
-    refreshData();
-    showToast('All data has been reset.', 'info');
-    setShowResetDialog(false);
-    navigateTo('home');
-  };
 
   return (
     <>
@@ -171,7 +91,6 @@ export const Header: React.FC = () => {
             type="button"
             onClick={() => navigateTo('home')}
             className="desktop-brand"
-            aria-label="SocialOP — Social Orbit Platform, go to home"
           >
             <OrbitLogo size={34} showText={false} />
             <span className="desktop-brand-text">
@@ -200,213 +119,6 @@ export const Header: React.FC = () => {
               <MoreVertical size={20} />
             </button>
             <OrbitLogo onClick={() => navigateTo('home')} size={30} textSize="1.15rem" />
-          </div>
-
-          {/* Universal Search Bar (Phase 9) */}
-          <div
-            ref={searchContainerRef}
-            className="desktop-header-search"
-            style={{
-              position: 'relative',
-              flex: '1',
-              maxWidth: '440px',
-              margin: '0 var(--space-4)',
-              display: 'flex',
-              alignItems: 'center'
-            }}
-          >
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                width: '100%',
-                background: 'var(--bg-surface-elevated)',
-                border: isSearchOpen ? '1.5px solid var(--accent-purple)' : '1px solid var(--border-subtle)',
-                boxShadow: isSearchOpen ? '0 0 16px rgba(109, 61, 245, 0.2)' : 'none',
-                borderRadius: 'var(--radius-full)',
-                padding: '7px 14px',
-                gap: '8px',
-                transition: 'all 0.2s ease'
-              }}
-            >
-              <Search size={15} color="var(--text-muted)" style={{ flexShrink: 0 }} />
-              <input
-                ref={searchInputRef}
-                type="text"
-                placeholder="Search challenges, categories, creators..."
-                value={searchQuery}
-                onChange={e => {
-                  setSearchQuery(e.target.value);
-                  setIsSearchOpen(true);
-                }}
-                onFocus={() => setIsSearchOpen(true)}
-                style={{
-                  border: 'none',
-                  outline: 'none',
-                  background: 'transparent',
-                  color: 'var(--text-primary)',
-                  fontSize: 'var(--text-xs)',
-                  width: '100%'
-                }}
-              />
-              {searchQuery ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSearchQuery('');
-                    searchInputRef.current?.focus();
-                  }}
-                  style={{
-                    background: 'none',
-                    border: 'none',
-                    color: 'var(--text-muted)',
-                    cursor: 'pointer',
-                    padding: 0,
-                    display: 'flex',
-                    alignItems: 'center'
-                  }}
-                  title="Clear search"
-                >
-                  <X size={14} />
-                </button>
-              ) : (
-                <kbd
-                  style={{
-                    fontSize: '10px',
-                    padding: '2px 5px',
-                    borderRadius: '4px',
-                    background: 'var(--bg-surface-glass)',
-                    border: '1px solid var(--border-subtle)',
-                    color: 'var(--text-muted)',
-                    fontWeight: 700,
-                    fontFamily: 'var(--font-mono)',
-                    flexShrink: 0
-                  }}
-                >
-                  Ctrl K
-                </kbd>
-              )}
-            </div>
-
-            {/* Autocomplete Dropdown */}
-            {isSearchOpen && searchQuery.trim().length > 0 && (
-              <div
-                className="anim-slide-in"
-                style={{
-                  position: 'absolute',
-                  top: 'calc(100% + 8px)',
-                  left: 0,
-                  right: 0,
-                  background: 'var(--bg-surface-elevated)',
-                  border: '1.5px solid var(--border-glow)',
-                  borderRadius: 'var(--radius-xl)',
-                  boxShadow: 'var(--shadow-xl)',
-                  backdropFilter: 'blur(20px)',
-                  WebkitBackdropFilter: 'blur(20px)',
-                  padding: '8px',
-                  zIndex: 'var(--z-modal)',
-                  maxHeight: '380px',
-                  overflowY: 'auto',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '6px'
-                }}
-              >
-                {!hasResults ? (
-                  <div style={{ padding: '12px', textAlign: 'center', color: 'var(--text-muted)', fontSize: 'var(--text-xs)' }}>
-                    No orbital missions found for "{searchQuery}"
-                  </div>
-                ) : (
-                  <>
-                    {/* Category matches */}
-                    {searchResults.categories.length > 0 && (
-                      <div>
-                        <div style={{ fontSize: '10px', fontWeight: 800, color: 'var(--text-muted)', padding: '4px 8px', letterSpacing: '0.05em' }}>
-                          CATEGORIES
-                        </div>
-                        <div style={{ display: 'flex', gap: '6px', padding: '2px 8px 8px', flexWrap: 'wrap' }}>
-                          {searchResults.categories.map(cat => (
-                            <button
-                              key={cat}
-                              onClick={() => {
-                                setSelectedCategory(cat as any);
-                                navigateTo('discovery');
-                                setIsSearchOpen(false);
-                                setSearchQuery('');
-                              }}
-                              style={{
-                                padding: '3px 10px',
-                                borderRadius: 'var(--radius-full)',
-                                background: 'var(--bg-surface-glass)',
-                                border: `1px solid ${getCategoryColor(cat as any).border}`,
-                                color: getCategoryColor(cat as any).color,
-                                fontSize: '11px',
-                                fontWeight: 700,
-                                cursor: 'pointer'
-                              }}
-                            >
-                              #{cat}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-
-                    {/* Challenge matches */}
-                    {searchResults.challenges.length > 0 && (
-                      <div>
-                        <div style={{ fontSize: '10px', fontWeight: 800, color: 'var(--text-muted)', padding: '4px 8px', letterSpacing: '0.05em' }}>
-                          CHALLENGES
-                        </div>
-                        {searchResults.challenges.map(c => (
-                          <div
-                            key={c.id}
-                            onClick={() => {
-                              navigateTo('challenge-detail', c.id);
-                              setIsSearchOpen(false);
-                              setSearchQuery('');
-                            }}
-                            style={{
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'space-between',
-                              padding: '8px 10px',
-                              borderRadius: 'var(--radius-md)',
-                              cursor: 'pointer',
-                              transition: 'all 0.15s ease'
-                            }}
-                            onMouseEnter={e => {
-                              e.currentTarget.style.backgroundColor = 'var(--bg-surface-glass-hover)';
-                            }}
-                            onMouseLeave={e => {
-                              e.currentTarget.style.backgroundColor = 'transparent';
-                            }}
-                          >
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
-                              <span
-                                style={{
-                                  width: '6px',
-                                  height: '6px',
-                                  borderRadius: '50%',
-                                  backgroundColor: getCategoryColor(c.category).color,
-                                  flexShrink: 0
-                                }}
-                              />
-                              <span style={{ fontSize: 'var(--text-xs)', fontWeight: 700, color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                                {c.title}
-                              </span>
-                            </div>
-                            <span style={{ fontSize: '10px', fontWeight: 700, color: 'var(--accent-gold)', marginLeft: '8px', flexShrink: 0 }}>
-                              {c.difficulty === 'hard' ? '+150 XP' : c.difficulty === 'medium' ? '+100 XP' : '+50 XP'}
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </>
-                )}
-              </div>
-            )}
           </div>
 
           {/* Right Section: Notification, How It Works, Profile */}
@@ -617,15 +329,6 @@ export const Header: React.FC = () => {
                     <div style={{ height: '1px', backgroundColor: 'var(--color-border)', margin: '4px 0' }} />
 
                     <button
-                      onClick={handleResetData}
-                      className="btn btn-ghost btn-sm"
-                      style={{ width: '100%', justifyContent: 'flex-start', fontSize: 'var(--text-xs)', gap: '8px', padding: '8px 10px', color: 'var(--color-text-muted)' }}
-                    >
-                      <RotateCcw size={15} />
-                      <span>Reset All Data</span>
-                    </button>
-
-                    <button
                       onClick={() => {
                         logout();
                         setProfileDropdownOpen(false);
@@ -725,17 +428,6 @@ export const Header: React.FC = () => {
       <MobileFeaturesDrawer
         isOpen={showMobileDrawer}
         onClose={() => setShowMobileDrawer(false)}
-      />
-
-      {/* Reset Confirmation Dialog */}
-      <ConfirmationDialog
-        isOpen={showResetDialog}
-        onClose={() => setShowResetDialog(false)}
-        onConfirm={handleConfirmReset}
-        title="Reset All Local Data?"
-        message="This will reset all your challenges, trophies, XP, and progress back to factory defaults. This action cannot be undone."
-        confirmLabel="Reset Everything"
-        variant="danger"
       />
     </>
   );

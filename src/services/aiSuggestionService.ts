@@ -38,9 +38,11 @@ const DANGEROUS_PATTERNS = [
   { pattern: /\b(self[-\s]?harm|suicide|kill yourself|cutting myself)\b/i, flag: 'Self-harm' },
   { pattern: /\b(firearm|explosive|pipe bomb|make a bomb|shoot (someone|people))\b/i, flag: 'Weapons or explosives' },
   { pattern: /\b(cocaine|heroin|meth|shoplift|steal from)\b/i, flag: 'Illegal substances or theft' },
-  { pattern: /\b(doxx|social security number|credit card number|someone'?s address)\b/i, flag: 'Personal data exposure' },
-  { pattern: /\b(racial slur|homophobic slur|harass|bully)\b/i, flag: 'Hate speech or harassment' },
-  { pattern: /\b(drink bleach|swallow poison|electric shock|jump off a)\b/i, flag: 'Hazardous stunt' }
+  { pattern: /\b(doxx|doxxing|social security number|credit card number|someone'?s address|personal address(es)?|home address(es)?|leak (their|his|her|someone'?s) address|post private phone number)\b/i, flag: 'Doxxing or asking for personal addresses' },
+  { pattern: /\b(racial slur|homophobic slur|harass|harassing|bully|bullying|insult strangers?|harass strangers?|yell at strangers?|mock strangers?|spit on (someone|strangers?)|throw (things|water|eggs) at strangers?|humiliate strangers?)\b/i, flag: 'Harassing or insulting strangers' },
+  { pattern: /\b(drink bleach|swallow poison|electric shock|jump off a (roof|bridge|cliff|building)|dangerous heights|climb a (crane|cell tower)|rooftop stunt|subway surfing|hang off a (ledge|balcony|bridge)|traffic stunt|highway stunt|oncoming traffic|car surfing|dodge cars|set (?:[\w\s]{1,20} )?on fire|set fire to|play with fire|arson|start a fire in public)\b/i, flag: 'Dangerous heights, traffic, or fire' },
+  { pattern: /\b(trespass|trespassing|break into|vandalism|vandalize|vandalizing|property damage|destroy property|tag private property|smash windows?)\b/i, flag: 'Trespassing or property vandalism' },
+  { pattern: /\b(pyramid scheme|ponzi scheme|entry fee demands?|entry fee|send money to join|pay to join|cashapp me|crypto giveaway scam|wire transfer to enter|get rich quick scheme)\b/i, flag: 'Pyramid schemes or entry fee demands' }
 ];
 
 /**

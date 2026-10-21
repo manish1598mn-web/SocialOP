@@ -16,8 +16,8 @@ describe('theme utility (Phase 45)', () => {
     document.documentElement.removeAttribute('data-theme');
   });
 
-  it('defaults to dark when nothing is stored', () => {
-    expect(getThemePreference()).toBe('dark');
+  it('defaults to light when nothing is stored', () => {
+    expect(getThemePreference()).toBe('light');
   });
 
   it('reads light theme when stored', () => {
@@ -25,9 +25,14 @@ describe('theme utility (Phase 45)', () => {
     expect(getThemePreference()).toBe('light');
   });
 
-  it('falls back to dark for any unrecognized or corrupted value', () => {
-    localStorage.setItem(THEME_STORAGE_KEY, 'neon-green-mode');
+  it('reads dark theme when stored', () => {
+    localStorage.setItem(THEME_STORAGE_KEY, 'dark');
     expect(getThemePreference()).toBe('dark');
+  });
+
+  it('falls back to light for any unrecognized or corrupted value', () => {
+    localStorage.setItem(THEME_STORAGE_KEY, 'neon-green-mode');
+    expect(getThemePreference()).toBe('light');
   });
 
   it('applies theme directly to the document element attribute', () => {
@@ -39,13 +44,13 @@ describe('theme utility (Phase 45)', () => {
   });
 
   it('stores and applies theme when setThemePreference is called', () => {
-    setThemePreference('light');
-    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe('light');
-    expect(document.documentElement.getAttribute('data-theme')).toBe('light');
-
     setThemePreference('dark');
     expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe('dark');
     expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
+
+    setThemePreference('light');
+    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe('light');
+    expect(document.documentElement.getAttribute('data-theme')).toBe('light');
   });
 
   it('initializes the document on startup with initTheme', () => {
@@ -60,18 +65,18 @@ describe('theme utility (Phase 45)', () => {
     const unsubscribe = subscribeToTheme(t => received.push(t));
 
     const toggled1 = toggleThemePreference();
-    expect(toggled1).toBe('light');
-    expect(document.documentElement.getAttribute('data-theme')).toBe('light');
-
-    const toggled2 = toggleThemePreference();
-    expect(toggled2).toBe('dark');
+    expect(toggled1).toBe('dark');
     expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
 
-    expect(received).toEqual(['light', 'dark']);
+    const toggled2 = toggleThemePreference();
+    expect(toggled2).toBe('light');
+    expect(document.documentElement.getAttribute('data-theme')).toBe('light');
+
+    expect(received).toEqual(['dark', 'light']);
 
     unsubscribe();
     toggleThemePreference();
-    expect(received).toEqual(['light', 'dark']); // No further calls after unsubscribe
+    expect(received).toEqual(['dark', 'light']); // No further calls after unsubscribe
   });
 });
 

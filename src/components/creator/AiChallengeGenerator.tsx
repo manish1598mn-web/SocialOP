@@ -107,9 +107,11 @@ export const AiChallengeGenerator: React.FC<AiChallengeGeneratorProps> = ({
               <Sparkles size={20} />
             </div>
             <div>
-              <h3 id="ai-challenge-generator-title" className="text-h2" style={{ margin: 0, fontSize: '1.25rem' }}>Challenge Idea Generator</h3>
-              <p className="text-caption" style={{ color: 'var(--color-text-muted)', margin: 0 }}>
-                Suggests ideas from a curated library based on your prompt
+              <h3 id="ai-challenge-generator-title" style={{ margin: 0, fontSize: '1.2rem', fontWeight: 800, color: 'var(--color-text-primary)' }}>
+                Challenge Ideas
+              </h3>
+              <p style={{ margin: '2px 0 0', fontSize: '12px', color: 'var(--color-text-muted)' }}>
+                Fresh creative prompts for your next mission
               </p>
             </div>
           </div>

@@ -60,7 +60,7 @@ const ChallengeCardImpl: React.FC<ChallengeCardProps> = ({
       if (ok) {
         setIsAccepted(true);
         setIsAccepting(false);
-        showToast('Challenge added to your orbit! 🎯', 'success', {
+        showToast('Challenge added to your orbit!', 'success', {
           action: {
             label: 'Start Mission',
             onClick: () => navigateTo('active')
@@ -211,7 +211,7 @@ const ChallengeCardImpl: React.FC<ChallengeCardProps> = ({
           {/* Header Row: Category & Actions */}
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--space-3)' }}>
             <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
-              <span className="badge" style={{ fontSize: '11px', fontWeight: 700, padding: '2px 8px', background: 'var(--color-bg)', color: 'var(--color-primary)', textTransform: 'capitalize' }}>
+              <span className="badge" style={{ fontSize: '11px', fontWeight: 700, padding: '2px 8px', background: 'var(--color-bg)', color: 'var(--color-primary-light)', textTransform: 'capitalize' }}>
                 #{challenge.category}
               </span>
               <SocialGravityBadge

@@ -1,6 +1,5 @@
 import React from 'react';
 import { useApp } from '../../context/AppContext';
-import { useToast } from '../../context/ToastContext';
 import type { AppView, ChallengeCategory } from '../../types';
 import {
   Home,
@@ -10,33 +9,35 @@ import {
   Target,
   Trophy,
   Settings,
-  Flame,
-  Snowflake,
   LogIn,
-  ChevronDown
+  ChevronDown,
+  Sparkles,
+  Tag
 } from 'lucide-react';
 
 import { calculateLevel } from '../../services/gamificationService';
 import { challengeService } from '../../services/challengeService';
-import { leaderboardService } from '../../services/leaderboardService';
 import { activateOnKey } from '../../utils/a11y';
 import { CATEGORY_FILTERS } from '../../utils/challengeCategories';
+import { sounds } from '../../utils/soundEffects';
 
 interface NavItem {
   view: AppView;
   label: string;
   icon: React.ReactNode;
   badge?: string;
+  isPulseBadge?: boolean;
+  shortcut?: string;
 }
 
 /**
  * Desktop "Orbit Command Rail".
  *
  * Large-screen only (CSS hides it below 768px, where BottomNav takes over). The
- * redesign is deliberately sectioned like a command deck — Navigate, Momentum,
+ * redesign is deliberately sectioned like a command deck — Navigate,
  * Categories, and an identity dock — and every figure in it comes from the same
- * services the rest of the app reads (`calculateLevel` and the streak fields on
- * the user), so nothing here is decoration that could drift from the truth.
+ * services the rest of the app reads (`calculateLevel`), so nothing here is
+ * decoration that could drift from the truth.
  * Styling and interaction states live in main.css
  * (`.sidebar-*` classes) so hover, focus-visible and active are real CSS instead
  * of inline mouse handlers, and the item marked active carries `aria-current`.
@@ -49,15 +50,10 @@ export const Sidebar: React.FC = () => {
     isGuest,
     selectedCategory,
     setSelectedCategory,
-    requireAuth,
-    refreshData
+    requireAuth
   } = useApp();
-  const { showToast } = useToast();
 
   const levelInfo = calculateLevel(user.xp);
-  const multiplier = challengeService.getStreakMultiplier();
-  const isFrozen = !!user.streakFrozen;
-  const freezeCount = user.streakFreezeCount ?? 1;
 
   // Responsive Category Drawer: starts compact (top 6) unless active category is in overflow
   const [showAllCategories, setShowAllCategories] = React.useState(() =>
@@ -70,33 +66,62 @@ export const Sidebar: React.FC = () => {
     }
   }, [selectedCategory]);
 
-  // Where the running streak sits inside its current 7-day milestone cycle.
-  // Derived, not invented: day k of the cycle the very next day continues.
-  const streakWeekDay = user.streakDays > 0 ? ((user.streakDays - 1) % 7) + 1 : 0;
-
-  const handleToggleFreeze = () => {
-    if (isGuest) {
-      requireAuth();
-      return;
-    }
-
-    const res = challengeService.toggleStreakFreeze();
-    if (res.success) {
-      showToast(res.isFrozen ? '🧊 Streak Freeze armed! 24h protection active.' : 'Streak Freeze disarmed.', 'info');
-      refreshData();
-    } else {
-      showToast('No streak freezes available. Earn more with milestones!', 'warning');
-    }
-  };
+  const hasActiveMission = !isGuest && !!challengeService.getActiveChallenge();
 
   const NAV_ITEMS: NavItem[] = [
-    { view: 'home', label: 'Home', icon: <Home size={17} /> },
-    { view: 'discovery', label: 'Explore', icon: <Compass size={17} /> },
-    { view: 'showcase', label: 'Showcase', icon: <Camera size={17} />, badge: 'PROOFS' },
-    { view: 'leaderboard', label: 'Leaderboard', icon: <Trophy size={17} /> },
-    { view: 'create', label: 'Create', icon: <Plus size={17} strokeWidth={2.5} /> },
-    { view: 'my-challenges', label: 'My Orbit', icon: <Target size={17} /> }
+    { view: 'home', label: 'Home', icon: <Home size={16} />, shortcut: '1' },
+    { view: 'discovery', label: 'Explore', icon: <Compass size={16} />, shortcut: '2' },
+    { view: 'showcase', label: 'Showcase', icon: <Camera size={16} />, badge: 'PROOFS', shortcut: '3' },
+    { view: 'leaderboard', label: 'Leaderboard', icon: <Trophy size={16} />, shortcut: '4' },
+    {
+      view: 'my-challenges',
+      label: 'My Orbit',
+      icon: <Target size={16} />,
+      badge: hasActiveMission ? 'ACTIVE' : undefined,
+      isPulseBadge: hasActiveMission,
+      shortcut: '5'
+    }
   ];
+
+  // Quick keyboard shortcuts (1-5 for views, C for create) when not focused in input
+  React.useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+
+      if (!e.ctrlKey && !e.metaKey && !e.altKey) {
+        if (e.key === '1') {
+          sounds.playPop();
+          navigateTo('home');
+        } else if (e.key === '2') {
+          sounds.playPop();
+          navigateTo('discovery');
+        } else if (e.key === '3') {
+          sounds.playPop();
+          navigateTo('showcase');
+        } else if (e.key === '4') {
+          sounds.playPop();
+          navigateTo('leaderboard');
+        } else if (e.key === '5') {
+          sounds.playPop();
+          navigateTo('my-challenges');
+        } else if (e.key === 'c' || e.key === 'C') {
+          sounds.playPop();
+          navigateTo('create');
+        }
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [navigateTo]);
 
   const handleCategoryClick = (catId: ChallengeCategory | 'all') => {
     setSelectedCategory(catId);
@@ -109,77 +134,76 @@ export const Sidebar: React.FC = () => {
     <aside className="desktop-sidebar" aria-label="Main Navigation and Orbit Dashboard">
       {/* 1. Navigation stack — icon tiles, active rail marker, aria-current */}
       <nav className="desktop-sidebar-nav" aria-label="Primary navigation">
-        <div className="sidebar-section-label">Navigate</div>
+        <div className="sidebar-section-label">
+          <Sparkles size={11} aria-hidden="true" />
+          <span>Mission Deck</span>
+        </div>
         {NAV_ITEMS.map(item => {
           const isActive = currentView === item.view;
           return (
             <button
               key={item.view}
               type="button"
-              onClick={() => navigateTo(item.view)}
+              onClick={() => {
+                sounds.playPop();
+                navigateTo(item.view);
+              }}
               className={`sidebar-nav-item${isActive ? ' is-active' : ''}`}
               aria-current={isActive ? 'page' : undefined}
             >
               <span className="sidebar-nav-icon" aria-hidden="true">{item.icon}</span>
               <span className="sidebar-nav-label">{item.label}</span>
-              {item.badge && <span className="sidebar-nav-badge">{item.badge}</span>}
+              {item.badge && (
+                <span className={`sidebar-nav-badge${item.isPulseBadge ? ' sidebar-nav-badge--pulse' : ''}`}>
+                  {item.isPulseBadge && <span className="sidebar-pulse-dot" aria-hidden="true" />}
+                  <span>{item.badge}</span>
+                </span>
+              )}
+              {item.shortcut && (
+                <kbd className="sidebar-kbd" aria-hidden="true" title={`Press ${item.shortcut}`}>
+                  {item.shortcut}
+                </kbd>
+              )}
             </button>
           );
         })}
+
+        {/* 2. Standout Action Station: Dedicated Create Challenge CTA */}
+        <div className="sidebar-action-station">
+          <button
+            type="button"
+            onClick={() => {
+              sounds.playPop();
+              navigateTo('create');
+            }}
+            className={`sidebar-create-cta${currentView === 'create' ? ' is-active' : ''}`}
+            aria-current={currentView === 'create' ? 'page' : undefined}
+            title="Create a new challenge (Press C)"
+          >
+            <div className="sidebar-create-left">
+              <span className="sidebar-create-icon-wrap" aria-hidden="true">
+                <Plus size={15} strokeWidth={2.6} />
+              </span>
+              <span className="sidebar-create-label">Create</span>
+            </div>
+            <div className="sidebar-create-right">
+              <kbd className="sidebar-kbd sidebar-kbd--cta" aria-hidden="true">C</kbd>
+              <span className="sidebar-create-sparkle" aria-hidden="true">✦</span>
+            </div>
+          </button>
+        </div>
       </nav>
 
-      {/* 2. Scrollable deck: momentum, pulse, categories */}
+      {/* 2. Scrollable deck: categories, account */}
       <div className="desktop-sidebar-scroll">
-        {/* Momentum — the streak cycle, its multiplier, and the freeze control */}
-        <section className="sidebar-section" aria-label="Daily momentum">
-          <div className="sidebar-section-label">Momentum</div>
-          <div className="sidebar-streak-card">
-            <div className="sidebar-streak-head">
-              <span className="sidebar-streak-flame" aria-hidden="true">
-                <Flame size={16} color="var(--accent-orange)" fill="var(--accent-orange)" />
-              </span>
-              <div className="sidebar-streak-count">
-                <strong>{isGuest ? '—' : user.streakDays}</strong>
-                <span>{isGuest ? 'Daily streak' : 'Day streak'}</span>
-              </div>
-              <span className="sidebar-streak-mult" title="XP multiplier earned by the current streak">
-                {multiplier}x XP
-              </span>
-            </div>
-
-            <div
-              className="sidebar-streak-dots"
-              role="img"
-              aria-label={streakWeekDay > 0 ? `7-day streak cycle, day ${streakWeekDay} of 7` : 'No active streak'}
-              title={streakWeekDay > 0 ? `7-day streak cycle • day ${streakWeekDay} of 7` : 'No active streak'}
-            >
-              {Array.from({ length: 7 }, (_, i) => (
-                <span
-                  key={i}
-                  className={`sidebar-streak-dot${i < streakWeekDay ? ' is-lit' : ''}${i === streakWeekDay - 1 ? ' is-today' : ''}`}
-                />
-              ))}
-            </div>
-
-            <div className="sidebar-streak-foot">
-              <span>⏱ {leaderboardService.getResetTimeRemaining()} left</span>
-              <button
-                type="button"
-                onClick={handleToggleFreeze}
-                className={`sidebar-freeze-btn${isFrozen ? ' is-armed' : ''}`}
-                title={isFrozen ? 'Freeze active' : 'Arm streak freeze'}
-              >
-                <Snowflake size={10} />
-                <span>{isFrozen ? 'Protected' : `Freeze (${freezeCount})`}</span>
-              </button>
-            </div>
-          </div>
-        </section>
 
         {/* Categories — 2-column grid with smart Show More toggle */}
         <section className="sidebar-section" aria-label="Category filters">
           <div className="sidebar-section-label">
-            <span>Categories</span>
+            <div className="sidebar-section-label-left">
+              <Tag size={12} color="var(--color-primary)" aria-hidden="true" />
+              <span>Categories</span>
+            </div>
             <span className="sidebar-section-count">{CATEGORY_FILTERS.length}</span>
           </div>
           <div

@@ -43,6 +43,15 @@ export const ProofStoryModal: React.FC<ProofStoryModalProps> = ({
 
   const duration = 6000; // 6 seconds per story
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const reactionTimersRef = useRef<Set<ReturnType<typeof setTimeout>>>(new Set());
+
+  useEffect(() => {
+    const timers = reactionTimersRef.current;
+    return () => {
+      timers.forEach(t => clearTimeout(t));
+      timers.clear();
+    };
+  }, []);
 
   useEffect(() => {
     setCurrentIndex(initialIndex);
@@ -130,9 +139,11 @@ export const ProofStoryModal: React.FC<ProofStoryModalProps> = ({
       }
     }
 
-    setTimeout(() => {
+    const timer = setTimeout(() => {
+      reactionTimersRef.current.delete(timer);
       setReactions(prev => prev.filter(r => r.id !== newR.id));
     }, 1200);
+    reactionTimersRef.current.add(timer);
   };
 
   const handleAcceptChallengeFromStory = async () => {

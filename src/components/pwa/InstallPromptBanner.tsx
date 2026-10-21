@@ -17,7 +17,12 @@ export const InstallPromptBanner: React.FC = () => {
   const isIos = /iPad|iPhone|iPod/.test(navigator.userAgent) && !(window as Window & { MSStream?: unknown }).MSStream;
 
   useEffect(() => {
-    const dismissed = localStorage.getItem(DISMISS_KEY) || localStorage.getItem('chally_pwa_dismissed_v1');
+    let dismissed: string | null = null;
+    try {
+      dismissed = localStorage.getItem(DISMISS_KEY) || localStorage.getItem('chally_pwa_dismissed_v1');
+    } catch {
+      dismissed = null;
+    }
     if (!dismissed && !isInstalled) {
       // Show after 3 seconds of browsing
       const timer = setTimeout(() => {
@@ -45,7 +50,9 @@ export const InstallPromptBanner: React.FC = () => {
   };
 
   const handleDismiss = () => {
-    localStorage.setItem(DISMISS_KEY, 'true');
+    try {
+      localStorage.setItem(DISMISS_KEY, 'true');
+    } catch {}
     setIsDismissed(true);
   };
 

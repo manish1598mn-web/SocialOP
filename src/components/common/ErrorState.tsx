@@ -1,6 +1,6 @@
 import React from 'react';
 import { Button } from './Button';
-import { AlertCircle, RotateCcw } from 'lucide-react';
+import { AlertCircle, RotateCcw, Sparkles } from 'lucide-react';
 
 interface ErrorStateProps {
   icon?: React.ReactNode | string;
@@ -127,7 +127,7 @@ export const ErrorState: React.FC<ErrorStateProps> = ({
             gap: '10px'
           }}
         >
-          <span style={{ fontSize: '15px', marginTop: '1px' }}>💡</span>
+          <Sparkles size={16} color="var(--accent-gold)" style={{ flexShrink: 0, marginTop: '2px' }} />
           <div>
             <strong style={{ color: 'var(--accent-gold)', display: 'block', marginBottom: '2px' }}>Suggested Fix:</strong>
             <p style={{ margin: 0, color: 'var(--text-secondary)', lineHeight: 1.5 }}>

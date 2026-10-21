@@ -11,7 +11,6 @@ import { formatRelativeTime } from '../utils/formatTime';
 import { 
   Trophy, 
   Plus, 
-  RotateCcw, 
   Zap, 
   KeyRound, 
   LogOut, 
@@ -34,7 +33,6 @@ import { ConnectedAccountsCard } from '../components/auth/ConnectedAccountsCard'
 import { TrophyRoomModal } from '../components/gamification/TrophyRoomModal';
 import { CosmicBadgeCard } from '../components/gamification/CosmicBadgeCard';
 import { PersonaSelectorModal } from '../components/common/PersonaSelectorModal';
-import { ConfirmationDialog } from '../components/common/ConfirmationDialog';
 import type { AvatarPreset } from '../utils/personaAvatars';
 import type { Achievement } from '../types';
 import { useToast } from '../context/ToastContext';
@@ -48,7 +46,6 @@ export const ProfileView: React.FC = () => {
     isGuest,
     achievements, 
     navigateTo, 
-    refreshData, 
     connectSocialAccount,
     disconnectSocialAccount,
     toggleSocialVisibility,
@@ -64,7 +61,6 @@ export const ProfileView: React.FC = () => {
   const [showTrophyRoom, setShowTrophyRoom] = useState(false);
   const [selectedTrophyId, setSelectedTrophyId] = useState<string | undefined>(undefined);
   const [showPersonaModal, setShowPersonaModal] = useState(false);
-  const [showResetDialog, setShowResetDialog] = useState(false);
 
   const handleSelectPersona = (preset: AvatarPreset, applyCatchphrase?: boolean) => {
     const updates: Partial<typeof user> = {
@@ -81,17 +77,6 @@ export const ProfileView: React.FC = () => {
   const allTrophies = trophyService.getAllTrophies();
   const unlockedTrophies = trophyService.getUnlockedTrophies();
 
-  const handleResetData = () => {
-    setShowResetDialog(true);
-  };
-
-  const handleConfirmReset = () => {
-    challengeService.resetAllData();
-    refreshData();
-    sounds.playPop();
-    showToast('All data has been reset.', 'info');
-    navigateTo('home');
-  };
 
   const handleInstallClick = async () => {
     sounds.playPop();
@@ -1286,9 +1271,6 @@ export const ProfileView: React.FC = () => {
                   </>
                 )}
 
-                <Button variant="danger" size="sm" onClick={handleResetData} icon={<RotateCcw size={14} />}>
-                  Reset All Data
-                </Button>
               </div>
             </div>
           </div>
@@ -1323,16 +1305,6 @@ export const ProfileView: React.FC = () => {
         onSelect={handleSelectPersona}
       />
 
-      {/* Reset Confirmation Dialog */}
-      <ConfirmationDialog
-        isOpen={showResetDialog}
-        onClose={() => setShowResetDialog(false)}
-        onConfirm={handleConfirmReset}
-        title="Reset All Local Data?"
-        message="This will reset all your challenges, trophies, XP, and progress back to factory defaults. This action cannot be undone."
-        confirmLabel="Reset Everything"
-        variant="danger"
-      />
     </>
   );
 };

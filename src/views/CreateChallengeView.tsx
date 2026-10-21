@@ -5,7 +5,7 @@ import { OriginalityAssistant } from '../components/creator/OriginalityAssistant
 import { AiChallengeGenerator } from '../components/creator/AiChallengeGenerator';
 import { Button } from '../components/common/Button';
 import type { SocialPlatform, ChallengeCategory, Challenge, DifficultyLevel } from '../types';
-import { Sparkles, Plus, Lock, ShieldCheck, ArrowRight, LogIn, Share2, Scale, Gem, Clock, Zap } from 'lucide-react';
+import { Sparkles, Plus, Lock, ShieldCheck, ArrowRight, LogIn, Share2, Scale, Gem, Clock } from 'lucide-react';
 import { useToast } from '../context/ToastContext';
 import { ShareModal } from '../components/common/ShareModal';
 import { CreatorTermsModal } from '../components/creator/CreatorTermsModal';
@@ -18,23 +18,6 @@ import { CHALLENGE_CATEGORIES } from '../utils/challengeCategories';
 import { getCategoryColor } from '../utils/colors';
 
 const CATEGORIES: ChallengeCategory[] = CHALLENGE_CATEGORIES.map(c => c.id);
-
-const PLATFORM_OPTIONS: Array<{ id: SocialPlatform; label: string; icon: string }> = [
-  { id: 'universal', label: 'Any Platform', icon: '🌐' },
-  { id: 'tiktok', label: 'TikTok', icon: '🎵' },
-  { id: 'instagram', label: 'Instagram', icon: '📸' },
-  { id: 'youtube', label: 'YouTube', icon: '▶️' },
-  { id: 'x', label: 'X / Twitter', icon: '🐦' },
-  { id: 'facebook', label: 'Facebook', icon: '👥' },
-];
-
-const DIFFICULTY_OPTIONS: Array<{ id: DifficultyLevel; label: string; xp: number; desc: string }> = [
-  { id: 'easy', label: 'Easy', xp: 50, desc: 'Quick 1-step prompt' },
-  { id: 'medium', label: 'Medium', xp: 100, desc: 'Standard challenge' },
-  { id: 'hard', label: 'Hard', xp: 200, desc: 'Advanced creative effort' },
-];
-
-const ESTIMATED_TIME_OPTIONS = [15, 30, 45, 60];
 
 const CONSTRAINT_SUGGESTIONS = [
   'Under 30 seconds',
@@ -52,7 +35,7 @@ export const CreateChallengeView: React.FC = () => {
   const [description, setDescription] = useState('');
   const [platform, setPlatform] = useState<SocialPlatform>('universal');
   const [category, setCategory] = useState<ChallengeCategory>('fun');
-  const [difficulty, setDifficulty] = useState<DifficultyLevel>('medium');
+  const [difficulty, setDifficulty] = useState<DifficultyLevel>('easy');
   const [creativeConstraint, setCreativeConstraint] = useState('');
   const [estimatedMinutes, setEstimatedMinutes] = useState<number>(30);
 
@@ -675,74 +658,6 @@ export const CreateChallengeView: React.FC = () => {
               </div>
             </div>
 
-            {/* Target Platform Selector */}
-            <div className="input-group">
-              <label className="input-label">Social Platform</label>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-                {PLATFORM_OPTIONS.map(opt => {
-                  const isSelected = platform === opt.id;
-                  return (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      onClick={() => setPlatform(opt.id)}
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '6px',
-                        padding: '6px 14px',
-                        borderRadius: 'var(--radius-md)',
-                        border: `1.5px solid ${isSelected ? 'var(--accent-purple)' : 'var(--border-subtle)'}`,
-                        backgroundColor: isSelected ? 'rgba(109, 61, 245, 0.15)' : 'var(--bg-surface-glass)',
-                        color: isSelected ? 'var(--accent-purple)' : 'var(--text-secondary)',
-                        fontWeight: isSelected ? 700 : 500,
-                        fontSize: '12px',
-                        cursor: 'pointer',
-                        transition: 'var(--transition-smooth)'
-                      }}
-                    >
-                      <span>{opt.icon}</span>
-                      <span>{opt.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Difficulty Tier */}
-            <div className="input-group">
-              <label className="input-label">Difficulty & XP Bounty</label>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '8px' }}>
-                {DIFFICULTY_OPTIONS.map(opt => {
-                  const isSelected = difficulty === opt.id;
-                  return (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      onClick={() => setDifficulty(opt.id)}
-                      style={{
-                        padding: '10px 12px',
-                        borderRadius: 'var(--radius-md)',
-                        border: `1.5px solid ${isSelected ? 'var(--accent-gold)' : 'var(--border-subtle)'}`,
-                        backgroundColor: isSelected ? 'rgba(255, 184, 0, 0.12)' : 'var(--bg-surface-glass)',
-                        color: isSelected ? 'var(--accent-gold)' : 'var(--text-secondary)',
-                        cursor: 'pointer',
-                        textAlign: 'center',
-                        transition: 'var(--transition-smooth)'
-                      }}
-                    >
-                      <div style={{ fontWeight: 800, fontSize: '13px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '4px' }}>
-                        <Zap size={13} />
-                        <span>{opt.label}</span>
-                      </div>
-                      <div style={{ fontSize: '11px', marginTop: '2px', opacity: 0.85 }}>
-                        +{opt.xp} XP
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
 
             {/* Creative Constraint Input (Phase 23) */}
             <div className="input-group">
@@ -792,35 +707,6 @@ export const CreateChallengeView: React.FC = () => {
                     + {c}
                   </button>
                 ))}
-              </div>
-            </div>
-
-            {/* Estimated Completion Time */}
-            <div className="input-group">
-              <label className="input-label">Estimated Time</label>
-              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                {ESTIMATED_TIME_OPTIONS.map(mins => {
-                  const isSelected = estimatedMinutes === mins;
-                  return (
-                    <button
-                      key={mins}
-                      type="button"
-                      onClick={() => setEstimatedMinutes(mins)}
-                      style={{
-                        padding: '6px 16px',
-                        borderRadius: 'var(--radius-md)',
-                        border: `1.5px solid ${isSelected ? 'var(--accent-blue)' : 'var(--border-subtle)'}`,
-                        backgroundColor: isSelected ? 'rgba(41, 121, 255, 0.15)' : 'var(--bg-surface-glass)',
-                        color: isSelected ? 'var(--accent-blue)' : 'var(--text-secondary)',
-                        fontWeight: isSelected ? 700 : 500,
-                        fontSize: '12px',
-                        cursor: 'pointer'
-                      }}
-                    >
-                      {mins} min
-                    </button>
-                  );
-                })}
               </div>
             </div>
 

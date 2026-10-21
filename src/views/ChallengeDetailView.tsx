@@ -22,7 +22,8 @@ import {
   Trophy, 
   Sparkles, 
   Send,
-  Orbit
+  Orbit,
+  Camera
 } from 'lucide-react';
 import { ShareModal } from '../components/common/ShareModal';
 import { ReportModal } from '../components/safety/ReportModal';
@@ -37,8 +38,6 @@ export const ChallengeDetailView: React.FC = () => {
     activeChallenge,
     isUserBlocked,
     unblockUser,
-    isGuest,
-    requireAuth,
     refreshData,
     updateChallengeProgress
   } = useApp();
@@ -125,11 +124,6 @@ export const ChallengeDetailView: React.FC = () => {
   ];
 
   const handleAccept = () => {
-    if (isGuest) {
-      requireAuth('challenge-detail');
-      return;
-    }
-
     if (isCurrentActive) {
       navigateTo('active');
       return;
@@ -205,42 +199,7 @@ export const ChallengeDetailView: React.FC = () => {
             }}
           />
 
-          {/* Guest Orbiter Banner */}
-          {isGuest && (
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                padding: '12px 18px',
-                borderRadius: 'var(--radius-lg)',
-                background: 'linear-gradient(135deg, rgba(109, 61, 245, 0.15), rgba(41, 121, 255, 0.1))',
-                border: '1px solid rgba(109, 61, 245, 0.3)',
-                marginBottom: 'var(--space-6)',
-                gap: '12px',
-                flexWrap: 'wrap'
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <span style={{ fontSize: '1.3rem' }}>👋</span>
-                <div>
-                  <div style={{ fontWeight: 800, fontSize: 'var(--text-sm)', color: 'var(--text-primary)' }}>
-                    Viewing as Guest Orbiter
-                  </div>
-                  <div style={{ color: 'var(--text-secondary)', fontSize: 'var(--text-xs)' }}>
-                    Sign in to accept this mission, submit evidence, and earn +{xpReward} XP!
-                  </div>
-                </div>
-              </div>
-              <Button
-                variant="primary"
-                size="sm"
-                onClick={() => requireAuth('challenge-detail')}
-              >
-                Sign In
-              </Button>
-            </div>
-          )}
+
 
           {/* Metadata Pill Capsule Matrix */}
           <div
@@ -639,17 +598,7 @@ export const ChallengeDetailView: React.FC = () => {
 
           {/* Adaptive State-Aware Primary Action Bar (Phase 30) */}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 'var(--space-3)' }}>
-            {isGuest ? (
-              <Button
-                variant="primary"
-                size="xl"
-                onClick={() => requireAuth('challenge-detail')}
-                icon={<Check size={20} strokeWidth={3} />}
-                style={{ fontSize: '1rem', fontWeight: 800 }}
-              >
-                SIGN IN TO ACCEPT MISSION
-              </Button>
-            ) : isCompleted ? (
+            {isCompleted ? (
               <Button
                 variant="primary"
                 size="xl"
@@ -719,7 +668,7 @@ export const ChallengeDetailView: React.FC = () => {
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--space-4)' }}>
               <div>
                 <h3 className="text-h2" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <span>📸</span> Your Evidence ({proofs.length})
+                  <Camera size={20} color="var(--accent-purple)" /> Your Evidence ({proofs.length})
                 </h3>
                 <p className="text-body-sm" style={{ color: 'var(--text-secondary)' }}>
                   Your submissions for this challenge

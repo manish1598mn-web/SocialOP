@@ -121,7 +121,7 @@ describe('Footer bottom utility bar', () => {
     const listener = vi.fn();
     window.addEventListener('keydown', listener);
 
-    fireEvent.click(screen.getByRole('button', { name: /open universal search/i }));
+    fireEvent.click(screen.getByRole('button', { name: /search/i }));
 
     expect(listener).toHaveBeenCalledTimes(1);
     const event = listener.mock.calls[0][0] as KeyboardEvent;

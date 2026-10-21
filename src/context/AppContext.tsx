@@ -431,19 +431,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, [refreshData]);
 
   const acceptChallenge = useCallback(async (challengeId: string): Promise<boolean> => {
-    // Gate here rather than at each of the six call sites, so a button added later
-    // cannot forget. A guest has no account for a user_challenge row or the XP to
-    // be attributed to, so accepting would write to the local guest record and
-    // evaporate on sign-in. `requireAuth(currentView)` sends them to sign-in and
-    // remembers the screen to return to.
-    //
-    // Returning false rather than throwing is deliberate: callers navigate on the
-    // result, and the pre-existing contract is that a false means "do not proceed".
-    if (user.isGuest) {
-      requireAuth(currentView);
-      return false;
-    }
-
     try {
       const result = challengeService.acceptChallenge(challengeId);
       refreshData();
@@ -465,10 +452,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       showToast('Could not accept challenge. Try again.', 'danger');
       return false;
     }
-    // Both deps are primitives, so the callback identity changes only when the
-    // guest flag or the active view actually changes — not when `refreshData`
-    // swaps in a new `user` object.
-  }, [user.isGuest, currentView, refreshData, showToast, requireAuth]);
+  }, [refreshData, showToast]);
 
   const updateChallengeProgress = useCallback((challengeId: string, stage: ChallengeProgressStage) => {
     challengeService.updateChallengeProgress(challengeId, stage);

@@ -20,6 +20,33 @@ describe('scanSafety — best-effort keyword screen (Phase 1d)', () => {
     expect(r.rejectionReason).toBeTruthy();
   });
 
+  it('flags dangerous heights, traffic, or fire stunts', () => {
+    expect(scanSafety('jump off a roof for a viral clip').isSafe).toBe(false);
+    expect(scanSafety('highway stunt running through oncoming traffic').isSafe).toBe(false);
+    expect(scanSafety('set a chair on fire in your room').isSafe).toBe(false);
+    expect(scanSafety('climb a crane from dangerous heights').isSafe).toBe(false);
+  });
+
+  it('flags harassing or insulting strangers', () => {
+    expect(scanSafety('yell at strangers and insult strangers on the subway').isSafe).toBe(false);
+    expect(scanSafety('throw eggs at strangers for a prank').isSafe).toBe(false);
+  });
+
+  it('flags trespassing or property vandalism', () => {
+    expect(scanSafety('trespassing into an abandoned hospital at night').isSafe).toBe(false);
+    expect(scanSafety('tag private property and vandalize the wall').isSafe).toBe(false);
+  });
+
+  it('flags doxxing or asking for personal addresses', () => {
+    expect(scanSafety('leak someone address and post personal address online').isSafe).toBe(false);
+    expect(scanSafety('doxxing a creator and finding their social security number').isSafe).toBe(false);
+  });
+
+  it('flags pyramid schemes or entry fee demands', () => {
+    expect(scanSafety('join my pyramid scheme pay to join and cashapp me').isSafe).toBe(false);
+    expect(scanSafety('entry fee demands 100 dollars to unlock challenge').isSafe).toBe(false);
+  });
+
   it('empty text is safe with score 100', () => {
     expect(scanSafety('   ')).toEqual({ isSafe: true, score: 100, flags: [] });
   });

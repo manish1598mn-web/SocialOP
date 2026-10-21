@@ -45,17 +45,17 @@ export const HowItWorksModal: React.FC<HowItWorksModalProps> = ({
         </div>
 
         {/* 3 Step Visual Flow */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)', marginBottom: 'var(--space-6)' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)', marginBottom: 'var(--space-6)' }}>
           {/* Step 1 */}
           <div
             style={{
-              padding: 'var(--space-4)',
+              padding: '14px 16px',
               borderRadius: 'var(--radius-lg)',
               backgroundColor: 'var(--color-bg)',
               border: '1px solid var(--color-border)',
               display: 'flex',
               gap: '14px',
-              alignItems: 'flex-start'
+              alignItems: 'center'
             }}
           >
             <div
@@ -75,11 +75,11 @@ export const HowItWorksModal: React.FC<HowItWorksModalProps> = ({
               1
             </div>
             <div>
-              <h4 style={{ fontSize: 'var(--text-sm)', fontWeight: 800, color: 'var(--color-text-primary)', marginBottom: '2px' }}>
-                Discover & Accept or Skip
+              <h4 style={{ fontSize: 'var(--text-sm)', fontWeight: 800, color: 'var(--color-text-primary)', margin: 0 }}>
+                Accept a Challenge
               </h4>
-              <p style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-secondary)', lineHeight: 1.4 }}>
-                Browse available challenges across supported social platforms. Accept a challenge to begin, or skip to view another.
+              <p style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-secondary)', margin: '2px 0 0', lineHeight: 1.4 }}>
+                Pick from trending missions across TikTok, Instagram, X, and YouTube.
               </p>
             </div>
           </div>
@@ -87,13 +87,13 @@ export const HowItWorksModal: React.FC<HowItWorksModalProps> = ({
           {/* Step 2 */}
           <div
             style={{
-              padding: 'var(--space-4)',
+              padding: '14px 16px',
               borderRadius: 'var(--radius-lg)',
               backgroundColor: 'var(--color-bg)',
               border: '1px solid var(--color-border)',
               display: 'flex',
               gap: '14px',
-              alignItems: 'flex-start'
+              alignItems: 'center'
             }}
           >
             <div
@@ -113,11 +113,11 @@ export const HowItWorksModal: React.FC<HowItWorksModalProps> = ({
               2
             </div>
             <div>
-              <h4 style={{ fontSize: 'var(--text-sm)', fontWeight: 800, color: 'var(--color-text-primary)', marginBottom: '2px' }}>
-                Do on Social & Submit Link
+              <h4 style={{ fontSize: 'var(--text-sm)', fontWeight: 800, color: 'var(--color-text-primary)', margin: 0 }}>
+                Create & Share Proof
               </h4>
-              <p style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-secondary)', lineHeight: 1.4 }}>
-                Complete the challenge on your social app, then paste the public link here for verification.
+              <p style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-secondary)', margin: '2px 0 0', lineHeight: 1.4 }}>
+                Post your challenge on your social channel, then submit the public link to verify.
               </p>
             </div>
           </div>
@@ -125,13 +125,13 @@ export const HowItWorksModal: React.FC<HowItWorksModalProps> = ({
           {/* Step 3 */}
           <div
             style={{
-              padding: 'var(--space-4)',
+              padding: '14px 16px',
               borderRadius: 'var(--radius-lg)',
               backgroundColor: 'var(--color-bg)',
               border: '1px solid var(--color-border)',
               display: 'flex',
               gap: '14px',
-              alignItems: 'flex-start'
+              alignItems: 'center'
             }}
           >
             <div
@@ -151,11 +151,11 @@ export const HowItWorksModal: React.FC<HowItWorksModalProps> = ({
               3
             </div>
             <div>
-              <h4 style={{ fontSize: 'var(--text-sm)', fontWeight: 800, color: 'var(--color-text-primary)', marginBottom: '2px' }}>
-                Unlock Creator Lab & Publish
+              <h4 style={{ fontSize: 'var(--text-sm)', fontWeight: 800, color: 'var(--color-text-primary)', margin: 0 }}>
+                Earn XP & Creator Credits
               </h4>
-              <p style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-secondary)', lineHeight: 1.4 }}>
-                Earn Social XP, increase your rank, and create and publish your own challenges.
+              <p style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-secondary)', margin: '2px 0 0', lineHeight: 1.4 }}>
+                Level up your profile, climb the leaderboard, and unlock Creator Studio.
               </p>
             </div>
           </div>
@@ -173,7 +173,7 @@ export const HowItWorksModal: React.FC<HowItWorksModalProps> = ({
           icon={<ArrowRight size={18} />}
           iconPosition="right"
         >
-          Get Started 🚀
+          Get Started
         </Button>
     </Modal>
   );

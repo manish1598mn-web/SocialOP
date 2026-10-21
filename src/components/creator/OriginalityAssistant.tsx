@@ -178,11 +178,11 @@ export const OriginalityAssistant: React.FC<OriginalityAssistantProps> = ({
           </div>
 
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
-            {CREATIVE_CONSTRAINTS.slice(0, 4).map((constraint, i) => (
+            {CREATIVE_CONSTRAINTS.slice(0, 4).map((creativeConstraint, i) => (
               <button
                 key={i}
                 type="button"
-                onClick={() => onApplyConstraint(constraint)}
+                onClick={() => onApplyConstraint(creativeConstraint)}
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',

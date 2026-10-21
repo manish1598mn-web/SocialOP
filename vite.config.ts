@@ -29,5 +29,22 @@ export default defineConfig({
   server: {
     port: 5173,
     strictPort: false
+  },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes('node_modules/react/') || id.includes('node_modules/react-dom/')) {
+            return 'vendor-react';
+          }
+          if (id.includes('node_modules/@supabase/')) {
+            return 'vendor-supabase';
+          }
+          if (id.includes('node_modules/canvas-confetti/') || id.includes('node_modules/qrcode/')) {
+            return 'vendor-utils';
+          }
+        }
+      }
+    }
   }
 })

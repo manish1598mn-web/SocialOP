@@ -21,7 +21,7 @@ export function subscribeToTheme(listener: ThemeListener): () => void {
 
 export function getThemePreference(): ThemeMode {
   try {
-    if (typeof localStorage === 'undefined') return 'dark';
+    if (typeof localStorage === 'undefined') return 'light';
     const stored = localStorage.getItem(THEME_STORAGE_KEY);
     if (stored === 'light' || stored === 'dark') {
       return stored;
@@ -29,7 +29,7 @@ export function getThemePreference(): ThemeMode {
   } catch {
     // Fall back to default if localStorage is inaccessible (e.g. strict private mode)
   }
-  return 'dark'; // Deep Space Dark is the canonical default theme
+  return 'light'; // Solar Light is the canonical default theme
 }
 
 export function applyThemeToDocument(theme: ThemeMode): void {

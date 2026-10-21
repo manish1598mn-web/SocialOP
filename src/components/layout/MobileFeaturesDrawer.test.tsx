@@ -100,27 +100,27 @@ describe('the other rows keep their labels', () => {
 });
 
 describe('the mobile drawer theme toggle', () => {
-  it('toggles theme between Deep Space Dark and Original Orbit Light mode', () => {
+  it('toggles theme between Original Orbit Light and Deep Space Dark mode', () => {
     document.documentElement.removeAttribute('data-theme');
     render(<MobileFeaturesDrawer isOpen onClose={vi.fn()} />);
 
-    const themeToggleBtn = screen.getByRole('button', { name: /switch to original light mode/i });
+    const themeToggleBtn = screen.getByRole('button', { name: /switch to deep space dark mode/i });
     expect(themeToggleBtn).toBeTruthy();
-    expect(themeToggleBtn.textContent).toContain('Light Mode');
-
-    fireEvent.click(themeToggleBtn);
-    expect(document.documentElement.getAttribute('data-theme')).toBe('light');
-    expect(showToast).toHaveBeenCalledWith(
-      expect.stringContaining('Original Orbit Light mode activated'),
-      'info'
-    );
-
     expect(themeToggleBtn.textContent).toContain('Dark Mode');
 
     fireEvent.click(themeToggleBtn);
     expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
     expect(showToast).toHaveBeenCalledWith(
       expect.stringContaining('Deep Space Dark atmosphere activated'),
+      'info'
+    );
+
+    expect(themeToggleBtn.textContent).toContain('Light Mode');
+
+    fireEvent.click(themeToggleBtn);
+    expect(document.documentElement.getAttribute('data-theme')).toBe('light');
+    expect(showToast).toHaveBeenCalledWith(
+      expect.stringContaining('Original Orbit Light mode activated'),
       'info'
     );
   });

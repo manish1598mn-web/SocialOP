@@ -10,14 +10,13 @@ import { Button } from '../components/common/Button';
 import { EmptyState } from '../components/common/EmptyState';
 import { challengeService } from '../services/challengeService';
 import type { Challenge, DumpFeedbackReason, CommunityProof } from '../types';
-import { Plus, ArrowRight, Sparkles, X, Tag, Camera, Compass, CheckCircle2, ShieldCheck, Star, Flame, Zap } from 'lucide-react';
+import { Plus, ArrowRight, Sparkles, X, Tag, Camera, Compass, CheckCircle2, ShieldCheck, Flame, Zap } from 'lucide-react';
 import { OrbitPulseTicker } from '../components/common/OrbitPulseTicker';
 import { PlatformStatsStrip } from '../components/common/PlatformStatsStrip';
 import { platformStatsService } from '../services/platformStatsService';
 import { activateOnKey } from '../utils/a11y';
 import { useAcceptChallenge } from '../hooks/useAcceptChallenge';
 import { CHALLENGE_CATEGORIES } from '../utils/challengeCategories';
-import { PERSONA_AVATAR_PRESETS } from '../utils/personaAvatars';
 
 export const HomeView: React.FC = () => {
   const {
@@ -81,9 +80,19 @@ export const HomeView: React.FC = () => {
   // ranking reads had moved.
   const dataVersion = challengeService.getDataVersion();
 
+  // Synchronize hero challenge: if heroChallenge matches the user's active challenge,
+  // or if heroChallenge is empty while other challenges are available, fetch the next challenge.
+  useEffect(() => {
+    if (!heroChallenge || (activeChallenge && heroChallenge.id === activeChallenge.id)) {
+      const next = challengeService.getNextChallenge(activeChallenge?.id);
+      if (next && (!heroChallenge || next.id !== heroChallenge.id)) {
+        setHeroChallenge(next);
+      }
+    }
+  }, [activeChallenge, heroChallenge, dataVersion]);
+
   const heroRankedMeta = React.useMemo(() => {
-    void dataVersion;
-    if (!heroChallenge) return null;
+    if (!heroChallenge || dataVersion < 0) return null;
     const ranked = challengeService.getRankedChallenges({ limit: 12 });
     return ranked.find(r => r.challenge.id === heroChallenge.id);
   }, [heroChallenge, dataVersion]);
@@ -277,23 +286,18 @@ export const HomeView: React.FC = () => {
         </section>
       )}
 
-      {/* 1. HERO SECTION: SOCIAL ORBIT ECOSYSTEM & IMMEDIATE INTERACTION */}
+      {/* 1. HERO SECTION: STREAMLINED HEADLINE & DIRECT INTERACTIVE CHALLENGE CARD */}
       <section style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6)' }}>
         {/* Flagship Cosmic Hero Stage */}
         <div className="hero-stage">
           <div className="hero-grid">
-            {/* Left Column: Vision, Headline, CTAs, Social Proof */}
             <div className="hero-content">
-              {/* Creator Live Status Pill */}
-              <div className="hero-badge-pill" role="status">
-                <span className="live-pulse-dot" aria-hidden="true" />
-                <span className="hero-sub-pill">
-                  <span>🪐</span>
-                  <span>LIVE NETWORK</span>
-                </span>
-                <span style={{ opacity: 0.4 }}>•</span>
-                <span>Hey {isGuest ? 'Orbiter' : user.displayName.split(' ')[0]}</span>
-                <Sparkles size={14} color="var(--accent-gold)" />
+              {/* Network Live Status Pill */}
+              <div className="hero-badge-pill">
+                <span className="live-pulse-dot" />
+                <span className="hero-sub-pill">Spotlight Mission</span>
+                <span style={{ opacity: 0.5 }}>•</span>
+                <span>Hand-picked daily orbit</span>
               </div>
 
               {/* Display Headline */}
@@ -302,66 +306,35 @@ export const HomeView: React.FC = () => {
                 <span className="text-gradient-orbit">Repeat.</span>
               </h1>
 
-              {/* Supporting Copy */}
+              {/* Inspiring Subtitle */}
               <p className="hero-copy">
-                Turn your creative spark into viral momentum. Discover trending challenges, collaborate with creators worldwide, and prove your skills to climb the cosmic ranks.
+                Accept viral creative missions, record original content, submit proof, and level up your Social XP.
               </p>
 
-              {/* Hero CTAs */}
-              <div className="hero-cta-group">
-                <Button
-                  variant="primary"
-                  size="lg"
-                  icon={<Compass size={18} />}
-                  onClick={() => navigateTo('discovery')}
-                  style={{
-                    borderRadius: 'var(--radius-full)',
-                    padding: '13px 26px',
-                    fontWeight: 800,
-                    boxShadow: '0 4px 18px rgba(109, 61, 245, 0.35)',
-                  }}
-                >
-                  Explore Challenges
-                </Button>
-                <Button
-                  variant="glass"
-                  size="lg"
-                  icon={<Plus size={18} />}
-                  onClick={() => navigateTo(user.creatorUnlocked ? 'create' : 'discovery')}
-                  style={{
-                    borderRadius: 'var(--radius-full)',
-                    padding: '13px 24px',
-                    fontWeight: 700,
-                  }}
-                >
-                  Create a Challenge
-                </Button>
-              </div>
-
-              {/* Creator Social Proof Strip */}
-              <div className="hero-proof-bar">
-                <div className="hero-avatar-stack" aria-label="Active community creators">
-                  {PERSONA_AVATAR_PRESETS.slice(0, 4).map((p) => (
-                    <img
-                      key={p.id}
-                      src={p.url}
-                      alt={p.label}
-                      className="hero-avatar-item"
-                      title={p.label}
-                    />
-                  ))}
-                </div>
-                <div className="hero-proof-info">
-                  <div className="hero-proof-stars">
-                    {[...Array(5)].map((_, i) => (
-                      <Star key={i} size={13} fill="var(--accent-gold)" color="var(--accent-gold)" />
-                    ))}
-                    <span style={{ marginLeft: '4px', color: 'var(--text-primary)' }}>4.9/5</span>
-                  </div>
-                  <span className="hero-proof-subtext">
-                    14,200+ Creators Active • Verified XP Proofs
-                  </span>
-                </div>
+              {/* Centerpiece Hero Challenge Card */}
+              <div style={{ width: '100%', maxWidth: '680px', marginTop: 'var(--space-2)' }}>
+                {heroChallenge ? (
+                  <ChallengeHeroCard
+                    challenge={heroChallenge}
+                    onAccept={handleHeroAccept}
+                    onDump={handleHeroDump}
+                    animState={animState}
+                    matchBadge={heroRankedMeta?.matchBadge}
+                    matchReason={heroRankedMeta?.matchReason}
+                    bucket={heroRankedMeta?.bucket}
+                  />
+                ) : (
+                  <EmptyState
+                    variant="orbit"
+                    icon="🌌"
+                    title="Your orbit is empty"
+                    description="Let's find something worth creating. You've reviewed all active recommendations!"
+                    actionText="Find a Challenge"
+                    onAction={() => navigateTo('discovery')}
+                    secondaryActionText="Launch Challenge"
+                    onSecondaryAction={() => navigateTo('create')}
+                  />
+                )}
               </div>
             </div>
           </div>
@@ -369,38 +342,6 @@ export const HomeView: React.FC = () => {
 
         {/* Phase 12: Reusable Honest Platform Stats Strip */}
         <PlatformStatsStrip />
-
-        {/* Mission Queue: Next Challenge */}
-        <div>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 'var(--space-3)' }}>
-            <span className="text-caption" style={{ fontWeight: 800, color: 'var(--text-muted)', letterSpacing: '0.08em' }}>
-              ✦ MISSION QUEUE
-            </span>
-          </div>
-
-          {heroChallenge ? (
-            <ChallengeHeroCard
-              challenge={heroChallenge}
-              onAccept={handleHeroAccept}
-              onDump={handleHeroDump}
-              animState={animState}
-              matchBadge={heroRankedMeta?.matchBadge}
-              matchReason={heroRankedMeta?.matchReason}
-              bucket={heroRankedMeta?.bucket}
-            />
-          ) : (
-            <EmptyState
-              variant="orbit"
-              icon="🌌"
-              title="Your orbit is empty"
-              description="Let's find something worth creating. You've reviewed all active recommendations!"
-              actionText="Find a Challenge"
-              onAction={() => navigateTo('discovery')}
-              secondaryActionText="Launch Challenge"
-              onSecondaryAction={() => navigateTo('create')}
-            />
-          )}
-        </div>
       </section>
 
       {/* 2. TRENDING CHALLENGES SECTION (When available) */}

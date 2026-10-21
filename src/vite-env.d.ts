@@ -12,4 +12,5 @@
  * `tsconfig.app.json` lists its `types` explicitly (`vite/client`, `vitest/globals`), so
  * this file is how the global reaches the app — nothing in `node_modules/@types` covers it.
  */
+/* eslint-disable no-underscore-dangle */
 declare const __APP_VERSION__: string;

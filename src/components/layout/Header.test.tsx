@@ -157,26 +157,26 @@ describe('the badge follows the service rather than the render tree', () => {
 });
 
 describe('visual theme toggle in header', () => {
-  it('renders theme switcher and toggles between Deep Space Dark and Original Light mode', () => {
+  it('renders theme switcher and toggles between Original Light and Deep Space Dark mode', () => {
     document.documentElement.removeAttribute('data-theme');
     render(<Header />);
 
-    const toggleBtn = screen.getByRole('button', { name: /switch to original light mode/i });
+    const toggleBtn = screen.getByRole('button', { name: /switch to deep space dark mode/i });
     expect(toggleBtn).toBeDefined();
 
-    // Click to toggle to Light Mode
-    fireEvent.click(toggleBtn);
-    expect(document.documentElement.getAttribute('data-theme')).toBe('light');
-    expect(showToast).toHaveBeenCalledWith(
-      expect.stringContaining('Original Orbit Light mode activated'),
-      'info'
-    );
-
-    // Click again to toggle back to Deep Space Dark Mode
+    // Click to toggle to Dark Mode
     fireEvent.click(toggleBtn);
     expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
     expect(showToast).toHaveBeenCalledWith(
       expect.stringContaining('Deep Space Dark atmosphere activated'),
+      'info'
+    );
+
+    // Click again to toggle back to Light Mode
+    fireEvent.click(toggleBtn);
+    expect(document.documentElement.getAttribute('data-theme')).toBe('light');
+    expect(showToast).toHaveBeenCalledWith(
+      expect.stringContaining('Original Orbit Light mode activated'),
       'info'
     );
   });

@@ -1,20 +1,16 @@
 import React, { useState, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
 import { useToast } from '../context/ToastContext';
-import { challengeService } from '../services/challengeService';
-import { trophyService } from '../services/trophyService';
 import { sounds } from '../utils/soundEffects';
 import { getReducedMotionPreference, setReducedMotionPreference } from '../utils/confetti';
 import { getPreference, setPreference } from '../utils/preferences';
 import { pulseHaptics } from '../utils/haptics';
-import { readLocalStorageUsage, STORAGE_REFERENCE_KB } from '../utils/storageUsage';
 import { ModerationCenterModal } from '../components/safety/ModerationCenterModal';
 import { Button } from '../components/common/Button';
 import { usePwaInstall } from '../hooks/usePwaInstall';
 import { PersonaSelectorModal } from '../components/common/PersonaSelectorModal';
 import { ConfirmationDialog } from '../components/common/ConfirmationDialog';
 import type { AvatarPreset } from '../utils/personaAvatars';
-import { analyticsService } from '../services/analyticsService';
 import { activateOnKey } from '../utils/a11y';
 import { type ThemeMode } from '../utils/theme';
 import { useTheme } from '../hooks/useTheme';
@@ -24,17 +20,12 @@ import {
   Bell,
   Shield,
   ShieldCheck,
-  Download,
-  RotateCcw,
   Smartphone,
   Zap,
-  Database,
   Eye,
   EyeOff,
-  Radio,
   Sliders,
   Play,
-  Trash2,
   Flame,
   Camera,
   Sparkles,
@@ -104,27 +95,23 @@ const ToggleSwitch: React.FC<ToggleSwitchProps> = ({
   );
 };
 
-type SettingsTab = 'all' | 'experience' | 'notifications' | 'privacy' | 'storage' | 'about';
+type SettingsTab = 'all' | 'experience' | 'notifications' | 'privacy' | 'about';
 
 export const SettingsView: React.FC = () => {
   const { 
     user, 
     isGuest, 
     navigateTo, 
-    refreshData, 
     updateUserProfile,
     blockedUsers,
     unblockUser,
-    deleteAccount,
-    resetAllData
+    deleteAccount
   } = useApp();
   const { showToast } = useToast();
   const { isInstallable, isInstalled, installApp } = usePwaInstall();
 
   const [activeTab, setActiveTab] = useState<SettingsTab>('all');
   const [showPersonaModal, setShowPersonaModal] = useState(false);
-  const [showClearCacheDialog, setShowClearCacheDialog] = useState(false);
-  const [showResetDataDialog, setShowResetDataDialog] = useState(false);
   const [showDeleteAccountDialog, setShowDeleteAccountDialog] = useState(false);
 
   const handleSelectPersona = (preset: AvatarPreset, applyCatchphrase?: boolean) => {
@@ -157,7 +144,6 @@ export const SettingsView: React.FC = () => {
   const [publicShowcase, setPublicShowcase] = useState(() => getPreference('publicShowcase'));
 
   const [showModerationModal, setShowModerationModal] = useState(false);
-  const [storageUsage, setStorageUsage] = useState({ kb: 0, items: 0 });
 
   // Whether the browser reports a network connection. Measured, not assumed, and kept
   // current by the two events the platform fires for it.
@@ -172,15 +158,6 @@ export const SettingsView: React.FC = () => {
       window.removeEventListener('online', goOnline);
       window.removeEventListener('offline', goOffline);
     };
-  }, []);
-
-  /** Refresh the storage figures from the real store (no estimate, no floor). */
-  const calculateStorage = () => {
-    setStorageUsage(readLocalStorageUsage());
-  };
-
-  useEffect(() => {
-    calculateStorage();
   }, []);
 
   // Handlers with persistence & immediate audio feedback
@@ -272,106 +249,16 @@ export const SettingsView: React.FC = () => {
     );
   };
 
-  const handleClearActivityCache = () => {
-    setShowClearCacheDialog(true);
-  };
-
-  const handleConfirmClearCache = () => {
-    challengeService.markAllNotificationsRead();
-    refreshData();
-    calculateStorage();
-    sounds.playPop();
-    showToast('Activity radar cache cleared! ✨', 'success');
-  };
-
-  const handleExportData = () => {
-    try {
-      sounds.playHoloShine();
-      const exportPayload = {
-        exportedAt: new Date().toISOString(),
-        // One source for the release identity: the same build-time constant the Footer
-        // badge renders, itself read from `package.json` at build time (§9 row 8). This
-        // field used to hard-code `2.5.0-coldlaunch` while the Footer said `-orbit` and
-        // the package said `0.0.0`.
-        version: __APP_VERSION__,
-        user: {
-          id: user.id,
-          username: user.username,
-          displayName: user.displayName,
-          level: user.level,
-          xp: user.xp,
-          streakDays: user.streakDays,
-          creatorCredits: user.creatorCredits,
-          creatorScore: user.creatorScore,
-          completedChallengesCount: user.completedChallengesCount,
-          createdChallengesCount: user.createdChallengesCount
-        },
-        trophies: trophyService.getUnlockedTrophies().map(t => ({
-          id: t.id,
-          title: t.title,
-          rarity: t.rarity,
-          unlockedAt: t.unlockedAt
-        })),
-        connectedAccounts: user.connectedAccounts,
-        history: challengeService.getUserChallenges(),
-        activeChallenge: challengeService.getActiveChallenge()
-      };
-
-      const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(exportPayload, null, 2));
-      const downloadAnchor = document.createElement('a');
-      downloadAnchor.setAttribute('href', dataStr);
-      downloadAnchor.setAttribute('download', `socialop-orbit-archive-${user.username}-${Date.now()}.json`);
-      document.body.appendChild(downloadAnchor);
-      downloadAnchor.click();
-      downloadAnchor.remove();
-
-      showToast('Orbit JSON archive downloaded successfully! 💾', 'success');
-    } catch {
-      showToast('Failed to generate export file', 'danger');
-    }
-  };
-
-  const handleExportTelemetry = () => {
-    try {
-      sounds.playHoloShine();
-      const json = analyticsService.exportTelemetryJson();
-      const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(json);
-      const downloadAnchor = document.createElement('a');
-      downloadAnchor.setAttribute('href', dataStr);
-      downloadAnchor.setAttribute('download', `socialop-telemetry-${new Date().toISOString().slice(0, 10)}.json`);
-      document.body.appendChild(downloadAnchor);
-      downloadAnchor.click();
-      downloadAnchor.remove();
-      showToast('Client telemetry exported! 📊', 'success');
-    } catch {
-      showToast('Failed to export telemetry data', 'danger');
-    }
-  };
-
-  const handleResetData = () => {
-    setShowResetDataDialog(true);
-  };
-
-  const handleConfirmResetData = () => {
-    resetAllData();
-    calculateStorage();
-    sounds.playPop();
-    showToast('All local data has been reset.', 'info');
-    navigateTo('home');
-  };
-
   /**
    * Deletion is irreversible, so this reports what actually happened rather than
    * assuming success. `deleteAccount` awaits the server-side delete and only then
    * signs out; it already toasts the real outcome, so the only thing left here is
-   * to close the dialog (closing it in both cases keeps that toast visible instead
-   * of hiding it behind the overlay) and re-measure storage.
+   * to close the dialog.
    */
   const handleConfirmDeleteAccount = async () => {
     setShowDeleteAccountDialog(false);
     const result = await deleteAccount();
     if (result.success) {
-      calculateStorage();
       sounds.playPop();
     }
   };
@@ -599,8 +486,7 @@ export const SettingsView: React.FC = () => {
           { id: 'all', label: 'All Settings', icon: <Sliders size={14} /> },
           { id: 'experience', label: 'Sensory Feedback', icon: <Volume2 size={14} /> },
           { id: 'notifications', label: 'Notification Radar', icon: <Bell size={14} /> },
-          { id: 'privacy', label: 'Privacy & Safety', icon: <Shield size={14} /> },
-          { id: 'storage', label: 'Storage & Data', icon: <Database size={14} /> }
+          { id: 'privacy', label: 'Privacy & Safety', icon: <Shield size={14} /> }
         ].map(tab => {
           const isSelected = activeTab === tab.id;
           return (
@@ -1271,194 +1157,6 @@ export const SettingsView: React.FC = () => {
               </div>
             </div>
           </div>
-        </div>
-      )}
-
-      {/* =================================================================== */}
-      {/* 7. DOMAIN 4: STORAGE, BACKUP & DIAGNOSTICS */}
-      {/* =================================================================== */}
-      {shouldShowSection('storage') && (
-        <div
-          className="card anim-slide-in"
-          style={{
-            padding: '22px 24px',
-            borderRadius: 'var(--radius-2xl)',
-            background: 'var(--color-surface)',
-            border: '1.5px solid var(--color-border)',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '18px',
-            boxShadow: 'var(--shadow-sm)'
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <div
-              style={{
-                width: '36px',
-                height: '36px',
-                borderRadius: '10px',
-                backgroundColor: 'var(--color-purple-bg)',
-                color: 'var(--color-primary)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center'
-              }}
-            >
-              <Database size={18} />
-            </div>
-            <div>
-              <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 800, color: 'var(--color-text-primary)' }}>
-                Storage & Data Management
-              </h3>
-              <div style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>
-                Local cache, data export, and progressive web app engine
-              </div>
-            </div>
-          </div>
-
-          {/* Storage Telemetry Bar */}
-          <div
-            style={{
-              padding: '14px 16px',
-              borderRadius: 'var(--radius-xl)',
-              backgroundColor: 'var(--color-bg)',
-              border: '1px solid var(--color-border)'
-            }}
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '12px', fontWeight: 700, marginBottom: '8px' }}>
-              <span style={{ color: 'var(--color-text-secondary)', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <Radio size={13} color="var(--color-primary)" />
-                LOCAL ORBIT STORAGE USAGE
-              </span>
-              <span style={{ color: 'var(--color-primary)', fontWeight: 800 }}>
-                {storageUsage.kb} KB used ({storageUsage.items} cached datasets)
-              </span>
-            </div>
-
-            <div
-              style={{
-                width: '100%',
-                height: '6px',
-                backgroundColor: 'var(--color-border)',
-                borderRadius: '999px',
-                overflow: 'hidden'
-              }}
-            >
-              <div
-                style={{
-                  // No floor. This read `Math.max(3, …)`, so an empty store drew a bar
-                  // filled to 3% — the same "never show zero" instinct as the `Math.max(1,
-                  // …)` that used to inflate the figure above it, one line away from the
-                  // number it contradicted. The denominator is the reference scale in
-                  // `storageUsage.ts`, not a quota the app can read.
-                  width: `${Math.min(100, (storageUsage.kb / STORAGE_REFERENCE_KB) * 100)}%`,
-                  height: '100%',
-                  background: 'linear-gradient(90deg, var(--color-primary), var(--color-mint))',
-                  borderRadius: '999px'
-                }}
-              />
-            </div>
-            <div style={{ fontSize: '11px', color: 'var(--color-text-muted)', marginTop: '6px' }}>
-              {storageUsage.items === 0
-                ? 'Nothing cached yet — challenges, proofs and activity are stored on this device'
-                : `Measured across ${storageUsage.items} local datasets`}
-              {' • '}
-              {/* The bar's scale, stated so it is not read as a percentage of a known
-                  limit: no browser API reports the real per-origin quota. The service
-                  worker behind the offline shell is described as the mechanism it is,
-                  since its registration can fail and is caught in `main.tsx`. */}
-              Bar drawn against a 5 MB reference scale, not a quota the browser reports •
-              A network-first cache keeps the app shell available offline
-            </div>
-          </div>
-
-          {/* Export JSON Action */}
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
-            <div>
-              <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--color-text-primary)' }}>
-                Export Complete Orbit Archive (JSON)
-              </div>
-              <div style={{ fontSize: '12px', color: 'var(--color-text-muted)', marginTop: '2px' }}>
-                Download an unencrypted JSON backup of all completed challenges, submitted proof links, and earned Cosmic Badges
-              </div>
-            </div>
-
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={handleExportData}
-              icon={<Download size={14} />}
-              style={{ fontSize: '11px', padding: '6px 14px' }}
-            >
-              Export Archive
-            </Button>
-          </div>
-
-          {/* Export Telemetry */}
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid var(--color-border)', paddingTop: '16px', flexWrap: 'wrap', gap: '10px' }}>
-            <div>
-              <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--color-text-primary)' }}>
-                Local Activity & Session Telemetry
-              </div>
-              <div style={{ fontSize: '12px', color: 'var(--color-text-muted)', marginTop: '2px' }}>
-                Export local session events buffer (page views, search clicks, completions) for privacy inspection
-              </div>
-            </div>
-
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={handleExportTelemetry}
-              icon={<Download size={14} />}
-              style={{ fontSize: '11px', padding: '6px 14px' }}
-            >
-              Export Telemetry
-            </Button>
-          </div>
-
-          {/* Clear Activity Cache */}
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid var(--color-border)', paddingTop: '16px', flexWrap: 'wrap', gap: '10px' }}>
-            <div>
-              <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--color-text-primary)' }}>
-                Clear Notification & Activity Cache
-              </div>
-              <div style={{ fontSize: '12px', color: 'var(--color-text-muted)', marginTop: '2px' }}>
-                Marks notifications as read and clears live activity pulses without resetting XP or trophies
-              </div>
-            </div>
-
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={handleClearActivityCache}
-              icon={<Trash2 size={13} />}
-              style={{ fontSize: '11px', padding: '6px 12px' }}
-            >
-              Clear Cache
-            </Button>
-          </div>
-
-          {/* Reset Database */}
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid var(--color-border)', paddingTop: '16px', flexWrap: 'wrap', gap: '10px' }}>
-            <div>
-              <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--color-danger)' }}>
-                Factory Reset
-              </div>
-              <div style={{ fontSize: '12px', color: 'var(--color-text-muted)', marginTop: '2px' }}>
-                Clear all stored data, challenges, and progress
-              </div>
-            </div>
-
-            <Button
-              variant="danger"
-              size="sm"
-              onClick={handleResetData}
-              icon={<RotateCcw size={14} />}
-              style={{ fontSize: '11px', padding: '6px 14px' }}
-            >
-              Reset Database
-            </Button>
-          </div>
 
           {/* Delete Account */}
           {!isGuest && (
@@ -1548,29 +1246,6 @@ export const SettingsView: React.FC = () => {
         onSelect={handleSelectPersona}
       />
 
-      {/* Clear Cache Confirmation Dialog */}
-      <ConfirmationDialog
-        isOpen={showClearCacheDialog}
-        onClose={() => setShowClearCacheDialog(false)}
-        onConfirm={handleConfirmClearCache}
-        title="Clear Activity Radar Cache?"
-        message="This will mark all unread notifications as read and clear temporary activity telemetry. Your XP, completed missions, and trophies will remain completely intact."
-        confirmLabel="Clear Cache"
-        variant="warning"
-        icon={<Trash2 size={24} color="#d97706" />}
-      />
-
-      {/* Reset Database Confirmation Dialog */}
-      <ConfirmationDialog
-        isOpen={showResetDataDialog}
-        onClose={() => setShowResetDataDialog(false)}
-        onConfirm={handleConfirmResetData}
-        title="Factory Reset All Local Data?"
-        message="This will wipe all active challenges, completed proof history, trophies, XP, and streaks. This action cannot be reversed."
-        confirmLabel="Reset Everything"
-        variant="danger"
-        icon={<RotateCcw size={24} color="var(--color-danger)" />}
-      />
 
       {/* Delete Account Confirmation Dialog */}
       <ConfirmationDialog

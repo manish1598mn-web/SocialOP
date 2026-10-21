@@ -42,6 +42,9 @@ export const SocialOrbitBackground: React.FC = memo(() => {
     >
       {/* Primary Curvy Vector Canvas */}
       <svg
+        role="presentation"
+        aria-hidden="true"
+        focusable="false"
         viewBox="0 0 1600 1000"
         preserveAspectRatio="xMidYMid slice"
         style={{
@@ -405,18 +408,11 @@ export const SocialOrbitBackground: React.FC = memo(() => {
               </g>
             ))}
 
-            <text x="210" y="475" fill="var(--bg-telemetry-color)" fontSize="10" fontFamily="monospace" fontWeight="700" opacity="0.8">
-              180° W
-            </text>
-            <text x="1370" y="475" fill="var(--bg-telemetry-color)" fontSize="10" fontFamily="monospace" fontWeight="700" opacity="0.8">
-              000° E
-            </text>
-            <text x="790" y="225" fill="var(--bg-telemetry-color)" fontSize="10" fontFamily="monospace" fontWeight="700" opacity="0.8">
-              090° N
-            </text>
-            <text x="790" y="765" fill="var(--bg-telemetry-color)" fontSize="10" fontFamily="monospace" fontWeight="700" opacity="0.8">
-              270° S
-            </text>
+            {/* Celestial Cardinal Nodes */}
+            <circle cx="210" cy="475" r="2.5" fill="var(--bg-telemetry-color)" />
+            <circle cx="1370" cy="475" r="2.5" fill="var(--bg-telemetry-color)" />
+            <circle cx="790" cy="225" r="2.5" fill="var(--bg-telemetry-color)" />
+            <circle cx="790" cy="765" r="2.5" fill="var(--bg-telemetry-color)" />
 
             <circle cx="800" cy="490" r="22" fill="none" stroke="var(--bg-telemetry-dim)" strokeWidth="1.2" strokeDasharray="3 4" />
             <line x1="786" y1="490" x2="814" y2="490" stroke="var(--bg-telemetry-dim)" strokeWidth="1.2" />

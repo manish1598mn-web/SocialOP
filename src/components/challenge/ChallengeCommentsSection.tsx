@@ -40,7 +40,7 @@ export const ChallengeCommentsSection: React.FC<ChallengeCommentsSectionProps> =
       const newComment = commentService.addComment(targetId, user, commentText.trim(), isCreator);
       setComments(prev => [newComment, ...prev]);
       setCommentText('');
-      showToast('Comment dropped in orbit! 💬', 'success');
+      showToast('Comment posted', 'success');
     } catch (err: unknown) {
       showToast(getErrorMessage(err, 'Failed to post comment'), 'danger');
     } finally {

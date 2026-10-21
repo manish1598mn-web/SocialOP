@@ -25,11 +25,11 @@ export const CreatorDashboardView: React.FC = () => {
   // could leave the card showing its old status until something unrelated re-rendered.
   const dataVersion = challengeService.getDataVersion();
   const overview = useMemo(() => {
-    void dataVersion;
+    if (dataVersion < 0) throw new Error('Invalid dataVersion');
     return creatorAnalyticsService.getCreatorOverview();
   }, [dataVersion]);
   const myChallenges = useMemo(() => {
-    void dataVersion;
+    if (dataVersion < 0) return [];
     return challengeService.getMyChallenges();
   }, [dataVersion]);
 

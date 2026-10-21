@@ -100,120 +100,9 @@
   --color-glow-gradient: radial-gradient(circle at center, rgba(109, 61, 245, 0.3) 0%, transparent 70%);
 
   /* ========================================================
-     DEEP SPACE DARK THEME (PRIMARY / DEFAULT)
+     ORIGINAL LIGHT THEME (SocialOP Canonical Light Mode - DEFAULT)
+     Anti-Glare Calibrated: Layered, Warm & High Contrast
      ======================================================== */
-  --bg-space: #07090e;
-  --bg-space-deep: #030407;
-  --bg-surface: #0e1320;
-  --bg-surface-elevated: #151c2e;
-  --bg-surface-glass: rgba(15, 20, 34, 0.75);
-  --bg-surface-glass-hover: rgba(21, 28, 46, 0.88);
-
-  --border-subtle: rgba(255, 255, 255, 0.12);
-  --border-medium: rgba(255, 255, 255, 0.22);
-  --border-glow: rgba(124, 77, 255, 0.45);
-
-  --text-primary: #f8fafc;
-  --text-secondary: #cbd5e1;
-  --text-muted: #94a3b8;
-  --text-inverse: #030407;
-  --text-on-primary: #ffffff;
-  --text-on-accent: #ffffff;
-
-  /* Button Tokens (Dark) */
-  --btn-secondary-bg: rgba(255, 255, 255, 0.08);
-  --btn-secondary-border: rgba(255, 255, 255, 0.20);
-  --btn-secondary-text: #f8fafc;
-  --btn-secondary-hover-bg: rgba(255, 255, 255, 0.15);
-  --btn-dump-bg: rgba(239, 68, 68, 0.10);
-  --btn-dump-border: rgba(239, 68, 68, 0.28);
-  --btn-dump-text: #fca5a5;
-  --btn-dump-hover-bg: rgba(239, 68, 68, 0.22);
-  --btn-dump-hover-text: #ffffff;
-
-  /* Shadows (Dark Orbit) */
-  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.35);
-  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.45);
-  --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.6);
-  --shadow-xl: 0 24px 60px rgba(0, 0, 0, 0.75);
-  --shadow-orbit: 0 0 35px var(--accent-purple-glow);
-  --shadow-primary: 0 8px 24px rgba(124, 77, 255, 0.45);
-  --shadow-card: 0 8px 32px rgba(0, 0, 0, 0.4);
-
-  /* Legacy & Semantic Variable Aliases (Dark) */
-  --color-primary: #7c4dff;
-  --color-primary-hover: #6d3df5;
-  --color-primary-light: #9b77ff;
-  --color-primary-bg: rgba(124, 77, 255, 0.18);
-  --color-primary-glow: rgba(124, 77, 255, 0.45);
-
-  --color-pink: var(--accent-magenta);
-  --color-pink-bg: rgba(255, 77, 141, 0.15);
-  --color-pink-glow: var(--accent-magenta-glow);
-
-  --color-orange: var(--accent-orange);
-  --color-orange-bg: rgba(255, 122, 0, 0.15);
-  --color-orange-glow: var(--accent-orange-glow);
-
-  --color-mint: var(--accent-cyan);
-  --color-mint-bg: rgba(0, 210, 180, 0.15);
-  --color-mint-glow: var(--accent-cyan-glow);
-
-  --color-blue: var(--accent-blue);
-  --color-blue-bg: rgba(41, 121, 255, 0.15);
-  --color-blue-glow: var(--accent-blue-glow);
-
-  --color-yellow: var(--accent-gold);
-  --color-yellow-bg: rgba(255, 184, 0, 0.15);
-
-  --color-bg: var(--bg-space);
-  --color-bg-elevated: var(--bg-surface-elevated);
-  --color-surface: var(--bg-surface);
-  --color-surface-translucent: var(--bg-surface-glass);
-  --color-surface-hover: var(--bg-surface-glass-hover);
-  --color-border: var(--border-subtle);
-  --color-border-hover: var(--border-medium);
-  --color-border-focus: var(--color-primary);
-
-  --color-text-primary: var(--text-primary);
-  --color-text-secondary: var(--text-secondary);
-  --color-text-muted: var(--text-muted);
-  --color-text-inverted: var(--text-inverse);
-
-  --color-success: var(--accent-green);
-  --color-success-bg: rgba(16, 185, 129, 0.15);
-  --color-warning: var(--accent-gold);
-  --color-warning-bg: rgba(255, 184, 0, 0.15);
-  --color-danger: var(--accent-red);
-  --color-danger-bg: rgba(239, 68, 68, 0.15);
-  --color-info: var(--accent-blue);
-  --color-info-bg: rgba(41, 121, 255, 0.15);
-
-  /* Background Cosmic Skeleton & Topography Tokens (Dark Base - Thicker & Bolder) */
-  --bg-vignette: rgba(3, 4, 7, 0.50);
-  --bg-grid-stroke: rgba(255, 255, 255, 0.06);
-  --bg-grid-opacity: 0.05;
-  --bg-wave-primary: rgba(109, 61, 245, 0.35);
-  --bg-wave-secondary: rgba(0, 210, 180, 0.28);
-  --bg-wave-tertiary: rgba(255, 77, 141, 0.24);
-  --bg-contour-subtle: rgba(255, 255, 255, 0.08);
-  --bg-orbit-stroke: rgba(255, 255, 255, 0.16);
-  --bg-orbit-accent: rgba(109, 61, 245, 0.50);
-  --bg-orbit-opacity: 0.85;
-  --bg-telemetry-color: rgba(168, 85, 247, 0.65);
-  --bg-telemetry-dim: rgba(255, 255, 255, 0.30);
-  --bg-ripple-glow: rgba(109, 61, 245, 0.42);
-  --bg-nebula-a: rgba(109, 61, 245, 0.30);
-  --bg-nebula-b: rgba(0, 210, 180, 0.22);
-  --bg-nebula-c: rgba(255, 77, 141, 0.18);
-}
-
-/* ========================================================
-   ORIGINAL LIGHT THEME (SocialOP Canonical Light Mode)
-   Anti-Glare Calibrated: Layered, Warm & High Contrast
-   ======================================================== */
-[data-theme='light'] {
-  /* Neutral / Canvas Surfaces (Soft atmospheric slate, anti-glare) */
   --bg-space: #F0F2F8;
   --bg-space-deep: #E3E7F3;
   --bg-surface: #FFFFFF;
@@ -324,4 +213,121 @@
   --bg-nebula-a: rgba(109, 61, 245, 0.10);
   --bg-nebula-b: rgba(0, 210, 180, 0.08);
   --bg-nebula-c: rgba(255, 184, 0, 0.07);
+}
+
+/* ========================================================
+   LIGHT THEME EXPLICIT SELECTOR
+   ======================================================== */
+[data-theme='light'] {
+  /* Values match :root default */
+}
+
+/* ========================================================
+   DEEP SPACE DARK THEME
+   ======================================================== */
+[data-theme='dark'] {
+  --bg-space: #07090e;
+  --bg-space-deep: #030407;
+  --bg-surface: #0e1320;
+  --bg-surface-elevated: #151c2e;
+  --bg-surface-glass: rgba(15, 20, 34, 0.75);
+  --bg-surface-glass-hover: rgba(21, 28, 46, 0.88);
+
+  --border-subtle: rgba(255, 255, 255, 0.12);
+  --border-medium: rgba(255, 255, 255, 0.22);
+  --border-glow: rgba(124, 77, 255, 0.45);
+
+  --text-primary: #f8fafc;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
+  --text-inverse: #030407;
+  --text-on-primary: #ffffff;
+  --text-on-accent: #ffffff;
+
+  /* Button Tokens (Dark) */
+  --btn-secondary-bg: rgba(255, 255, 255, 0.08);
+  --btn-secondary-border: rgba(255, 255, 255, 0.20);
+  --btn-secondary-text: #f8fafc;
+  --btn-secondary-hover-bg: rgba(255, 255, 255, 0.15);
+  --btn-dump-bg: rgba(239, 68, 68, 0.10);
+  --btn-dump-border: rgba(239, 68, 68, 0.28);
+  --btn-dump-text: #fca5a5;
+  --btn-dump-hover-bg: rgba(239, 68, 68, 0.22);
+  --btn-dump-hover-text: #ffffff;
+
+  /* Shadows (Dark Orbit) */
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.45);
+  --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.6);
+  --shadow-xl: 0 24px 60px rgba(0, 0, 0, 0.75);
+  --shadow-orbit: 0 0 35px var(--accent-purple-glow);
+  --shadow-primary: 0 8px 24px rgba(124, 77, 255, 0.45);
+  --shadow-card: 0 8px 32px rgba(0, 0, 0, 0.4);
+
+  /* Legacy & Semantic Variable Aliases (Dark) */
+  --color-primary: #7c4dff;
+  --color-primary-hover: #6d3df5;
+  --color-primary-light: #9b77ff;
+  --color-primary-bg: rgba(124, 77, 255, 0.18);
+  --color-primary-glow: rgba(124, 77, 255, 0.45);
+
+  --color-pink: var(--accent-magenta);
+  --color-pink-bg: rgba(255, 77, 141, 0.15);
+  --color-pink-glow: var(--accent-magenta-glow);
+
+  --color-orange: var(--accent-orange);
+  --color-orange-bg: rgba(255, 122, 0, 0.15);
+  --color-orange-glow: var(--accent-orange-glow);
+
+  --color-mint: var(--accent-cyan);
+  --color-mint-bg: rgba(0, 210, 180, 0.15);
+  --color-mint-glow: var(--accent-cyan-glow);
+
+  --color-blue: var(--accent-blue);
+  --color-blue-bg: rgba(41, 121, 255, 0.15);
+  --color-blue-glow: var(--accent-blue-glow);
+
+  --color-yellow: var(--accent-gold);
+  --color-yellow-bg: rgba(255, 184, 0, 0.15);
+
+  --color-bg: var(--bg-space);
+  --color-bg-elevated: var(--bg-surface-elevated);
+  --color-surface: var(--bg-surface);
+  --color-surface-translucent: var(--bg-surface-glass);
+  --color-surface-hover: var(--bg-surface-glass-hover);
+  --color-border: var(--border-subtle);
+  --color-border-hover: var(--border-medium);
+  --color-border-focus: var(--color-primary);
+
+  --color-text-primary: var(--text-primary);
+  --color-text-secondary: var(--text-secondary);
+  --color-text-muted: var(--text-muted);
+  --color-text-inverted: var(--text-inverse);
+
+  --color-success: var(--accent-green);
+  --color-success-bg: rgba(16, 185, 129, 0.15);
+  --color-warning: var(--accent-gold);
+  --color-warning-bg: rgba(255, 184, 0, 0.15);
+  --color-danger: var(--accent-red);
+  --color-danger-bg: rgba(239, 68, 68, 0.15);
+  --color-info: var(--accent-blue);
+  --color-info-bg: rgba(41, 121, 255, 0.15);
+
+  /* Background Cosmic Skeleton & Topography Tokens (Dark Base - Thicker & Bolder) */
+  --bg-vignette: rgba(3, 4, 7, 0.50);
+  --bg-grid-stroke: rgba(255, 255, 255, 0.06);
+  --bg-grid-opacity: 0.05;
+  --bg-wave-primary: rgba(109, 61, 245, 0.35);
+  --bg-wave-secondary: rgba(0, 210, 180, 0.28);
+  --bg-wave-tertiary: rgba(255, 77, 141, 0.24);
+  --bg-contour-subtle: rgba(255, 255, 255, 0.08);
+  --bg-orbit-stroke: rgba(255, 255, 255, 0.16);
+  --bg-orbit-accent: rgba(109, 61, 245, 0.50);
+  --bg-orbit-opacity: 0.85;
+  --bg-telemetry-color: rgba(192, 132, 252, 0.85);
+  --bg-telemetry-dim: rgba(255, 255, 255, 0.30);
+  --bg-ripple-glow: rgba(109, 61, 245, 0.42);
+  --bg-nebula-a: rgba(109, 61, 245, 0.30);
+  --bg-nebula-b: rgba(0, 210, 180, 0.22);
+  --bg-nebula-c: rgba(255, 77, 141, 0.18);
 }

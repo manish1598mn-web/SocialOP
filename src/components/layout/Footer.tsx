@@ -8,8 +8,6 @@ import { ModerationCenterModal } from '../safety/ModerationCenterModal';
 import { CreatorTermsModal } from '../creator/CreatorTermsModal';
 import { PersonaSelectorModal } from '../common/PersonaSelectorModal';
 import { TrophyRoomModal } from '../gamification/TrophyRoomModal';
-import { ConfirmationDialog } from '../common/ConfirmationDialog';
-import { challengeService } from '../../services/challengeService';
 import { isCloudConfigured } from '../../services/supabaseClient';
 import { getReducedMotionPreference } from '../../utils/confetti';
 import type { AvatarPreset } from '../../utils/personaAvatars';
@@ -18,9 +16,7 @@ import {
   Volume2,
   VolumeX,
   Smartphone,
-  CheckCircle2,
   Plus,
-  RotateCcw,
   ArrowUp,
   Cloud,
   HardDrive,
@@ -28,7 +24,7 @@ import {
 } from 'lucide-react';
 
 export const Footer: React.FC = () => {
-  const { user, isGuest, navigateTo, requireAuth, refreshData, updateUserProfile } = useApp();
+  const { user, isGuest, navigateTo, requireAuth, updateUserProfile } = useApp();
   const { showToast } = useToast();
   const { isInstallable, isInstalled, installApp } = usePwaInstall();
 
@@ -36,7 +32,6 @@ export const Footer: React.FC = () => {
   const [showTermsModal, setShowTermsModal] = useState(false);
   const [showPersonaModal, setShowPersonaModal] = useState(false);
   const [showTrophyModal, setShowTrophyModal] = useState(false);
-  const [showResetDialog, setShowResetDialog] = useState(false);
   const [isMuted, setIsMuted] = useState(() => sounds.getIsMuted());
 
   // Bottom-bar live state: real connectivity and the real storage mode, not decoration.
@@ -116,26 +111,15 @@ export const Footer: React.FC = () => {
       const ok = await installApp();
       if (ok) {
         showToast('🎉 SocialOP app installed successfully!', 'success');
+        return;
       }
     } else if (isInstalled) {
       showToast('SocialOP is already installed on your device! 📱', 'info');
-    } else {
-      showToast('To install, tap your browser menu (⋮) and select "Add to Home screen"', 'info');
+      return;
     }
+    showToast('🚀 SocialOP Mobile App is coming soon for iOS & Android! Stay tuned.', 'info', { duration: 3000 });
   };
 
-  const handleResetData = () => {
-    setShowResetDialog(true);
-  };
-
-  const handleConfirmReset = () => {
-    challengeService.resetAllData();
-    refreshData();
-    sounds.playPop();
-    showToast('All challenge data has been reset.', 'info');
-    setShowResetDialog(false);
-    navigateTo('home');
-  };
 
   const handleSelectPersona = (preset: AvatarPreset, applyCatchphrase?: boolean) => {
     const updates: Partial<typeof user> = {
@@ -267,10 +251,34 @@ export const Footer: React.FC = () => {
           <button
             onClick={handleInstallClick}
             className="btn btn-ghost btn-sm"
-            style={{ borderRadius: 'var(--radius-full)', fontSize: '12px', padding: '8px 16px', fontWeight: 700 }}
+            style={{
+              borderRadius: 'var(--radius-full)',
+              fontSize: '12px',
+              padding: '8px 16px',
+              fontWeight: 700,
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px'
+            }}
+            title="SocialOP Mobile App — Coming Soon for iOS & Android"
           >
             <Smartphone size={14} />
             <span>Install App</span>
+            <span
+              style={{
+                fontSize: '9.5px',
+                fontWeight: 800,
+                padding: '2px 7px',
+                borderRadius: 'var(--radius-full)',
+                background: 'rgba(109, 61, 245, 0.15)',
+                color: 'var(--color-primary-light)',
+                border: '1px solid rgba(109, 61, 245, 0.25)',
+                letterSpacing: '0.03em',
+                lineHeight: 1
+              }}
+            >
+              Coming Soon
+            </span>
           </button>
         </div>
       </div>
@@ -286,7 +294,7 @@ export const Footer: React.FC = () => {
       >
         {/* Column 1: Missions & Play */}
         <div>
-          <div style={{ fontSize: '11px', fontWeight: 900, color: 'var(--color-primary)', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '14px' }}>
+          <div style={{ fontSize: '11px', fontWeight: 900, color: 'var(--color-primary-light)', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '14px' }}>
             ⚡ Missions & Play
           </div>
           <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '10px' }}>
@@ -494,90 +502,8 @@ export const Footer: React.FC = () => {
                 <span>{isMuted ? 'Unmute Audio FX' : 'Mute Audio FX'}</span>
               </button>
             </li>
-            <li>
-              <button
-                onClick={handleResetData}
-                style={{ background: 'none', border: 'none', padding: 0, fontSize: '13px', color: 'var(--color-text-muted)', cursor: 'pointer', textAlign: 'left', transition: 'color 0.2s ease', display: 'flex', alignItems: 'center', gap: '6px' }}
-                onMouseEnter={e => (e.currentTarget.style.color = 'var(--color-danger, #EF4444)')}
-                onMouseLeave={e => (e.currentTarget.style.color = 'var(--color-text-muted)')}
-              >
-                <RotateCcw size={13} />
-                <span>Reset Local Data</span>
-              </button>
-            </li>
+
           </ul>
-        </div>
-      </div>
-
-      {/* 3. Community Channels & Social Proof Strip */}
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          flexWrap: 'wrap',
-          gap: 'var(--space-4)',
-          paddingTop: 'var(--space-6)',
-          borderTop: '1px solid var(--color-border)'
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-          <span style={{ fontSize: '11px', fontWeight: 800, color: 'var(--color-text-muted)', marginRight: '4px' }}>
-            COMMUNITY:
-          </span>
-          {[
-            { name: 'TikTok', icon: '🎵', tag: '@SocialOP' },
-            { name: 'Instagram', icon: '📸', tag: '@SocialOP.App' },
-            { name: 'YouTube', icon: '▶️', tag: 'SocialOP Network' },
-            { name: 'X / Twitter', icon: '𝕏', tag: '@SocialOP' },
-            { name: 'Discord', icon: '👾', tag: 'Orbit Hub' }
-          ].map(social => (
-            <span
-              key={social.name}
-              style={{
-                fontSize: '11px',
-                fontWeight: 700,
-                backgroundColor: 'var(--color-surface)',
-                color: 'var(--color-text-secondary)',
-                padding: '4px 10px',
-                borderRadius: 'var(--radius-full)',
-                border: '1px solid var(--color-border)',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '5px'
-              }}
-            >
-              <span>{social.icon}</span>
-              <span>{social.name}</span>
-            </span>
-          ))}
-        </div>
-
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-          <span
-            style={{
-              fontSize: '11px',
-              color: 'var(--color-text-muted)',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '4px'
-            }}
-          >
-            <span>Verified Public Links</span>
-            <CheckCircle2 size={12} color="var(--color-success)" />
-          </span>
-          <span
-            style={{
-              fontSize: '10px',
-              fontWeight: 800,
-              backgroundColor: 'var(--color-primary-bg)',
-              color: 'var(--color-primary)',
-              padding: '2px 8px',
-              borderRadius: 'var(--radius-full)'
-            }}
-          >
-            v{__APP_VERSION__}
-          </span>
         </div>
       </div>
 
@@ -636,7 +562,7 @@ export const Footer: React.FC = () => {
                 fontSize: '10px',
                 fontWeight: 800,
                 backgroundColor: 'var(--color-primary-bg)',
-                color: 'var(--color-primary)',
+                color: 'var(--color-primary-light)',
                 padding: '2px 8px',
                 borderRadius: 'var(--radius-full)'
               }}
@@ -677,7 +603,6 @@ export const Footer: React.FC = () => {
             <button
               type="button"
               onClick={handleOpenSearch}
-              aria-label="Open universal search (Ctrl+K)"
               title="Open universal search — Ctrl/Cmd+K"
               style={utilityChipButton}
               onMouseEnter={chipHover(true)}
@@ -686,6 +611,7 @@ export const Footer: React.FC = () => {
               <Search size={12} />
               <span>Search</span>
               <kbd
+                aria-hidden="true"
                 style={{
                   fontFamily: 'var(--font-mono)',
                   fontSize: '9.5px',
@@ -693,7 +619,7 @@ export const Footer: React.FC = () => {
                   padding: '2px 5px',
                   borderRadius: 'var(--radius-xs)',
                   backgroundColor: 'var(--color-primary-bg)',
-                  color: 'var(--color-primary)',
+                  color: 'var(--color-primary-light)',
                   border: '1px solid rgba(109, 61, 245, 0.25)'
                 }}
               >
@@ -760,16 +686,6 @@ export const Footer: React.FC = () => {
         onClose={() => setShowTrophyModal(false)}
       />
 
-      {/* Reset Confirmation Dialog */}
-      <ConfirmationDialog
-        isOpen={showResetDialog}
-        onClose={() => setShowResetDialog(false)}
-        onConfirm={handleConfirmReset}
-        title="Reset All Local Data?"
-        message="This will reset all your challenges, trophies, XP, and progress back to factory defaults. This action cannot be undone."
-        confirmLabel="Reset Everything"
-        variant="danger"
-      />
     </footer>
   );
 };

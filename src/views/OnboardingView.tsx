@@ -628,12 +628,12 @@ export const OnboardingView: React.FC = () => {
           background-color: var(--color-surface);
           color: var(--color-text-primary);
           border-radius: clamp(16px, 3vw, 24px);
-          border: 1.5px solid var(--color-border);
-          padding: clamp(16px, 3.5vw, 34px);
-          box-shadow: 0 20px 50px -10px rgba(109, 61, 245, 0.08), 0 4px 16px rgba(0, 0, 0, 0.03);
+          border: 1px solid var(--color-border);
+          padding: clamp(20px, 4vw, 36px);
+          box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.05), 0 20px 40px -15px rgba(109, 61, 245, 0.07);
           display: flex;
           flex-direction: column;
-          gap: clamp(14px, 2.5vw, 20px);
+          gap: clamp(16px, 2.8vw, 22px);
           box-sizing: border-box;
           width: 100%;
         }
@@ -844,14 +844,9 @@ export const OnboardingView: React.FC = () => {
                 <ArrowLeft size={14} /> Back
               </button>
 
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <span style={{ fontSize: '11px', color: 'var(--color-text-muted)', fontWeight: 600 }}>
-                  ~30s to complete
-                </span>
-                <span style={{ fontSize: '12px', fontWeight: 800, color: 'var(--color-primary)' }}>
-                  Step {step} of {totalSteps}
-                </span>
-              </div>
+              <span style={{ fontSize: '12px', fontWeight: 800, color: 'var(--color-primary)' }}>
+                Step {step} of {totalSteps}
+              </span>
             </div>
 
             {/* Progress track */}
@@ -1139,23 +1134,16 @@ export const OnboardingView: React.FC = () => {
                   <div>
                     <div style={{ fontSize: '12.5px', fontWeight: 700, color: 'var(--color-text-primary)', display: 'flex', alignItems: 'center', gap: '6px' }}>
                       <span>🛡️</span>
-                      <span>Your Age (13+ to join)</span>
+                      <span>Age (13+)</span>
                     </div>
                     <div style={{ fontSize: '11px', color: 'var(--color-text-muted)', marginTop: '2px' }}>
-                      {/* Was "Required for safety compliance and age-appropriate
-                          mission feeds" — no feed is filtered by age anywhere, and
-                          the heading above claimed "Verification" of a self-report. */}
-                      You'll need to be at least 13. We take your word for it.
+                      Must be 13 or older to participate
                     </div>
                   </div>
 
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                     <input
                       type="number"
-                      // min/max are hints to the spinner, not enforcement — the gate
-                      // is `ageOk`. `parseInt('')` is NaN, and the old `|| 13` turned
-                      // a cleared field into an affirmative 13, which is exactly what
-                      // the gate accepts. Empty must stay empty.
                       min={13}
                       max={120}
                       value={age ?? ''}
@@ -1183,11 +1171,9 @@ export const OnboardingView: React.FC = () => {
                         fontSize: '11px'
                       }}
                     >
-                      {/* "Verified" described nothing — no check exists behind this
-                          field and none can. Say what it is: a declaration. */}
                       {ageOk
-                        ? `${age}+ (self-declared)`
-                        : age === null ? 'Enter your age' : 'Under 13 — not able to join yet'}
+                        ? `${age} yrs • Eligible`
+                        : age === null ? 'Enter age' : 'Must be 13+'}
                     </span>
                   </div>
                 </div>
@@ -1453,11 +1439,8 @@ export const OnboardingView: React.FC = () => {
 
                 {/* Daily Goal Selector */}
                 <div>
-                  <span style={{ fontSize: '12.5px', fontWeight: 700, color: 'var(--color-text-primary)', display: 'block', marginBottom: '2px' }}>
+                  <span style={{ fontSize: '12.5px', fontWeight: 700, color: 'var(--color-text-primary)', display: 'block', marginBottom: '8px' }}>
                     Target Daily Orbit Pace
-                  </span>
-                  <span style={{ fontSize: '10.5px', color: 'var(--color-text-muted)', display: 'block', marginBottom: '8px' }}>
-                    Sets your target only — nothing is scheduled or enforced yet.
                   </span>
                   <div className="daily-goals-grid">
                     {DAILY_GOALS.map(g => {

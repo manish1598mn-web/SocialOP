@@ -37,7 +37,7 @@ export const OrbitPulseTicker: React.FC = () => {
   const dataVersion = challengeService.getDataVersion();
 
   const pulseEvents = useMemo<PulseItem[]>(() => {
-    void dataVersion;
+    if (dataVersion < 0) return [];
     const stats = platformStatsService.getSnapshot();
     const items: PulseItem[] = [
       {

@@ -116,6 +116,23 @@ class PlatformStatsService {
     return `${m.toFixed(1).replace(/\.0$/, '')}M`;
   }
 
+  // ─── User-Base Thresholds ──────────────────────────────────────────
+
+  /** Total registered or participating users on the platform. */
+  getTotalUsers(): number {
+    const creators = this.getActiveCreators();
+    const acceptedCount = this.getTotalAccepted();
+    return Math.max(creators, acceptedCount);
+  }
+
+  /**
+   * Only display platform-wide metrics once the user base reaches at least 1,000 users.
+   * Keeps early-stage low vanity counts hidden until genuine social proof is established.
+   */
+  hasSufficientUsersForStats(): boolean {
+    return this.getTotalUsers() >= MIN_USERS_FOR_PUBLIC_STATS;
+  }
+
   // ─── Aggregated Snapshot ──────────────────────────────────────────
 
   /** Returns a snapshot of all key stats for components that need multiple values. */
@@ -130,6 +147,7 @@ class PlatformStatsService {
       completionRate: this.getCompletionRate(),
       verifiedProofs: this.getVerifiedProofsCount(),
       activeCreators: this.getActiveCreators(),
+      totalUsers: this.getTotalUsers(),
       userCompleted: this.getUserCompletedCount(),
       userCreated: this.getUserCreatedCount(),
       userStreak: this.getUserStreakDays(),
@@ -139,4 +157,5 @@ class PlatformStatsService {
   }
 }
 
+export const MIN_USERS_FOR_PUBLIC_STATS = 1000;
 export const platformStatsService = new PlatformStatsService();

@@ -51,8 +51,7 @@ export const DiscoveryFeedView: React.FC = () => {
    * stays unconditional; only its body is gated.
    */
   const rankedFeed = useMemo(() => {
-    void dataVersion;
-    if (sortBy !== 'for_you') return null;
+    if (sortBy !== 'for_you' || dataVersion < 0) return null;
     // The pipeline applies the category filter itself (see the filter stage in
     // challengeRankingEngine), so its output is already the filtered set in ranked
     // order — no second pass needed.

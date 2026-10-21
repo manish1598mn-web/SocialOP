@@ -2,10 +2,12 @@ import React, { useState, useRef, useCallback } from 'react';
 import type { Challenge, DumpFeedbackReason } from '../../types';
 import { ParticipationStats } from './ParticipationStats';
 import { SocialGravityBadge } from './SocialGravityBadge';
+import { PlatformBadge } from './PlatformBadge';
 import { Button } from '../common/Button';
-import { MoreVertical, Share2, ShieldAlert, Check, RotateCcw } from 'lucide-react';
+import { MoreVertical, Share2, ShieldAlert, Check, RotateCcw, Sparkles, ExternalLink, Zap, Clock } from 'lucide-react';
 import { ShareModal } from '../common/ShareModal';
 import { ReportModal } from '../safety/ReportModal';
+import { useApp } from '../../context/AppContext';
 
 interface ChallengeHeroCardProps {
   challenge: Challenge;
@@ -26,10 +28,21 @@ export const ChallengeHeroCard: React.FC<ChallengeHeroCardProps> = ({
   matchReason,
   bucket
 }) => {
+  const { activeChallenge, navigateTo } = useApp();
   const [showShare, setShowShare] = useState(false);
   const [showReport, setShowReport] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [acceptFlash, setAcceptFlash] = useState(false);
+
+  const isCurrentActive = activeChallenge?.id === challenge.id;
+  const xpReward = challenge.difficulty === 'hard' ? 200 : challenge.difficulty === 'medium' ? 100 : 50;
+  const difficulty = challenge.difficulty || 'easy';
+  const difficultyColor =
+    difficulty === 'hard'
+      ? 'var(--accent-pink)'
+      : difficulty === 'medium'
+      ? 'var(--color-orange)'
+      : 'var(--accent-green)';
 
   // Swipe gesture state
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
@@ -206,7 +219,7 @@ export const ChallengeHeroCard: React.FC<ChallengeHeroCardProps> = ({
               opacity: 0.6,
               textShadow: '0 2px 12px rgba(239, 68, 68, 0.2)'
             }}>
-              ✗ DUMP
+              ↻ SKIP
             </span>
           </div>
         )}
@@ -217,7 +230,9 @@ export const ChallengeHeroCard: React.FC<ChallengeHeroCardProps> = ({
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
-            marginBottom: 'var(--space-5)'
+            marginBottom: 'var(--space-4)',
+            flexWrap: 'wrap',
+            gap: 'var(--space-2)'
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', flexWrap: 'wrap' }}>
@@ -232,7 +247,7 @@ export const ChallengeHeroCard: React.FC<ChallengeHeroCardProps> = ({
                 fontSize: '0.8rem'
               }}
             >
-              YOUR NEXT CHALLENGE
+              SPOTLIGHT MISSION
             </span>
             <span
               className="badge"
@@ -246,6 +261,7 @@ export const ChallengeHeroCard: React.FC<ChallengeHeroCardProps> = ({
             >
               #{challenge.category}
             </span>
+            <PlatformBadge platform={challenge.platform} size="sm" />
             <SocialGravityBadge
               acceptedCount={challenge.acceptedCount}
               completedCount={challenge.completedCount}
@@ -259,7 +275,7 @@ export const ChallengeHeroCard: React.FC<ChallengeHeroCardProps> = ({
                   background: bucket === 'exploration'
                     ? 'linear-gradient(135deg, rgba(16, 185, 129, 0.15) 0%, rgba(6, 182, 212, 0.15) 100%)'
                     : 'linear-gradient(135deg, rgba(109, 61, 245, 0.15) 0%, rgba(255, 77, 141, 0.15) 100%)',
-                  color: bucket === 'exploration' ? 'var(--color-success)' : 'var(--color-primary)',
+                  color: bucket === 'exploration' ? 'var(--color-success)' : 'var(--color-primary-light)',
                   padding: '3px 10px',
                   borderRadius: 'var(--radius-full)',
                   border: '1px solid rgba(109, 61, 245, 0.25)',
@@ -394,18 +410,124 @@ export const ChallengeHeroCard: React.FC<ChallengeHeroCardProps> = ({
           </div>
         </div>
 
-        {/* Challenge Title */}
-        <h2
-          className="text-h1"
+        {/* Challenge Title with Brief button */}
+        <div
           style={{
-            color: 'var(--color-text-primary)',
-            marginBottom: 'var(--space-3)',
-            lineHeight: 1.25,
-            fontWeight: 800
+            display: 'flex',
+            alignItems: 'flex-start',
+            justifyContent: 'space-between',
+            gap: 'var(--space-3)',
+            marginBottom: 'var(--space-2)'
           }}
         >
-          {challenge.title}
-        </h2>
+          <h2
+            className="text-h1"
+            onClick={() => navigateTo('challenge-detail', challenge.id)}
+            style={{
+              color: 'var(--color-text-primary)',
+              lineHeight: 1.25,
+              fontWeight: 800,
+              cursor: 'pointer',
+              margin: 0,
+              transition: 'color 0.15s ease'
+            }}
+            onMouseEnter={e => (e.currentTarget.style.color = 'var(--accent-purple-light)')}
+            onMouseLeave={e => (e.currentTarget.style.color = 'var(--color-text-primary)')}
+            title="Click to view full mission brief"
+          >
+            {challenge.title}
+          </h2>
+
+          <button
+            type="button"
+            onClick={() => navigateTo('challenge-detail', challenge.id)}
+            className="btn btn-ghost btn-sm"
+            style={{
+              flexShrink: 0,
+              fontSize: '11px',
+              fontWeight: 700,
+              color: 'var(--accent-purple-light)',
+              border: '1px solid rgba(109, 61, 245, 0.25)',
+              borderRadius: 'var(--radius-full)',
+              padding: '4px 10px',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '4px'
+            }}
+            title="View full mission instructions and guidelines"
+          >
+            <span>Brief</span>
+            <ExternalLink size={12} />
+          </button>
+        </div>
+
+        {/* Mission Attributes Badge Row */}
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '8px',
+            flexWrap: 'wrap',
+            marginBottom: 'var(--space-3)'
+          }}
+        >
+          {/* XP Reward */}
+          <span
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '4px',
+              fontSize: '11.5px',
+              fontWeight: 800,
+              color: 'var(--accent-gold)',
+              background: 'rgba(255, 184, 0, 0.12)',
+              border: '1px solid rgba(255, 184, 0, 0.3)',
+              padding: '3px 9px',
+              borderRadius: 'var(--radius-full)'
+            }}
+          >
+            <span>🔥 +{xpReward} XP</span>
+          </span>
+
+          {/* Difficulty */}
+          <span
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '4px',
+              fontSize: '11px',
+              fontWeight: 800,
+              color: difficultyColor,
+              background: `color-mix(in srgb, ${difficultyColor} 12%, transparent)`,
+              border: `1px solid color-mix(in srgb, ${difficultyColor} 30%, transparent)`,
+              padding: '3px 8px',
+              borderRadius: 'var(--radius-full)',
+              textTransform: 'capitalize'
+            }}
+          >
+            <Zap size={11} strokeWidth={2.5} />
+            <span>{difficulty}</span>
+          </span>
+
+          {/* Estimated Time */}
+          <span
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '4px',
+              fontSize: '11px',
+              fontWeight: 600,
+              color: 'var(--color-text-secondary)',
+              background: 'var(--color-bg)',
+              border: '1px solid var(--color-border)',
+              padding: '3px 8px',
+              borderRadius: 'var(--radius-full)'
+            }}
+          >
+            <Clock size={11} />
+            <span>{challenge.estimatedTime || '15 mins'}</span>
+          </span>
+        </div>
 
         {/* Description */}
         <p
@@ -437,11 +559,10 @@ export const ChallengeHeroCard: React.FC<ChallengeHeroCardProps> = ({
               width: 'fit-content'
             }}
           >
-            <span style={{ fontSize: '13px' }}>💡</span>
+            <Sparkles size={13} color="var(--accent-gold)" style={{ flexShrink: 0 }} />
             <span><strong style={{ color: 'var(--color-text-primary)' }}>Why you see this:</strong> {matchReason}</span>
           </div>
         )}
-
 
         {/* Metadata & Social Proof */}
         <div
@@ -481,22 +602,40 @@ export const ChallengeHeroCard: React.FC<ChallengeHeroCardProps> = ({
           }}
           className="hero-action-buttons"
         >
-          <Button
-            variant="primary"
-            size="xl"
-            onClick={handleAcceptClick}
-            icon={<Check size={22} strokeWidth={3} />}
-            disabled={animState !== 'idle'}
-            style={{
-              fontSize: '1.05rem',
-              fontWeight: 800,
-              letterSpacing: '0.02em',
-              textTransform: 'uppercase',
-              animation: acceptFlash ? 'scalePop 0.4s ease' : 'none'
-            }}
-          >
-            ACCEPT
-          </Button>
+          {isCurrentActive ? (
+            <Button
+              variant="primary"
+              size="xl"
+              onClick={() => navigateTo('active')}
+              icon={<Check size={22} strokeWidth={3} />}
+              style={{
+                fontSize: '1.05rem',
+                fontWeight: 800,
+                letterSpacing: '0.02em',
+                background: 'linear-gradient(135deg, var(--accent-green) 0%, #059669 100%)',
+                color: '#ffffff',
+                boxShadow: '0 4px 20px rgba(16, 185, 129, 0.35)'
+              }}
+            >
+              CONTINUE MISSION 🚀
+            </Button>
+          ) : (
+            <Button
+              variant="primary"
+              size="xl"
+              onClick={handleAcceptClick}
+              icon={<Check size={22} strokeWidth={3} />}
+              disabled={animState !== 'idle'}
+              style={{
+                fontSize: '1.05rem',
+                fontWeight: 800,
+                letterSpacing: '0.02em',
+                animation: acceptFlash ? 'scalePop 0.4s ease' : 'none'
+              }}
+            >
+              ACCEPT MISSION (+{xpReward} XP) 🚀
+            </Button>
+          )}
 
           <Button
             variant="dump"
@@ -504,12 +643,13 @@ export const ChallengeHeroCard: React.FC<ChallengeHeroCardProps> = ({
             onClick={handleDumpClick}
             icon={<RotateCcw size={18} />}
             disabled={animState !== 'idle'}
+            title="Skip to next challenge in orbit"
             style={{
               fontWeight: 700,
               fontSize: '0.95rem'
             }}
           >
-            DUMP
+            SKIP ↻
           </Button>
         </div>
       </div>

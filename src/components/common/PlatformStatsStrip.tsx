@@ -19,9 +19,23 @@ export const PlatformStatsStrip: React.FC<PlatformStatsStripProps> = ({
   className = '',
 }) => {
   // Subscribe to live data mutations
-  useChallengeDataVersion();
+  const dataVersion = useChallengeDataVersion();
 
-  const stats = useMemo(() => platformStatsService.getSnapshot(), []);
+  // Fast evaluation: hide platform vanity stats until the user base reaches at least 1,000 users.
+  // Incurs 0ms DOM/render overhead during early-access platform stages.
+  const hasSufficientUsers = useMemo(() => {
+    void dataVersion;
+    return platformStatsService.hasSufficientUsersForStats();
+  }, [dataVersion]);
+
+  const stats = useMemo(() => {
+    if (!hasSufficientUsers) return null;
+    return platformStatsService.getSnapshot();
+  }, [hasSufficientUsers]);
+
+  if (!hasSufficientUsers || !stats) {
+    return null;
+  }
 
   return (
     <div

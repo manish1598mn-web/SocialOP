@@ -168,25 +168,6 @@ describe('the connection pill', () => {
   });
 });
 
-describe('the storage readout', () => {
-  it('reports an empty store as zero rather than flooring it to one', () => {
-    render(<SettingsView />);
-
-    expect(screen.getByText(/0 KB used \(0 cached datasets\)/)).toBeTruthy();
-    expect(screen.queryByText(/1 KB used/)).toBeNull();
-  });
-
-  it('measures what is really in the store', () => {
-    localStorage.setItem('socialop_test_blob', 'x'.repeat(4096));
-
-    render(<SettingsView />);
-
-    // The arithmetic is `storageUsage.test.ts`'s job; this asserts the panel is reading the
-    // real store rather than a constant — one dataset, and not the empty readout.
-    expect(screen.getByText(/KB used \(1 cached datasets\)/)).toBeTruthy();
-    expect(screen.queryByText(/0 KB used/)).toBeNull();
-  });
-});
 
 describe('the preference switches', () => {
   it.each(TOGGLES)('$id starts at the default for its key', ({ id, key, whenUnset }) => {

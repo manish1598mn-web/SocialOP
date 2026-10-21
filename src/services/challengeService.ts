@@ -38,6 +38,7 @@ import type { XpGrantReason } from './cloudVerificationService';
 import { computeCreatorScore } from './creatorScore';
 import { getPreference } from '../utils/preferences';
 import { isSameLocalDay } from '../utils/localDay';
+import { scanSafety } from './aiSuggestionService';
 
 export interface ChallengeAnalytics {
   challengeId: string;
@@ -1265,6 +1266,11 @@ class ChallengeService {
     isAiGenerated?: boolean;
     instructions?: string[];
   }): { success: boolean; challenge: Challenge } {
+    const safety = scanSafety(`${data.title} ${data.description || ''} ${(data.instructions || []).join(' ')}`);
+    if (!safety.isSafe) {
+      throw new Error(safety.rejectionReason || 'Challenge violates safety guidelines and cannot be published.');
+    }
+
     const isGenesis = this.isGenesisMode();
 
     if (!isGenesis) {

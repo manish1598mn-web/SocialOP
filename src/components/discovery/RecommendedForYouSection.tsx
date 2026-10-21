@@ -135,8 +135,8 @@ export const RecommendedForYouSection: React.FC<RecommendedForYouSectionProps> =
                     style={{
                       fontSize: '10px',
                       fontWeight: 700,
-                      color: 'var(--accent-purple)',
-                      backgroundColor: 'rgba(109, 61, 245, 0.12)',
+                      color: 'var(--color-primary-light)',
+                      backgroundColor: 'rgba(109, 61, 245, 0.18)',
                       padding: '2px 8px',
                       borderRadius: 'var(--radius-full)'
                     }}

@@ -23,8 +23,7 @@ export const DailyQuestsCard: React.FC<DailyQuestsCardProps> = ({ onNavigateActi
   // of it taken at mount.
   const questVersion = leaderboardService.getDataVersion();
   const quests = useMemo(() => {
-    void questVersion;
-    return leaderboardService.getDailyQuests();
+    return questVersion >= 0 ? leaderboardService.getDailyQuests() : [];
   }, [questVersion]);
   const [resetTimer, setResetTimer] = useState(leaderboardService.getResetTimeRemaining());
 
