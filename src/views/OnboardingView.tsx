@@ -558,20 +558,20 @@ export const OnboardingView: React.FC = () => {
           min-height: 100vh;
           min-height: 100dvh;
           background-color: var(--color-bg);
-          background-image: radial-gradient(ellipse at 50% 0%, rgba(109, 61, 245, 0.08) 0%, rgba(248, 248, 252, 0.6) 50%, #F8F8FC 100%);
+          background-image: radial-gradient(ellipse at 50% 0%, rgba(109, 61, 245, 0.12) 0%, transparent 60%);
           color: var(--color-text-primary);
           position: relative;
           overflow-x: hidden;
           display: flex;
           flex-direction: column;
           justify-content: space-between;
-          padding: clamp(12px, 2.5vw, 32px);
+          padding: clamp(14px, 3vw, 32px);
           box-sizing: border-box;
         }
 
         .onboarding-header {
           width: 100%;
-          max-width: 1160px;
+          max-width: 1120px;
           margin: 0 auto 16px auto;
           display: flex;
           align-items: center;
@@ -594,11 +594,11 @@ export const OnboardingView: React.FC = () => {
 
         .onboarding-grid-layout {
           display: grid;
-          grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.95fr);
-          gap: clamp(20px, 3.5vw, 48px);
+          grid-template-columns: minmax(0, 1.22fr) minmax(0, 0.95fr);
+          gap: clamp(20px, 3.5vw, 42px);
           align-items: start;
           width: 100%;
-          max-width: 1160px;
+          max-width: 1120px;
           margin: auto;
           flex: 1;
         }
@@ -606,7 +606,7 @@ export const OnboardingView: React.FC = () => {
         @media (max-width: 980px) {
           .onboarding-grid-layout {
             grid-template-columns: 1fr;
-            max-width: 580px;
+            max-width: 600px;
             margin: 0 auto;
           }
           .onboarding-preview-desktop {
@@ -625,42 +625,75 @@ export const OnboardingView: React.FC = () => {
         }
 
         .onboarding-form-card {
-          background-color: var(--color-surface);
+          background: var(--bg-surface-elevated, var(--color-surface));
           color: var(--color-text-primary);
-          border-radius: clamp(16px, 3vw, 24px);
-          border: 1px solid var(--color-border);
-          padding: clamp(20px, 4vw, 36px);
-          box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.05), 0 20px 40px -15px rgba(109, 61, 245, 0.07);
+          border-radius: clamp(18px, 3vw, 26px);
+          border: 1px solid var(--border-subtle, var(--color-border));
+          padding: clamp(18px, 3.5vw, 36px);
+          box-shadow: 0 12px 36px -10px rgba(0, 0, 0, 0.1), 0 20px 48px -18px rgba(109, 61, 245, 0.12);
+          backdrop-filter: blur(20px);
+          -webkit-backdrop-filter: blur(20px);
           display: flex;
           flex-direction: column;
-          gap: clamp(16px, 2.8vw, 22px);
+          gap: clamp(16px, 2.4vw, 22px);
           box-sizing: border-box;
           width: 100%;
+          transition: all 0.2s ease;
+        }
+
+        @media (max-width: 520px) {
+          .onboarding-form-card {
+            padding: 16px 14px;
+            border-radius: 18px;
+            gap: 15px;
+          }
         }
 
         .profile-name-gender-grid {
           display: grid;
-          grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.1fr);
+          grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
           gap: 12px;
         }
 
         @media (max-width: 520px) {
           .profile-name-gender-grid {
             grid-template-columns: 1fr;
-            gap: 12px;
+            gap: 10px;
+          }
+        }
+
+        .onboarding-age-compliance-row {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          padding: 10px 14px;
+          border-radius: var(--radius-md);
+          background-color: var(--color-surface);
+          border: 1.5px solid var(--color-border);
+          gap: 12px;
+        }
+
+        @media (max-width: 460px) {
+          .onboarding-age-compliance-row {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 10px;
+          }
+          .onboarding-age-compliance-row > div:last-child {
+            width: 100%;
+            justify-content: space-between;
           }
         }
 
         .daily-goals-grid {
           display: grid;
           grid-template-columns: repeat(3, 1fr);
-          gap: 8px;
+          gap: 10px;
         }
 
-        @media (max-width: 560px) {
+        @media (max-width: 520px) {
           .daily-goals-grid {
-            grid-template-columns: 1fr;
-            gap: 8px;
+            gap: 6px;
           }
         }
 
@@ -668,7 +701,7 @@ export const OnboardingView: React.FC = () => {
           display: flex;
           gap: 6px;
           overflow-x: auto;
-          padding-bottom: 2px;
+          padding-bottom: 4px;
           -webkit-overflow-scrolling: touch;
           scrollbar-width: none;
         }
@@ -680,8 +713,7 @@ export const OnboardingView: React.FC = () => {
           display: flex;
           gap: 10px;
           overflow-x: auto;
-          padding-bottom: 8px;
-          padding-top: 2px;
+          padding: 4px 2px 10px 2px;
           -webkit-overflow-scrolling: touch;
           scrollbar-width: thin;
           scroll-snap-type: x mandatory;
@@ -706,6 +738,7 @@ export const OnboardingView: React.FC = () => {
           .persona-callout-banner {
             flex-direction: column;
             align-items: flex-start;
+            gap: 8px;
           }
           .persona-callout-banner button {
             width: 100%;
@@ -728,10 +761,10 @@ export const OnboardingView: React.FC = () => {
         }
 
         .onboarding-mobile-preview-box {
-          background: linear-gradient(135deg, rgba(109, 61, 245, 0.05) 0%, rgba(255, 77, 141, 0.05) 100%);
-          border: 1px solid rgba(109, 61, 245, 0.2);
+          background: linear-gradient(135deg, rgba(109, 61, 245, 0.07) 0%, rgba(255, 77, 141, 0.06) 100%);
+          border: 1px solid rgba(109, 61, 245, 0.25);
           border-radius: var(--radius-lg);
-          padding: 10px 12px;
+          padding: 10px 14px;
           display: flex;
           flex-direction: column;
           gap: 8px;
@@ -1118,19 +1151,7 @@ export const OnboardingView: React.FC = () => {
                 </div>
 
                 {/* Age & Compliance Input */}
-                <div
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    padding: '10px 14px',
-                    borderRadius: 'var(--radius-md)',
-                    background: 'var(--color-surface)',
-                    border: '1.5px solid var(--color-border)',
-                    gap: '12px',
-                    flexWrap: 'wrap'
-                  }}
-                >
+                <div className="onboarding-age-compliance-row">
                   <div>
                     <div style={{ fontSize: '12.5px', fontWeight: 700, color: 'var(--color-text-primary)', display: 'flex', alignItems: 'center', gap: '6px' }}>
                       <span>🛡️</span>

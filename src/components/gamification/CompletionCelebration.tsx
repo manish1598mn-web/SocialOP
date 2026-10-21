@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { loadConfetti, fireConfetti, prefersReducedMotion } from '../../utils/confetti';
 import { Button } from '../common/Button';
-import { Plus, ArrowRight, Flame, Trophy, TrendingUp, ShieldCheck, Copy, Check, QrCode } from 'lucide-react';
+import { Plus, ArrowRight, Flame, Trophy, TrendingUp, ShieldCheck, Copy, Check, Share2 } from 'lucide-react';
 import type { Challenge } from '../../types';
 import { useApp } from '../../context/AppContext';
 import { useToast } from '../../context/ToastContext';
@@ -53,7 +53,6 @@ export const CompletionCelebration: React.FC<CompletionCelebrationProps> = ({
   const [copiedShareText, setCopiedShareText] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
   const [showShareModal, setShowShareModal] = useState(false);
-  const [shareModalTab, setShareModalTab] = useState<'social' | 'qr'>('social');
 
   const levelInfo = calculateLevel(user.xp);
   // The `didLevelUp` this replaced was `calculateLevel(user.xp).level >
@@ -690,7 +689,6 @@ export const CompletionCelebration: React.FC<CompletionCelebrationProps> = ({
 
               <button
                 onClick={() => {
-                  setShareModalTab('qr');
                   setShowShareModal(true);
                 }}
                 className="btn btn-secondary btn-sm"
@@ -704,8 +702,8 @@ export const CompletionCelebration: React.FC<CompletionCelebrationProps> = ({
                   gap: '6px'
                 }}
               >
-                <QrCode size={14} />
-                <span>QR Code</span>
+                <Share2 size={14} />
+                <span>Share Mission</span>
               </button>
             </div>
           </div>
@@ -715,7 +713,6 @@ export const CompletionCelebration: React.FC<CompletionCelebrationProps> = ({
       <ShareModal
         challenge={challenge}
         isOpen={showShareModal}
-        initialTab={shareModalTab}
         onClose={() => setShowShareModal(false)}
       />
 
