@@ -143,12 +143,12 @@ export const ChallengeHeroCard: React.FC<ChallengeHeroCardProps> = ({
     <>
       <div
         ref={cardRef}
-        className={`card ${getCardAnimClass()}`}
+        className={`card hero-challenge-card ${getCardAnimClass()}`}
         onTouchStart={handleTouchStart}
         onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
         style={{
-          padding: 'clamp(20px, 4vw, 36px)',
+          padding: 'clamp(14px, 3.5vw, 32px)',
           borderRadius: 'var(--radius-2xl)',
           border: `1.5px solid ${cardBorderColor}`,
           background: acceptFlash
@@ -421,7 +421,7 @@ export const ChallengeHeroCard: React.FC<ChallengeHeroCardProps> = ({
           }}
         >
           <h2
-            className="text-h1"
+            className="text-h1 hero-card-title"
             onClick={() => navigateTo('challenge-detail', challenge.id)}
             style={{
               color: 'var(--color-text-primary)',

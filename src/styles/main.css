@@ -1713,8 +1713,9 @@ button:not(:disabled):active,
 .hero-stage {
   position: relative;
   width: 100%;
+  box-sizing: border-box;
   border-radius: clamp(18px, 2.5vw, 28px);
-  padding: clamp(2rem, 4.5vw, 3.75rem) clamp(1.25rem, 3.5vw, 2.75rem);
+  padding: clamp(1.75rem, 4vw, 3.5rem) clamp(1rem, 3vw, 2.5rem);
   background: linear-gradient(135deg, rgba(22, 24, 38, 0.75) 0%, rgba(14, 16, 25, 0.85) 100%);
   border: 1px solid var(--border-subtle);
   border-top: 1px solid rgba(139, 92, 246, 0.35);
@@ -1937,10 +1938,10 @@ button:not(:disabled):active,
   color: var(--text-muted);
 }
 
-/* Responsive Breakpoints */
+/* Responsive Breakpoints for Hero Stage & Inner Components */
 @media (max-width: 1099px) {
   .hero-headline {
-    font-size: clamp(2rem, 3.2vw + 0.4rem, 2.85rem);
+    font-size: clamp(1.85rem, 3.2vw + 0.3rem, 2.75rem);
   }
 
   .hero-copy {
@@ -1948,14 +1949,65 @@ button:not(:disabled):active,
   }
 }
 
-@media (max-width: 600px) {
+@media (max-width: 768px) {
   .hero-stage {
-    padding: 1.75rem 1.15rem;
-    border-radius: 20px;
+    padding: clamp(1.4rem, 3.2vw, 2.25rem) clamp(0.9rem, 2.6vw, 1.75rem);
+    border-radius: 22px;
+  }
+
+  .hero-content {
+    gap: 1.1rem;
   }
 
   .hero-headline {
-    font-size: clamp(1.85rem, 7vw, 2.35rem);
+    font-size: clamp(1.55rem, 4.4vw, 2.25rem);
+    line-height: 1.2;
+  }
+
+  .hero-copy {
+    font-size: 0.95rem;
+    line-height: 1.5;
+  }
+}
+
+@media (max-width: 640px) {
+  .hero-stage {
+    padding: 1.25rem 0.85rem;
+    border-radius: 18px;
+  }
+
+  .hero-content {
+    gap: 0.9rem;
+  }
+
+  .hero-headline {
+    font-size: clamp(1.35rem, 5.8vw, 1.85rem);
+    letter-spacing: -0.025em;
+  }
+
+  .hero-copy {
+    font-size: 0.88rem;
+    line-height: 1.45;
+  }
+
+  .hero-challenge-card {
+    padding: 16px 12px !important;
+    border-radius: var(--radius-xl) !important;
+  }
+
+  .hero-card-title {
+    font-size: 1.15rem !important;
+  }
+
+  .hero-action-buttons {
+    grid-template-columns: 1fr !important;
+    gap: 8px !important;
+  }
+
+  .hero-action-buttons button {
+    min-height: 46px !important;
+    padding: 11px 16px !important;
+    font-size: 0.95rem !important;
   }
 
   .hero-cta-group {
@@ -1970,14 +2022,59 @@ button:not(:disabled):active,
   }
 }
 
-@media (max-width: 360px) {
+@media (max-width: 480px) {
   .hero-stage {
-    padding: 1.25rem 0.85rem;
+    padding: 1.1rem 0.65rem;
+    border-radius: 16px;
   }
 
   .hero-badge-pill {
     font-size: 0.72rem;
-    padding: 5px 10px;
+    padding: 4px 10px;
+    gap: 6px;
+  }
+
+  .hero-badge-pill .hero-pill-desc,
+  .hero-badge-pill .hero-pill-sep {
+    display: none;
+  }
+
+  .hero-headline {
+    font-size: clamp(1.22rem, 6vw, 1.55rem);
+    line-height: 1.22;
+  }
+
+  .hero-copy {
+    font-size: 0.82rem;
+    line-height: 1.4;
+  }
+
+  .hero-challenge-card {
+    padding: 14px 10px !important;
+    border-radius: var(--radius-lg) !important;
+  }
+
+  .hero-card-title {
+    font-size: 1.05rem !important;
+  }
+}
+
+@media (max-width: 360px) {
+  .hero-stage {
+    padding: 0.95rem 0.5rem;
+  }
+
+  .hero-badge-pill {
+    font-size: 0.68rem;
+    padding: 3px 8px;
+  }
+
+  .hero-headline {
+    font-size: 1.2rem;
+  }
+
+  .hero-challenge-card {
+    padding: 12px 8px !important;
   }
 }
 

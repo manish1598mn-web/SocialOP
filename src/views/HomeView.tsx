@@ -294,8 +294,8 @@ export const HomeView: React.FC = () => {
               <div className="hero-badge-pill">
                 <span className="live-pulse-dot" />
                 <span className="hero-sub-pill">Spotlight Mission</span>
-                <span style={{ opacity: 0.5 }}>•</span>
-                <span>Hand-picked daily orbit</span>
+                <span className="hero-pill-sep" style={{ opacity: 0.5 }}>•</span>
+                <span className="hero-pill-desc">Hand-picked daily orbit</span>
               </div>
 
               {/* Display Headline */}
