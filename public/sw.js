@@ -7,8 +7,15 @@
 // step could inject a content hash here; until then bump this string.)
 const CACHE_VERSION = 'socialop-2026-09-18';
 const CACHE_NAME = `socialop-cache-${CACHE_VERSION}`;
-const APP_SHELL = '/index.html';
-const PRECACHE = ['/', APP_SHELL, '/manifest.json', '/favicon.svg', '/icon-maskable.svg'];
+const PRECACHE = [
+  '/',
+  APP_SHELL,
+  '/manifest.json',
+  '/favicon.svg',
+  '/icon-maskable.svg',
+  '/icon-192.png',
+  '/icon-512.png'
+];
 const MAX_ENTRIES = 60;
 
 self.addEventListener('install', event => {
