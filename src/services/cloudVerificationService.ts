@@ -62,7 +62,21 @@ class CloudVerificationService {
         body: { challengeId, url },
       });
       if (error) {
-        return { success: false, status: 'failed', platform: 'other', confidenceScore: 0, message: 'Verification service error. Please try again.' };
+        let message = 'Verification service error. Please try again.';
+        try {
+          if (error.context && typeof error.context.json === 'function') {
+            const errBody = await error.context.json();
+            if (errBody?.message) {
+              message = errBody.message;
+            }
+          }
+        } catch {
+          // Keep fallback message
+        }
+        if (error.context?.status === 401 || message === 'Not authenticated') {
+          message = 'Please sign in to verify your proof on the live network.';
+        }
+        return { success: false, status: 'failed', platform: 'other', confidenceScore: 0, message };
       }
       return {
         success: !!data?.success,

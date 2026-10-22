@@ -18,7 +18,7 @@ import { ArrowLeft, ShieldCheck, CheckCircle2, Check, Clipboard, ExternalLink } 
 import { useToast } from '../context/ToastContext';
 
 export const VerificationView: React.FC = () => {
-  const { user, activeChallenge, navigateTo, completeChallenge, updateChallengeProgress } = useApp();
+  const { user, isGuest, requireAuth, activeChallenge, navigateTo, completeChallenge, updateChallengeProgress } = useApp();
   const { showToast } = useToast();
 
   const [url, setUrl] = useState('');
@@ -122,9 +122,10 @@ export const VerificationView: React.FC = () => {
 
     try {
       // Server-authoritative path: the Edge Function does a real fetch and the
-      // award RPC grants XP against that verification. Falls back to the local
-      // (offline/demo) pipeline when cloud is not configured.
-      if (cloudVerificationService.isAvailable()) {
+      // award RPC grants XP against that verification. Runs for authenticated cloud
+      // users, and falls back to the local simulation pipeline for guests or when
+      // cloud is not configured.
+      if (cloudVerificationService.isAvailable() && !isGuest) {
         const markAll = (status: VerificationStep['status'], detail?: string) =>
           setSteps(prev => prev.map(s => ({ ...s, status, detail })));
 
@@ -360,6 +361,44 @@ export const VerificationView: React.FC = () => {
             #{activeChallenge.category}
           </span>
         </div>
+
+        {/* Guest Session Notice */}
+        {isGuest && (
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              padding: '12px 16px',
+              borderRadius: 'var(--radius-lg)',
+              backgroundColor: 'rgba(109, 61, 245, 0.08)',
+              border: '1px solid rgba(109, 61, 245, 0.25)',
+              marginBottom: 'var(--space-4)',
+              gap: '12px',
+              flexWrap: 'wrap'
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <span style={{ fontSize: '1.25rem' }}>👤</span>
+              <div>
+                <strong style={{ fontSize: '13px', color: 'var(--text-primary)', display: 'block' }}>
+                  Guest Session — Local Mode
+                </strong>
+                <span style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>
+                  Sign in to save your verified mission to the live network & leaderboard.
+                </span>
+              </div>
+            </div>
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              onClick={() => requireAuth('active')}
+              style={{ padding: '6px 14px', fontSize: '12px', fontWeight: 700 }}
+            >
+              Sign In / Register
+            </button>
+          </div>
+        )}
 
         {/* Connected Social Account Status Indicator or Pro Tip */}
         {connectedAccount ? (
@@ -660,7 +699,7 @@ export const VerificationView: React.FC = () => {
             <span>Multi-Factor Verification Protocol</span>
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '8px', color: 'var(--text-secondary)', fontWeight: 600 }}>
-            {cloudVerificationService.isAvailable() ? (
+            {cloudVerificationService.isAvailable() && !isGuest ? (
               <>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}><span style={{ color: 'var(--accent-green)' }}>✓</span> Our server opens the link and reads the post</div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}><span style={{ color: 'var(--accent-green)' }}>✓</span> The post is scored 60–90 from what it finds</div>
