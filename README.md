@@ -1,100 +1,330 @@
-# SocialOP
+# 🚀 SocialOP
 
-SocialOP is a social-challenge network built as an installable Progressive Web App. Users discover short social-media challenges, accept one, complete it on the relevant platform, submit a public proof link for verification, and earn XP that drives levels, streaks, daily quests, trophies, and a leaderboard. Creators can publish their own challenges and track how they perform.
+> Turn social media engagement into real-world challenges, progression, and competition.
 
-The app is **local-first**: it runs fully offline against `localStorage` and in-memory seed data with no configuration. Supplying Supabase credentials upgrades it to a real backend with authenticated accounts and server-authoritative verification.
+SocialOP is a **social challenge platform** built as an installable **Progressive Web App (PWA)** where users discover social-media challenges, complete them on external platforms, submit proof links for verification, and earn XP, levels, streaks, trophies, and leaderboard rankings.
 
-## Tech stack
+The application is **local-first by default**, working entirely offline using local storage and seeded data. When Supabase credentials are provided, SocialOP automatically upgrades to a cloud-powered experience with authentication, server-side verification, and persistent progression.
 
-- **React 19** + **TypeScript** (strict mode)
-- **Vite 8** for dev server and production builds
-- **oxlint** for linting, **Vitest** + Testing Library (jsdom) for tests
-- **Supabase** (optional) for auth, a `profiles` table, and an Edge Function that verifies proof links server-side
-- **lucide-react** icons; `canvas-confetti` and `qrcode` loaded on demand
-- No CSS framework — a hand-authored design-token system in `src/styles`
+---
 
-## Getting started
+## ✨ Features
 
-Requires Node `>=20.19.0`.
+### 🎯 Social Challenges
+- Browse community-created challenges
+- Accept and complete challenges on external platforms
+- Submit public proof links for verification
+- Earn XP and progression rewards
+
+### 🏆 Gamification System
+- XP and leveling
+- Daily quests
+- Achievement trophies
+- Activity streaks
+- Global leaderboard
+
+### 👨‍🎨 Creator Tools
+- Create and publish challenges
+- Monitor challenge performance
+- View engagement metrics
+- Track completion statistics
+
+### 📱 Progressive Web App
+- Installable on desktop and mobile
+- Offline support
+- Fast loading experience
+- Service-worker powered caching
+
+### ☁️ Cloud Upgrade Path
+- Supabase Authentication
+- Persistent user profiles
+- Server-authoritative XP
+- Proof verification via Edge Functions
+
+---
+
+# 🛠 Tech Stack
+
+| Category | Technologies |
+|-----------|-------------|
+| Frontend | React 19, TypeScript |
+| Build Tool | Vite 8 |
+| Testing | Vitest, Testing Library |
+| Linting | Oxlint |
+| Backend (Optional) | Supabase |
+| Icons | Lucide React |
+| Dynamic Libraries | canvas-confetti, qrcode |
+| Styling | Custom Design Token System |
+
+---
+
+# 📦 Getting Started
+
+## Prerequisites
+
+- Node.js **20.19.0+**
+
+## Installation
 
 ```bash
 npm install
 npm run dev
 ```
 
-The app runs immediately in local/offline mode. To connect a real backend, copy `.env.example` to `.env` and fill in your Supabase project URL and anon key:
+The app launches immediately in **offline/local mode** with no setup required.
+
+---
+
+# ☁️ Connect Supabase (Optional)
+
+Create a `.env` file from the example template:
 
 ```bash
 cp .env.example .env
 ```
 
-```
+Add your Supabase credentials:
+
+```env
 VITE_SUPABASE_URL=https://your-project.supabase.co
-VITE_SUPABASE_ANON_KEY=your-anon-key-here
+VITE_SUPABASE_ANON_KEY=your-anon-key
 ```
 
-If these are absent, authentication, verification, and progression all fall back to the local demo implementation.
+When environment variables are supplied, SocialOP automatically enables:
 
-## Scripts
+- User Authentication
+- Persistent Profiles
+- Server-Side Verification
+- Cloud Progression
+- Server Awarded XP
 
-| Script | What it does |
-| --- | --- |
-| `npm run dev` | Start the Vite dev server |
-| `npm run build` | Type-check the project (`tsc -b`) then build for production |
-| `npm run preview` | Serve the production build locally |
-| `npm run typecheck` | Type-check only, no emit |
+Without these variables, all functionality falls back to the local demo implementation.
+
+---
+
+# 📜 Available Scripts
+
+| Command | Description |
+|----------|-------------|
+| `npm run dev` | Start development server |
+| `npm run build` | Type check and production build |
+| `npm run preview` | Preview production build |
+| `npm run typecheck` | Run TypeScript checks |
 | `npm run lint` | Run oxlint |
-| `npm run test` | Run Vitest in watch mode |
-| `npm run test:run` | Run the test suite once |
-| `npm run test:coverage` | Run tests with a V8 coverage report |
-| `npm run db:push` | Apply Supabase migrations (requires the Supabase CLI, linked project) |
-| `npm run db:types` | Generate TypeScript types from the linked Supabase schema |
-| `npm run fn:deploy` | Deploy the `verify-proof` Edge Function |
+| `npm run test` | Start Vitest watch mode |
+| `npm run test:run` | Run tests once |
+| `npm run test:coverage` | Generate coverage report |
+| `npm run db:push` | Apply Supabase migrations |
+| `npm run db:types` | Generate Supabase TypeScript types |
+| `npm run fn:deploy` | Deploy verification Edge Function |
 
-## Project structure
+---
 
-```
-public/            Static assets served as-is (PWA manifest, service worker,
-                   icons, persona avatar SVGs)
+# 📂 Project Structure
+
+```text
+public/
+├── manifest.json
+├── service-worker.js
+├── icons/
+└── avatars/
+
 src/
-  App.tsx          Root component + view router (lazy-loaded views under Suspense)
-  main.tsx         Entry point
-  components/      Reusable UI, grouped by domain (challenge, creator, common,
-                   gamification, layout, showcase, safety, notifications, ...)
-  views/           Top-level screens (Home, Discovery, Verification, Profile, ...)
-  context/         React context providers (AppContext, ToastContext)
-  services/        State + business logic singletons (challengeService,
-                   leaderboardService, cloud*, verification, ranking engine, ...)
-  hooks/           Custom hooks
-  utils/           Framework-agnostic helpers (router, formatTime, confetti,
-                   errors, a11y, persona avatars, ...)
-  types/           Shared TypeScript types
-  styles/          Design tokens, base styles, and animations (CSS)
-  test/            Test setup
-supabase/          SQL migrations, the verify-proof Edge Function, and DEPLOY.md
+├── components/
+├── views/
+├── context/
+├── hooks/
+├── services/
+├── styles/
+├── test/
+├── types/
+├── utils/
+├── App.tsx
+└── main.tsx
+
+supabase/
+├── migrations/
+├── functions/
+└── DEPLOY.md
 ```
 
-## Architecture notes
+---
 
-- **State lives in service singletons**, not a global store. Views and components read from services (e.g. `challengeService`) and re-render via context refreshes. Persisted mutations funnel through a single save path so derived data can be cached and invalidated reliably.
-- **Routing** uses the native History API (`history.pushState`) driven by a small `utils/router.ts`, kept in sync with an in-app view switch — no router dependency. Deep links and Back/Forward work, and legacy `?challenge=` / `#challenge=` links are preserved.
-- **Local-first with a cloud upgrade path.** Without Supabase, auth/verification/progression use local implementations. With Supabase configured, sign-in is real, XP is awarded server-side via an RPC, and proof links are checked by the `verify-proof` Edge Function (reachability / oEmbed, not content scraping).
-- **Honesty over vanity.** Metrics, share counts, and verification results reflect only real, tracked data — there are no fabricated baselines or fake confidence scores.
-- **PWA.** A manifest and service worker (`public/`) provide install prompts and offline caching. The worker registers in production builds only; dev sessions unregister any leftover worker so live modules are never served through its offline fallback. Bump the service-worker `CACHE_VERSION` on each deploy.
+# 🏛 Architecture
 
-## Accessibility & performance
+## Service-Driven State Management
 
-- A shared, accessible `Modal` primitive (focus trap, `Esc`, scroll lock, ARIA), a visible keyboard focus ring, keyboard-operable controls, and `prefers-reduced-motion` support for JS-driven animation.
-- Views are code-split per route; `canvas-confetti` and `qrcode` are dynamically imported; persona artwork is served as static SVG. Hot list items are memoized.
+Instead of relying on a global state library, SocialOP uses service singletons:
 
-## Backend deployment
+- `challengeService`
+- `leaderboardService`
+- `verificationService`
+- Cloud service providers
 
-Deploying the Supabase backend (migrations, Edge Function, secrets, auth config) is documented step by step in [`supabase/DEPLOY.md`](supabase/DEPLOY.md).
+This approach keeps business logic centralized while allowing React views to stay lightweight and declarative.
 
-## Testing
+---
+
+## Lightweight Routing
+
+SocialOP uses a custom routing solution built on top of the native:
+
+```js
+history.pushState()
+```
+
+Benefits:
+
+- No routing dependency
+- Supports deep linking
+- Supports browser navigation
+- Preserves legacy challenge URLs
+
+---
+
+## Local-First Design
+
+The application works completely offline:
+
+- localStorage persistence
+- Demo authentication
+- Local progression
+- Local verification
+
+When Supabase is configured, cloud functionality is automatically enabled.
+
+---
+
+## Honest Metrics
+
+SocialOP avoids artificial engagement numbers.
+
+✅ Real challenge completions  
+✅ Real verification results  
+✅ Real leaderboard rankings  
+
+❌ Fake activity metrics  
+❌ Fabricated confidence scores  
+❌ Artificial popularity indicators  
+
+---
+
+# ⚡ Performance
+
+Performance optimizations include:
+
+- Route-level code splitting
+- Lazy-loaded views
+- Dynamic imports
+- Memoized hot-path components
+- Static SVG assets
+- Offline caching
+
+Libraries such as `canvas-confetti` and `qrcode` are loaded only when required.
+
+---
+
+# ♿ Accessibility
+
+SocialOP is designed with accessibility in mind:
+
+- Keyboard navigation support
+- Visible focus indicators
+- Accessible modal system
+- Focus trapping
+- ARIA support
+- Escape-key dismissal
+- Scroll locking
+- Reduced motion support
+
+---
+
+# 📱 Progressive Web App
+
+The application includes:
+
+- Web App Manifest
+- Install Prompts
+- Service Worker
+- Offline Asset Cache
+
+> Remember to increment the service worker `CACHE_VERSION` on every production deployment.
+
+---
+
+# 🚀 Backend Deployment
+
+Supabase deployment instructions are available in:
+
+```text
+supabase/DEPLOY.md
+```
+
+This includes:
+
+- Database migrations
+- Authentication setup
+- Edge Function deployment
+- Environment configuration
+- Secret management
+
+---
+
+# ✅ Testing
+
+Run all tests:
 
 ```bash
 npm run test:run
 ```
 
-Tests cover the ranking engine, gamification/leveling, verification, comments, storage helpers, time formatting, routing, cloud auth mapping, the AI idea generator, and the challenge data migration. Add tests alongside the code they cover (`*.test.ts`).
+Current test coverage includes:
+
+- Ranking engine
+- Gamification and leveling
+- Verification workflows
+- Comments system
+- Storage utilities
+- Time formatting helpers
+- Routing layer
+- Cloud authentication mapping
+- AI challenge generation
+- Data migrations
+
+Add new tests alongside the code they validate:
+
+```text
+*.test.ts
+```
+
+---
+
+# 🤝 Contributing
+
+Contributions are welcome.
+
+1. Fork the repository
+2. Create a feature branch
+3. Commit your changes
+4. Submit a pull request
+
+Please ensure:
+
+- All tests pass
+- Type checks succeed
+- Linting passes
+- New features include tests
+
+---
+
+# 📄 License
+
+Add your preferred license here.
+
+---
+
+## 🌟 Why SocialOP?
+
+Most social platforms measure vanity metrics.
+
+SocialOP transforms engagement into a structured progression system where users complete real actions, prove their work, earn progression rewards, and compete on merit rather than passive consumption.
